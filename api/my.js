@@ -461,10 +461,14 @@ async function withdraw(req, res, user, body) {
   try {
     await 지우기('bk_demand', `user_id=eq.${user.id}`);
     await 지우기('bk_consent', `user_id=eq.${user.id}`);
+    /* 보낸 1:1 문의(잠근 메일 · 이름 · 글)도 지운다 - 탈퇴한 분에게 답 메일이 가지 않게(11-29 코드리뷰) */
+    await 지우기('bk_sys_event', `kind=eq.inquiry&detail->>uid=eq.${user.id}`);
     const r = await fetch(`${process.env.BK_URL}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, { method: 'DELETE', headers: { apikey: process.env.BK_SECRET_KEY, Authorization: 'Bearer ' + process.env.BK_SECRET_KEY } });
     if (!r.ok && r.status !== 404) throw new Error('auth ' + r.status);
   } catch (e) {
     console.error('[withdraw]', e && e.message);
+    /* 조건 · 동의는 지워졌는데 계정이 남았을 수 있다 - 운영 화면 시스템 탭에서 보이게 */
+    await (await import('./_sys.js')).기록('withdraw', { level: 'warn', msg: '손님 탈퇴를 마치지 못함 - ' + String((e && e.message) || '').slice(0, 80), detail: { uid: user.id } }).catch(() => {});
     return res.status(502).json({ error: '탈퇴를 마치지 못했습니다 - 잠시 뒤 다시 시도하시거나 1:1 문의로 알려 주세요' });
   }
   const S = await import('./_sys.js');

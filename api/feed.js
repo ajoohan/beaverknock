@@ -11,6 +11,8 @@ import crypto from 'node:crypto';
 import { userFrom, sbHeaders, sbUrl, overLimit, ipOf, sameSecret } from './_auth.js';
 import { dbWhy } from './_dberr.js';
 import { 공유찾기, contractRoute, listingScan, reportDueCron, draftRead, draftNote, guideRead, icsFeed, 달력표, 알림설정, 특약문구들, 특약문구고침, 문자틀들, 문자기록들, 문자고침, 단지들, 단지고침 } from './_contract.js';
+import { 파기할계약, 계약파기, 파기년, 년더하기, 한국오늘 } from './_contract.js';
+import { logOps } from './_opslog.js';
 import { 날씨 } from './_weather.js';
 import { 서식들, 서식확인, 서식올리기, 서식주소, 서식지우기, 서식최대, 파일버킷, 버킷올리기, 버킷주소, 버킷지우기 } from './_forms.js';
 import { 외부들, 외부하나, 외부최대, 외부경로, 공유코드꼴, 공유합치기 } from './_ext.js';
@@ -270,7 +272,7 @@ const 설정실패 = (res, z, 이름) => z.need ? res.status(503).json({ error: 
   : z.busy ? res.status(409).json({ error: '다른 기기에서 같은 때 고쳐 저장하지 못했습니다 - 다시 눌러 주세요' })
   : res.status(502).json({ error: '저장하지 못했습니다' });
 /* 직원이 못 하는 일 - 서버가 막는다(화면은 고쳐 쓸 수 있다) */
-export const 대표만 = w => /^staff/.test(String(w || '')) || ['office-addr', 'scope-save', 'contract-del', 'ics-reset'].includes(w);   /* contract-del = 영구 삭제(2026-11-10) */
+export const 대표만 = w => /^staff/.test(String(w || '')) || ['office-addr', 'scope-save', 'contract-del', 'ics-reset', 'purge-due', 'purge'].includes(w);   /* contract-del = 영구 삭제(2026-11-10) · purge = 파기 관리(2026-11-30) */
 /* 계약서 PDF 를 메일로 (2026-11-08) - 화면이 만든 PDF(base64)를 받아 Resend 로 붙여 보낸다. 서버에 남기지 않는다.
    받는 사람 5명까지 · 사무소마다 한 시간에 20통 · 파일 3MB 까지(본문 4.5MB 한도 안). 회신은 중개사 메일로 */
 const 메일모양 = /^[^\s@<>,;:"'()\[\]\\]+@[^\s@<>,;:"'()\[\]\\]+\.[a-z]{2,}$/i;
@@ -905,6 +907,9 @@ export default async function handler(req, res) {
     if (b.what === 'ics-reset')         return icsLink(req, res, chk.agent, true);
     return res.status(400).json({ error: '알 수 없는 요청입니다' });
   }
+  /* 파기 관리 (2026-11-30 한실장 결정) - 보관 기간이 지난 계약 · 의뢰를 대표가 확인하고 [모두 파기]. 저절로는 지우지 않는다 */
+  if (b.what === 'purge-due') return purgeDue(res, chk.agent);
+  if (b.what === 'purge')     return purgeRun(req, res, chk.agent, user, b);
   if (await contractRoute(req, res, chk.agent, user, b)) return;
   /* 매물 등록 - 건축물대장 사진 · 스캔본 판독(_contract.js listingScan). 직원은 위에서 'listing' 권한으로 걸렀다 */
   if (b.what === 'listing-scan') return listingScan(req, res, user, b);
@@ -1629,6 +1634,72 @@ async function saveListingMemo(res, agent, b) {
     return { memos: L, patch: { lmemo: L } }; });
   if (!z.y || z.y.error) return z.y && z.y.error ? res.status(400).json({ error: z.y.error }) : 설정실패(res, z, '메모');
   return res.status(200).json({ ok: true, memo: 새 });
+}
+/* ── 파기 관리 · 의뢰 (2026-11-30 한실장 결정 '모두 파기') ──
+   계약 없이 의뢰만 한 손님 = 매물장부의 의뢰인 비공개 정보(lmemo - 소유자 · 의뢰인 · 연락처 · 메모)와 물건 사진.
+   목록에서 나간 날(closed_at - 거래완료 · 보관함 · 휴지통 · 내림)부터 3년. 거래완료(done)는 계약이 있었던 건이라 5년.
+   목록에 있는(active) 물건은 아직 의뢰 중이라 세지 않는다. 지울 것(메모 · 사진)이 없으면 띄우지 않는다.
+   물건 줄은 이미 보낸 제안이 가리키므로 닫힌 채로 남긴다 - 줄에는 개인정보가 없다(의뢰인 정보는 lmemo 에만 둔다) */
+const 한국날짜 = v => { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? new Date(t + 9 * 3600e3).toISOString().slice(0, 10) : ''; };
+const 물건사진경로 = L => (Array.isArray(L && L.pics) ? L.pics : []).filter(p => typeof p === 'string' && /^listing\//.test(p));
+export function 의뢰파기묶음(rows, memos, 오늘 = 한국오늘()) {
+  const out = [], M = memos && typeof memos === 'object' ? memos : {};
+  for (const L of rows || []) {
+    if (!L || !LUUID.test(String(L.id)) || !['done', 'arch', 'trash', 'closed'].includes(L.status)) continue;
+    const 메모 = !!M[L.id], 사진 = 물건사진경로(L).length;
+    if (!메모 && !사진) continue;
+    const 끝 = 한국날짜(L.closed_at || L.updated_at);
+    if (!끝) continue;
+    const 기한 = 년더하기(끝, L.status === 'done' ? 파기년.계약 : 파기년.의뢰);
+    if (!(오늘 > 기한)) continue;
+    out.push({ kind: 'listing', id: L.id, title: L.name || '', done: L.status === 'done', 끝, 기한, memo: 메모, pics: 사진 });
+  }
+  return out.sort((a, b) => (a.기한 > b.기한) - (a.기한 < b.기한));
+}
+async function 의뢰목록(agent) {
+  const r = await fetch(sbUrl('bk_listing', `select=id,name,status,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&limit=5000`), { headers: sbHeaders() });
+  if (!r.ok) { const t = await r.text().catch(() => ''); return 칸없음(t) || noTable(t) ? { rows: [], need: '0039' } : { error: true }; }
+  return { rows: await r.json().catch(() => []) };
+}
+async function purgeDue(res, agent) {
+  const 오늘 = 한국오늘();
+  const [계, 물, 설] = await Promise.all([agent.role === 'agent' ? 파기할계약(agent, 오늘) : { rows: [] }, 의뢰목록(agent), 설정읽기(agent)]);
+  if (계.error && !계.need) return res.status(계.code || 502).json({ error: 계.error });
+  if (물.error || 설.error) return res.status(502).json({ error: '파기할 자료를 불러오지 못했습니다' });
+  const rows = [...(계.rows || []), ...의뢰파기묶음(물.rows, 물건메모들(설.settings.lmemo), 오늘)];
+  return res.status(200).json({ ok: true, rows, years: 파기년, ...(계.need || 물.need ? { need: 계.need || 물.need } : {}) });
+}
+async function purgeRun(req, res, agent, user, b) {
+  if (agent.staff) return res.status(403).json({ error: '파기는 대표만 할 수 있습니다' });
+  if (overLimit('purge:' + agent.id, 60, 60 * 60e3)) return res.status(429).json({ error: '잠시 뒤 다시 눌러 주세요' });
+  const 오늘 = 한국오늘(), id = String(b.id || '');
+  if (b.kind === 'contract') {
+    if (agent.role !== 'agent') return res.status(403).json({ error: '공인중개사만 쓸 수 있습니다' });
+    const z = await 계약파기(agent, id, 오늘);
+    if (z.error) return res.status(z.code || 502).json({ error: z.error, ...(z.need ? { need: z.need } : {}) });
+    await logOps(req, user, { action: 'purge-contract', count: z.n, detail: `계약서 ${z.n}장(확정본 ${z.sealed}) · 파일 ${z.files}` });
+    return res.status(200).json({ ok: true, n: z.n });
+  }
+  if (b.kind !== 'listing') return res.status(400).json({ error: '알 수 없는 요청입니다' });
+  if (!LUUID.test(id)) return res.status(400).json({ error: '어느 물건인지 알 수 없습니다' });
+  /* 서버가 기간을 다시 센다 */
+  const [물, 설] = await Promise.all([의뢰목록(agent), 설정읽기(agent)]);
+  if (물.error || 설.error) return res.status(502).json({ error: '파기할 자료를 불러오지 못했습니다' });
+  const 그것 = 의뢰파기묶음(물.rows, 물건메모들(설.settings.lmemo), 오늘).find(v => v.id === id);
+  if (!그것) return res.status(409).json({ error: '아직 보관 기간이 지나지 않았거나 이미 파기한 의뢰입니다 - 화면을 새로 고쳐 주세요' });
+  const 행 = 물.rows.find(L => L.id === id), 경로 = 물건사진경로(행);
+  /* 의뢰인 정보(lmemo)부터 지운다 - 개인정보가 든 곳 */
+  if (그것.memo) {
+    const z = await 설정고침(agent, s => { const L = 물건메모들(s.lmemo); delete L[id]; return { patch: { lmemo: L } }; });
+    if (!z.y) return 설정실패(res, z, '의뢰인 정보');
+  }
+  const r = await fetch(sbUrl('bk_listing', `id=eq.${id}&agent_id=eq.${agent.id}`), {
+    method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=minimal' },
+    body: JSON.stringify({ status: 'closed', vis: 'private', pics: [], photos: 0, closed_why: '파기' }) }).catch(() => null);
+  if (!r || !r.ok) return res.status(502).json({ error: '의뢰인 정보는 지웠지만 사진을 지우지 못했습니다 - 다시 눌러 주세요' });
+  if (경로.length) await 버킷지우기(파일버킷, 경로).catch(() => 0);
+  await logOps(req, user, { action: 'purge-listing', count: 1, detail: `의뢰인 정보 ${그것.memo ? 1 : 0} · 사진 ${경로.length}` });
+  return res.status(200).json({ ok: true, n: 1 });
 }
 async function delListing(req, res, agent, b) {
   const id = String(b.id || '');

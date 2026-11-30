@@ -3268,6 +3268,8 @@ body.mo .dz-cal-n{width:40px;height:40px}   /* 휴대폰 손가락 자리 (2026-
 .dz-settle-t{font:inherit;font-weight:700;font-size:15px;color:var(--n900);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .dz-settle-t:hover{color:var(--ind700)}
 .dz-settle-b{display:flex;gap:8px}
+/* 대시보드 파기 관리 (2026-11-30) - 잔금 확인 카드 모양 그대로, 줄 아래 무엇이 지워지는지 한 줄 */
+.dz-purge-m{display:block;margin-top:2px;font-size:13px;color:var(--n500)}
 /* 줄 단추 묶음 (2026-11-10 보관함 · 휴지통) - 마우스를 올리면 오른쪽에 함께 뜬다. 휴대폰은 줄 아래 한 줄 */
 .ct-racts{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:6px;align-items:center;opacity:0;pointer-events:none;transition:opacity .12s}
 .ct-rw:hover .ct-racts,.ct-racts:focus-within{opacity:1;pointer-events:auto}
@@ -16533,6 +16535,52 @@ const dz잔금물음 = rows => !rows.length ? '' : `<section class="dz-card dz-s
     ${rows.map(r => `<div class="dz-settle-r"><button type="button" class="dz-settle-t" data-act="ct-open" data-v="${esc(r.id)}">${esc(r.title || '소재지 미입력')}</button>
       <span class="dz-settle-b"><button type="button" class="btn pri sm" data-act="settle-done" data-v="${esc(r.id)}">완료</button><button type="button" class="btn sec sm" data-act="settle-later" data-v="${esc(r.id)}">아직 (1시간 뒤)</button></span></div>`).join('')}
   </section>`;
+/* 파기 관리 (2026-11-30 한실장 결정 '모두 파기') - 거래가 끝난 날부터 5년(매매 = 잔금일, 임대차 = 만기일 · 갱신하면 새 만기일),
+   계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 3년. 저절로 지우지 않는다 - 기간이 지난 건을 대표에게 보이고,
+   확인한 뒤 [모두 파기] 를 누르면 그 건의 자료가 전부 지워진다(서버 _contract.js 계약파기 · feed.js purgeRun 이 기간을 다시 센다).
+   일부를 남겨 두는 선택지는 두지 않는다(결정 3번). 직원에게는 보이지 않는다(서버도 대표만) */
+const PG = { rows: null, busy: false, err: false, at: 0, run: '' };
+function pgLoad(){
+  if(PG.busy || !세션있음() || 직원()) return;
+  if(PG.at && Date.now() - PG.at < (PG.err ? 60e3 : 600e3)) return;   /* 대시보드를 다시 그릴 때마다 묻지 않는다 - 10분(실패면 1분) */
+  PG.busy = true;
+  ctPost({ what:'purge-due' }).then(({ ok, j }) => { PG.busy = false; PG.at = Date.now(); PG.err = !ok; if(ok) PG.rows = Array.isArray(j.rows) ? j.rows : [];
+    if(ok && PG.rows.length && S.route === '#/partner/home') render(); }).catch(() => { PG.busy = false; PG.at = Date.now(); PG.err = true; });
+}
+const pg날 = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `${d.slice(0, 4)}. ${+d.slice(5, 7)}. ${+d.slice(8)}.` : '';
+function pg설명(x){
+  if(x.kind === 'listing') return `${x.done ? '거래완료 물건' : '계약 없이 의뢰만'} · 목록에서 나간 날 ${pg날(x.끝)} · ${x.done ? 5 : 3}년 지남 · ${[x.memo ? '의뢰인 정보' : '', x.pics ? `사진 ${x.pics}장` : ''].filter(Boolean).join(' · ')}`;
+  return `${x.lease ? '임대차 · 만기' : '매매 · 잔금'} ${pg날(x.끝)} · 5년 지남 · 계약서 ${x.n}장${x.sealed ? `(확정본 ${x.sealed})` : ''}${x.room ? ' · 대화방' : ''}`;
+}
+function dz파기관리(){
+  if(직원() || !세션있음()) return '';
+  if(!PG.busy) setTimeout(pgLoad);
+  const L = PG.rows || [];
+  if(!L.length) return '';
+  return `<section class="dz-card dz-settle dz-purge" aria-label="파기 관리">
+    <div class="dz-chh"><b class="dz-ct">${dzIco('doc', 17)} 파기 관리 - 보관 기간이 지난 자료 <span class="num">${L.length}</span>건</b><span class="dz-settle-s">거래가 끝난 날부터 5년(계약 없이 의뢰만 한 손님은 3년)이 지났습니다 · 저절로 지우지 않습니다</span></div>
+    ${L.map(x => { const k = `${x.kind}|${x.id}`;
+      return `<div class="dz-settle-r"><span><button type="button" class="dz-settle-t" ${x.kind === 'contract' ? `data-act="ct-open" data-v="${esc(x.id)}"` : 'data-go="#/partner/listings"'}>${esc(x.title || (x.kind === 'listing' ? '이름 없는 물건' : '소재지 미입력'))}</button><span class="dz-purge-m">${esc(pg설명(x))}</span></span>
+      <span class="dz-settle-b"><button type="button" class="btn sec sm" data-act="purge-run" data-v="${esc(k)}"${PG.run ? ' disabled' : ''}>${PG.run === k ? '파기하는 중…' : '모두 파기'}</button></span></div>`; }).join('')}
+  </section>`;
+}
+async function pgRun(v){
+  const [kind, id] = String(v || '').split('|'), x = (PG.rows || []).find(r => r.kind === kind && r.id === id);
+  if(!x || PG.run) return;
+  const 무엇 = kind === 'contract'
+    ? `계약서 ${x.n}장(작성 중 · 확정본 모든 판)${x.sealed ? ' · 확정본 보관본' : ''} · 현장 사진${x.room ? ' · 손님 대화방의 대화와 파일' : ''}`
+    : `의뢰인 정보(소유자 · 의뢰인 · 연락처 · 메모)${x.pics ? ` · 물건 사진 ${x.pics}장` : ''}`;
+  const 예 = await 확인창(`‘${x.title || '이 건'}’ 자료를 모두 파기할까요?`, `${무엇} - 모두 지워지고 되돌릴 수 없습니다. 남겨 둘 서류가 있으면 먼저 내려받아 두세요.`, { 예:'모두 파기', 위험:true });
+  if(!예) return;
+  PG.run = v; render();
+  const { ok, j } = await ctPost({ what:'purge', kind, id }).catch(() => ({ ok:false, j:{} }));
+  PG.run = '';
+  if(!ok){ render(); return toast(j.error || '파기하지 못했습니다'); }
+  PG.rows = (PG.rows || []).filter(r => r !== x);
+  if(kind === 'contract'){ if(CT.list) CT.list = CT.list.filter(r => !(x.ids || []).includes(r.id)); ctLoadList(true); }
+  else if(typeof LM === 'object' && LM.memos) delete LM.memos[id];
+  render(); toast('파기했습니다 - 그 건의 자료를 모두 지웠습니다');
+}
 /* 계약현황 (2026-11-13 파트너 기획 ① 대시보드 '계약현황 - 진행중 · 준비 · 보류, 상태 · 목적물 · 종류 · 다음 일정') -
    끝나지 않은 계약서를 다음 일정이 가까운 차례로 넷. 확인·설명서와 고치기 전 판은 뺀다. 줄을 누르면 그 계약서, 전체 보기는 계약현황 */
 function dz계약현황(계약){
@@ -16600,6 +16648,7 @@ V['#/partner/home'] = () => {
     ${isMo() ? `<div class="dz-head">${dzNowHTML()}${찾기단추()}</div>` : ''}
     ${dz브리핑(할일)}
     ${dz잔금물음(잔금물음 || [])}
+    ${dz파기관리()}
     ${가이드카드HTML()}
     ${직원() && !(CF.loaded && CF.certOk) ? cfCardHTML() : ''}
     <div class="dz-grid">
@@ -25282,6 +25331,7 @@ function handle(a,v,el){
       S.mineErr=S.mpErr=S.feedErr=''; S.feedNeed='';
       /* 운영 화면에서 보던 것도 함께 내린다 - 다음 사람이 앞사람의 목록을 보면 안 된다 */
       OPS.rows=null; OPS.tried=false; OPS.err=''; OPS.needPass=false; OPS.link=null;
+      PG.rows=null; PG.err=false; PG.at=0; PG.run='';   /* 파기 관리 목록도 다음 사람에게 남기지 않는다 */
       OPS.openUntil=null; OPS.guest=false; OPS.role='admin'; OPS.ok=false; OPS.pass=''; opsPassKeep.set('');
       /* 새로고침해도 남던 것들 - 운영 암호(탭), 이름·연락처가 든 초안. 다음 사람에게 남지 않게 (2026-11-03) */
       try{ ['bk.idv.draft','bk.idv.form','bk.login.draft'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); }); }catch(e){}
@@ -26453,6 +26503,7 @@ function handle(a,v,el){
     case 'ctq-st2v': CT.qst = CT.qst === v ? '' : v; render(); return true;
     case 'ctq-all': CT.qall = !CT.qall; render(); return true;
     case 'settle-later': ct잔금미루기(v); render(); toast('1시간 뒤에 다시 묻겠습니다'); return true;
+    case 'purge-run': pgRun(v); return true;   /* 파기 관리 [모두 파기] (2026-11-30) */
     case 'settle-done': (async () => {
       const 행 = (CT.list || []).find(r => r.id === v), 전 = (행 && 행.track && 행.track.state) || '';
       const { ok, j } = await ctPost({ what:'contract-state', id: v, state: 'done' }).catch(() => ({ ok:false, j:{} }));
@@ -27099,6 +27150,7 @@ function clearSeeds(force){
   S.conds = []; S.props = []; S.myprops = []; S.listings = []; S.demands = []; MP.rows = null; MP.mode = ''; RM.mine = null;
   S.mineReady = S.mpReady = S.lsReady = false;
   S.mineAt = S.mpAt = S.lsAt = S.feedAt = 0;
+  PG.rows = null; PG.err = false; PG.at = 0;
 }
 
 /* 운영 화면에 들어왔는데 이 탭에 이미 통과한 암호가 있으면 그대로 연다.

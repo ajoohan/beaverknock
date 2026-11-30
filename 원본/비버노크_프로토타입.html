@@ -2629,6 +2629,14 @@ body.mo .lp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lg-th > div:last-child{align-items:flex-end}
 .btn.tool.dng{color:var(--danger)} .btn.tool.on{border-color:var(--ind);color:var(--ind700)} .btn.tool.off{color:var(--n500)}
 .lg-card{display:flex;flex-direction:column;gap:14px}
+/* 적은 내용 (2026-11-30 파트너 '입력하고 나면 작성한 내용을 볼 수 없음') */
+.lg-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:0}
+.lg-kv>div{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14px;line-height:1.55;min-width:0}
+.lg-kv dt{flex:none;width:112px;color:var(--n500)}
+.lg-kv dd{margin:0;flex:1;min-width:0;color:var(--n900);word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+.lg-kv dd.none{color:var(--n300)}
+.lg-kv .wide{grid-column:1/-1}
+@media (max-width:640px){.lg-kv{grid-template-columns:1fr}.lg-kv dt{width:96px}}
 .lg-std{display:flex;flex-direction:column;gap:8px} .lg-stds{display:flex;flex-wrap:wrap;gap:6px}
 .lg-ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer} .lg-ck input{margin-top:3px;width:18px;height:18px;flex:none}
 .lg-ck span{display:flex;flex-direction:column;gap:2px} .lg-ck b{font-size:14.5px;color:var(--n900)} .lg-ck small{font-size:13px;color:var(--n500)}
@@ -6002,6 +6010,11 @@ function listingFromRow(x){
        ⚠ 손님 조건의 facFree 는 **다른 값이다** - 거기는 살아 있다. */
     musts:x.musts||[],
     mustsFree:x.musts_free||'',
+    /* 사용승인일 (2026-11-30 파트너 오류) - 서버는 저장하는데 여기서 옮겨 담지 않아, 고치기 · 새로고침 뒤 빈칸으로 보였다 */
+    approved:x.approved||'',
+    /* 토지 · 면적 구분 (2026-11-30 파트너 0048) - 칸이 없는 옛 표면 landCat 이 undefined(토지 노출 기준을 쓰지 않는다) */
+    landCat:'land_cat' in x ? (x.land_cat||'') : undefined, zoning:x.zoning||'',
+    landArea:+x.land_area||0, siteArea:+x.site_area||0, grossArea:+x.gross_area||0,
     moveIn:x.move_in||'협의',
     photos:x.photos||0, at:agoText(x.created_at), status:x.status||'active',
     /* 매물장부 (0039) */
@@ -10788,7 +10801,9 @@ V["#/partner/settings"] = () => {
 /* ---------- S-08 내 물건 (매칭 재고) ---------- */
 /* 물건 가격 한 줄. 주거가 아니면 늘 보증금/월세다 - 전에는 'shop' 하나만 보아
    사무실·창고 물건에 월세가 0 이면 '전세 …' 로 나왔다. */
-const priceOf = L => NONHOME(L.kind) || L.rent
+/* 매매는 종류와 상관없이 매매가 하나다 - 전에는 창고 · 토지 · 상가 매매가 '보증금 … / 월 0'으로 나왔다(2026-11-30 파트너 오류) */
+const priceOf = L => L.deal === '매매' ? `매매 ${won(L.dep)}${L.fee?` · 관리비 ${won(L.fee)}`:''}`
+  : NONHOME(L.kind) || L.rent
   ? `${대조안함(L.deal) ? L.deal + ' · ' : ''}보증금 ${won(L.dep)} / ${L.deal === '연세' ? '연' : '월'} ${won(L.rent)}${L.fee?` · 관리비 ${won(L.fee)}`:''}`
   : `${L.deal === '매매' ? '매매' : '전세'} ${won(L.dep)}${L.fee?` · 관리비 ${won(L.fee)}`:''}`;
 /* 고른 것과 직접 적은 것을 한 줄로 잇는다. 제안 한마디에도 이 문장이 그대로 들어간다 */
@@ -11240,9 +11255,17 @@ function 곳더하기(pl){
 /* ── 매물장부 (2026-11-12 파트너 기획 C1) ── 우리 사무소 안에서만 보는 장부. 노출은 기준 열 가지를 다 채운 물건만 직접 켠다.
    서버 api/feed.js 노출기준 과 같은 목록. 소유자(집주인) 파트너에게는 예전 이름 '내 물건'으로 보인다 */
 const MG = { tab:'list', f:'', q:'', e:{}, busy:'' };
+function 토지냐(L){ return (L.htype || '') === '토지'; }
 function 물건기준(L){
   /* 서버 api/feed.js 노출기준 과 같다(2026-11-17 명시사항 확대). 주차 · 관리비 세부는 0043 칸이 있을 때만(feeRows 가 undefined 면 옛 표) */
   const 주거 = L.kind === 'home', 글 = v => !!String(v ?? '').trim(), 새칸 = L.feeRows !== undefined, 원룸 = /원룸/.test(String(L.htype || ''));
+  /* 토지 (2026-11-30 파트너 '토지 전용 양식이 없음') - 건물이 없으니 층 · 사용승인일 · 주차 · 관리비 대신 토지면적 · 지목 · 용도지역. 0048 칸이 있을 때만 */
+  if(토지냐(L) && L.landCat !== undefined){
+    const 목록 = [['종류', 글(L.kind)], ['매물 구분', 글(L.htype)], ['거래유형', 글(L.deal)], ['소재지', 글(L.dong)], ['금액', +L.dep > 0],
+      ['토지면적', +L.landArea > 0 || +L.area > 0], ['지목', 글(L.landCat)], ['용도지역', 글(L.zoning)], ['입주 가능일', 글(L.moveIn)],
+      ['상세 설명', 글(L.note)], ['소유자 확인', L.ownerOk === true]];
+    return { 목록, 다: 목록.length, 찬: 목록.filter(x => x[1]).length, 빠짐: 목록.filter(x => !x[1]).map(x => x[0]) };
+  }
   /* 2026-11-18 파트너 - 관리비 항목별 금액 · 그 밖에 적을 것 · 갖춰진 조건 · 시설 말고는 모두 필수 */
   const 목록 = [['종류', 글(L.kind)], ['매물 구분', 글(L.htype)], ['거래유형', 글(L.deal)], ['소재지', 글(L.dong)],
     ...(호필요(L.htype) ? [['동 · 호', 글(L.ho) && (!동필요(L.htype) || 글(L.bdong))]] : []),
@@ -11298,6 +11321,8 @@ function 물건폼(L){
     lhtype: L.htype, lbdong: L.bdong, lho: L.ho, lnote: L.note, lapproved: L.approved || '', lmusts: [...(L.musts || [])], lmustsFree: L.mustsFree,
     ...주차폼(L.parking, L.musts),
     lfloors: +L.floors ? String(L.floors) : '', lfacs: [...(L.facs || [])],
+    llandCat: L.landCat || '', lzoning: L.zoning || '', llandArea: +L.landArea ? String(L.landArea) : '',
+    lsiteArea: +L.siteArea ? String(L.siteArea) : '', lgrossArea: +L.grossArea ? String(L.grossArea) : '',
     ...Object.fromEntries((L.feeRows || []).flatMap(x => [['lfr_' + x.k, x.amt ? String(x.amt) : ''], ['lfrr_' + x.k, !!x.real]])) };
 }
 V["#/partner/listings"] = () => {
@@ -11414,7 +11439,32 @@ function 물건사진HTML(L){
     <p class="sub" style="margin:0;font-size:13px;line-height:1.6">사람 얼굴 · 차량 번호 · 주소가 보이는 우편물은 찍히지 않게 해 주세요. 사진은 노출한 물건에서만 손님에게 보입니다.</p>`}
   </div>`;
 }
-/* 물건 상세의 관리 칸 - 노출 기준 · 소유자 확인 · 동·호 숨기기 · 한줄 특징 · 금액 수정 · 상태 */
+/* 적은 내용 한눈에 (2026-11-30 파트너 '매물장부 항목을 입력하고 나면 작성한 내용들을 볼 수가 없음 - 볼 수 있게, 수정도') -
+   등록 화면에서 적은 칸을 그대로 보여 주고, 빈 칸은 '-' 로 둔다. 고치기는 등록 화면을 그 값으로 다시 연다(lg-edit) */
+function 물건내용HTML(L){
+  if(L.seed || !/^[0-9a-f-]{36}$/i.test(String(L.id || ''))) return '';
+  const 주거 = L.kind === 'home', 땅 = 토지냐(L), 면 = v => +v > 0 ? `${v}㎡ (${pyOf(v)}평)` : '';
+  const 돈 = v => +v > 0 ? `${comma(String(v))}원` : '';
+  const 줄 = (t, v, wide) => `<div${wide ? ' class="wide"' : ''}><dt>${t}</dt><dd${String(v ?? '').trim() ? '' : ' class="none"'}>${String(v ?? '').trim() ? esc(String(v)) : '-'}</dd></div>`;
+  const 관리비 = [돈(L.fee), L.feeType, L.feeBasis && L.feeBasis !== '표시하지 않음' ? L.feeBasis : ''].filter(Boolean).join(' · ');
+  const 칸 = [
+    줄('종류', [MP_종류[L.kind], L.htype].filter(Boolean).join(' · ')), 줄('거래 방식', L.deal),
+    줄('주소', L.road, true), 줄('법정동', L.dong), 줄('동 · 호', [L.bdong && `${L.bdong}동`, L.ho && `${L.ho}호`].filter(Boolean).join(' ')),
+    줄(L.deal === '매매' ? '매매가' : '보증금', 돈(L.dep)), ...(L.deal === '매매' || L.deal === '전세' ? [] : [줄(L.deal === '연세' ? '연세' : '월세', 돈(L.rent))]),
+    ...(땅 ? [줄('토지면적', 면(L.landArea || L.area)), 줄('지목', L.landCat), 줄('용도지역', L.zoning, true)]
+      : [줄('전용면적', 면(L.area)), 줄(주거 ? '공급면적' : '계약면적', 면(L.areaSup)), 줄('토지면적', 면(L.landArea)), 줄('대지면적(대지권)', 면(L.siteArea)),
+         줄('연면적', 면(L.grossArea)), 줄('지목 · 용도지역', [L.landCat, L.zoning].filter(Boolean).join(' · ')),
+         줄('층', [floorTag(L), +L.floors ? `총 ${L.floors}층` : '', L.duplex ? '복층' : ''].filter(Boolean).join(' / ')),
+         ...(주거 ? [줄('방 · 욕실', [L.rooms ? `방 ${L.rooms}` : '', L.baths ? `욕실 ${L.baths}` : ''].filter(Boolean).join(' · ')), 줄('방향', L.dir ? `${L.dir}${L.dirBase ? ` (${L.dirBase})` : ''}` : '')] : []),
+         줄('사용승인일', L.approved), 줄('주차', L.parking), 줄('관리비', 관리비), 줄('관리비 항목', L.feeItems)]),
+    줄('입주 가능', L.moveIn),
+    ...(주거 ? [줄('갖춰진 조건', [...(L.musts || []), L.mustsFree].filter(Boolean).join(' · '), true), 줄('시설', (L.facs || []).join(' · '), true)] : []),
+    줄('매물특징', L.oneLine, true), 줄('상세 설명', L.note, true)];
+  return `<div class="card pad lg-card"><h2 class="lm-h" style="justify-content:space-between">적은 내용 <span class="sub">빈 칸은 ‘-’ 로 보입니다</span>
+      ${권한('listing') && L.status === 'active' ? `<button type="button" class="btn sec sm" data-act="lg-edit" data-v="${L.id}" style="margin-left:auto">고치기</button>` : ''}</h2>
+    <dl class="lg-kv">${칸.join('')}</dl></div>`;
+}
+/* 물건 상세의 관리 칸 - 노출 기준 · 소유자 확인 · 동·호 숨기기 · 매물 특징 · 금액 수정 · 상태 */
 function 물건관리HTML(L){
   if(L.seed || !/^[0-9a-f-]{36}$/i.test(String(L.id || '')) || !권한('listing')) return '';
   const g = 물건기준(L), [상, 색] = 물건상태(L), e = MG.e[L.id] || {}, 살아 = L.status === 'active', 노출 = 노출권한(), 바쁨 = MG.busy ? 'disabled' : '';
@@ -11426,7 +11476,7 @@ function 물건관리HTML(L){
       ${g.빠짐.length ? `<p class="sub" style="margin:0;font-size:13.5px">아직 빠진 항목 - ${esc(g.빠짐.join(' · '))}. 모두 채우면 노출할 수 있습니다.</p>` : ''}</div>
     ${살아 ? `<label class="lg-ck"><input type="checkbox" data-act="lg-owner" data-v="${L.id}" ${L.ownerOk ? 'checked' : ''} ${바쁨}><span><b>등기부상 소유자와 일치함을 확인했습니다</b><small>아래 비공개 메모에 등기부상 소유자 이름을 적은 뒤 체크합니다 · 중개사가 등기부와 대조하고 직접 체크 · 공동명의는 모두 일치해야 합니다</small></span></label>
     <label class="lg-ck"><input type="checkbox" data-act="lg-hide" data-v="${L.id}" ${L.hideUnit ? 'checked' : ''} ${바쁨}><span><b>손님 화면에서 동 · 호 숨기기</b><small>끄면 노출할 때 동까지 보입니다 · 호는 연결 전에는 보이지 않습니다</small></span></label>
-    <div class="lm-grid"><label class="ct-f wide"><span class="lab">한줄 특징 (40자)</span><input class="inp" data-in="lgp:${L.id}:one" maxlength="40" value="${esc(e.one != null ? e.one : L.oneLine)}" placeholder="예: 올수리 · 남향 로열층 · 역 도보 5분" autocomplete="off"></label>
+    <div class="lm-grid"><label class="ct-f wide"><span class="lab">매물특징 (40자)</span><input class="inp" data-in="lgp:${L.id}:one" maxlength="40" value="${esc(e.one != null ? e.one : L.oneLine)}" placeholder="예: 올수리 · 남향 로열층 · 역 도보 5분" autocomplete="off"></label>
       ${돈칸('dep', L.deal === '매매' ? '매매가' : '보증금', L.dep)}${L.deal === '매매' || L.deal === '전세' ? '' : 돈칸('rent', '월세', L.rent)}</div>
     ${(L.priceLog || []).length ? `<p class="sub" style="margin:0;font-size:13px;line-height:1.7">금액 변경 이력 · ${(L.priceLog || []).slice(-3).map(x => `${날(x.at)} ${comma(String((x.dep || [])[0] || 0))}원 → ${comma(String((x.dep || [])[1] || 0))}원${(x.rent || [])[0] !== (x.rent || [])[1] ? ` / 월 ${comma(String((x.rent || [])[0] || 0))}원 → ${comma(String((x.rent || [])[1] || 0))}원` : ''}`).join(' · ')}</p>` : ''}` : `<p class="sub" style="margin:0">${L.status === 'done' ? '거래가 끝난 물건입니다.' : L.status === 'arch' ? '보관함에 있는 물건입니다.' : '휴지통에 있는 물건입니다 - 30일 뒤 지워집니다.'}${L.closedAt ? ` (${날(L.closedAt)})` : ''}</p>`}
     <div class="lg-acts">${살아 ? `<button type="button" class="btn sec sm" data-act="lg-save" data-v="${L.id}" ${바쁨}>${MG.busy === L.id ? '저장하는 중…' : '저장'}</button>
@@ -11655,6 +11705,18 @@ function lsCardHTML0(){
 V["#/partner/listing/new"] = () => {
   const f = S.form, g = k => f[k]||'';
   const shop = NONHOME(f.lkind);
+  /* 토지 전용 양식 (2026-11-30 파트너) - 건물 칸(전용 · 계약면적 · 사용승인일 · 층 · 주차 · 관리비)을 걷고 토지면적 · 지목 · 용도지역을 묻는다 */
+  const 땅 = g('lhtype') === '토지';
+  const 면칸 = (k, 이름, 덧) => `<div><span class="lab">${이름}${덧 ? ` <span class="opt">${덧}</span>` : ''}</span>
+          <div class="unit"><input class="inp num" data-in="${k}" inputmode="decimal" value="${esc(g(k))}" placeholder="0"><span>㎡</span></div>
+          <span data-py="${k}" style="display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:var(--n500)">${pyTag(g(k))}</span></div>`;
+  const 지목칸 = 필 => `<div class="grid2 mo1">
+        <div><span class="lab">지목 ${필 ? '<span class="req">*</span>' : '<span class="opt">토지대장 · 등기부의 지목</span>'}</span>
+          <input class="inp" data-in="llandCat" value="${esc(g('llandCat'))}" list="l-jimok" placeholder="예) 대 · 전 · 답 · 임야 · 잡종지" autocomplete="off">
+          <datalist id="l-jimok">${['대','전','답','과수원','목장용지','임야','잡종지','공장용지','창고용지','주차장','도로','학교용지','종교용지','주유소용지'].map(x => `<option value="${x}">`).join('')}</datalist></div>
+        <div><span class="lab">용도지역 ${필 ? '<span class="req">*</span>' : '<span class="opt">토지이용계획확인서</span>'}</span>
+          <input class="inp" data-in="lzoning" value="${esc(g('lzoning'))}" list="l-zone" placeholder="예) 제2종일반주거지역" autocomplete="off">
+          <datalist id="l-zone">${['제1종전용주거지역','제2종전용주거지역','제1종일반주거지역','제2종일반주거지역','제3종일반주거지역','준주거지역','중심상업지역','일반상업지역','근린상업지역','유통상업지역','전용공업지역','일반공업지역','준공업지역','보전녹지지역','생산녹지지역','자연녹지지역','보전관리지역','생산관리지역','계획관리지역','농림지역','자연환경보전지역'].map(x => `<option value="${x}">`).join('')}</datalist></div></div>`;
   const req = listingOk(f);
   return `
 <div class="scr fade" style="background:var(--n50)">
@@ -11673,6 +11735,8 @@ V["#/partner/listing/new"] = () => {
            갈리므로, 고르는 것만 넷으로 벌려 둔다. 서버는 이미 넷을 받는다. -->
       <div><span class="lab">유형 <span class="req">*</span></span>
         ${chipsHTML(LKINDS.map(x=>x.t), (LKINDS.find(x=>x.k===(f.lkind||'home'))||LKINDS[0]).t,'lkindpick',false)}</div>
+      <!-- 매물 구분을 유형 바로 아래로 (2026-11-30) - 토지를 고르면 아래 칸이 토지 양식으로 바뀌므로 먼저 묻는다 -->
+      <div><span class="lab">매물 구분 <span class="req">*</span> <span class="opt">계약서의 구분과 같습니다${f.lkind === 'storage' ? '' : ' · 토지 · 공장은 ‘창고’ 유형에서 고릅니다'}</span></span>${chipsHTML(매물구분칩(f.lkind, g('lhtype')), g('lhtype'),'lhtype',false)}</div>
       <div><span class="lab">주소 <span class="req">*</span> <span class="opt">도로명·지번·건물명으로 찾으실 수 있습니다</span></span>
         ${addrBox('laddr','예) 미사강변대로 220')}
         ${g('laddr')? `<div style="margin-top:8px;padding:11px 14px;background:var(--n50);border-radius:var(--r-sm);
@@ -11712,6 +11776,9 @@ V["#/partner/listing/new"] = () => {
 
       <!-- 관리비는 금액만으로는 표시·광고 요건을 못 채운다. 어떤 기간으로 계산한
            금액인지와 무엇이 포함되는지를 함께 적어야 한다. -->
+      ${땅 ? `<div style="border-top:1px solid var(--hair);padding-top:16px;display:flex;flex-direction:column;gap:14px">
+        <div class="grid2 mo1">${면칸('llandArea', '토지면적 <span class="req">*</span>', '토지대장 면적')}</div>
+        ${지목칸(true)}</div>` : `
       <div style="border-top:1px solid var(--hair);padding-top:16px">
         <span class="lab">관리비</span>
         <div class="unit" style="max-width:${isMo()?'none':'220px'}"><input class="inp num" data-in="lfee" inputmode="numeric" value="${esc(comma(g('lfee')))}" placeholder="0"><span>원</span></div>${wonHint(g('lfee'))}
@@ -11738,6 +11805,13 @@ V["#/partner/listing/new"] = () => {
           <div class="unit"><input class="inp num" data-in="lareaSup" inputmode="decimal" value="${esc(g('lareaSup'))}" placeholder="0"><span>㎡</span></div>
           <span data-py="lareaSup" style="display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:var(--n500)">${pyTag(g('lareaSup'))}</span></div>
       </div>
+      <!-- 토지면적 · 대지면적 · 연면적 따로 (2026-11-30 파트너 '아파트도 토지면적 · 대지면적을 적어야 함') - 노출 기준에는 넣지 않는다(선택) -->
+      <div class="grid2 mo1">
+        ${면칸('llandArea', '토지면적', '건물이 앉은 땅 전체')}
+        ${면칸('lsiteArea', '대지면적', '공동주택은 대지권 면적')}
+        ${면칸('lgrossArea', '연면적', '건물 각 층 바닥면적 합계')}
+      </div>
+      ${지목칸(false)}
       <!-- 사용승인일. 손님이 '10년 이내' 같은 연식 조건을 걸 수 있는데(0022 age_band),
            물건에 이 값이 없으면 그 조건은 **조용히 무시된다.** 여태 묻지 않아서
            한 번도 판단된 적이 없었다. 몰라도 되는 칸이라 필수로 두지 않는다 -
@@ -11745,8 +11819,7 @@ V["#/partner/listing/new"] = () => {
       <div style="border-top:1px solid var(--hair);padding-top:16px">
         <span class="lab">사용승인일 <span class="req">*</span> <span class="opt">건축물대장 불러오기로 채울 수 있습니다 · 손님이 연식으로 거른 조건에도 쓰입니다</span></span>
         <input class="inp" data-in="lapproved" value="${esc(g('lapproved'))}" placeholder="예) 2016.06.24">
-      </div>
-      <div><span class="lab">매물 구분 <span class="req">*</span> <span class="opt">계약서의 구분과 같습니다</span></span>${chipsHTML(매물구분칩(f.lkind, g('lhtype')), g('lhtype'),'lhtype',false)}</div>
+      </div>`}
       ${shop? '' : `
       <div class="grid2 mo1">
           ${isOneRoom(g('lhtype')) ? '' : `<div><span class="lab">방 수 <span class="req">*</span></span><div class="unit"><input class="inp num" data-in="lrooms" inputmode="numeric" value="${esc(g('lrooms'))}" placeholder="0"><span>개</span></div></div>`}
@@ -11754,7 +11827,7 @@ V["#/partner/listing/new"] = () => {
 
       <!-- 상가는 층을 반드시 정확히 적어야 한다 - 고·중·저로 갈음할 수 없다.
            주거는 소유자가 원하면 고·중·저로 두고, 정확한 층을 적어두면 그대로 나간다. -->
-      <div class="grid2 mo1">
+      ${땅 ? '' : `<div class="grid2 mo1">
         ${shop ? `<div><span class="lab">층 <span class="req">*</span> <span class="opt">상가는 정확히 적어야 합니다</span></span>
             <input class="inp" data-in="lfloorNo" value="${esc(g('lfloorNo'))}" placeholder="예) 1 · 2 · B1"></div>`
         : `<div><span class="lab">층</span>${chipsHTML(['고층','중층','저층'], g('lband')||'중층','lband',false)}</div>
@@ -11772,7 +11845,7 @@ V["#/partner/listing/new"] = () => {
         ${g('lpark') === '가능' ? `<div class="grid2 mo1" style="margin-top:10px">
           <div><span class="lab">세대당 주차 대수</span><div class="unit"><input class="inp" data-in="lparkPer" inputmode="decimal" value="${esc(g('lparkPer'))}" placeholder="예) 1.3"><span>대</span></div></div>
           <div><span class="lab">총 주차 대수 <span class="req">*</span></span><div class="unit"><input class="inp num" data-in="lparkTot" inputmode="numeric" value="${esc(comma(g('lparkTot')))}" placeholder="0"><span>대</span></div></div></div>`
-        : !g('lpark') && g('lparking') ? `<p class="sub" style="margin:6px 0 0;font-size:12.5px">예전에 적은 값: ${esc(g('lparking'))} - 가능 · 불가능을 골라 주세요</p>` : ''}</div>
+        : !g('lpark') && g('lparking') ? `<p class="sub" style="margin:6px 0 0;font-size:12.5px">예전에 적은 값: ${esc(g('lparking'))} - 가능 · 불가능을 골라 주세요</p>` : ''}</div>`}
 
       ${shop ? `
       <!-- 상가·사무실은 방향을 묻지 않는다(중개사 회신 2026-09-23).
@@ -11884,7 +11957,7 @@ V["#/partner/listing"] = (id) => {
     <a class="back" data-go="#/partner/listings"><i class="ar-l" aria-hidden="true"></i>${물건이름()}</a>
     <div class="card pad" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
       <div>
-        <span style="font-size:14.5px;font-weight:700;color:var(--ind)">${L.kind==='home'?'주거':'상가'} · ${esc(L.deal||'')}</span>
+        <span style="font-size:14.5px;font-weight:700;color:var(--ind)">${esc(L.htype || MP_종류[L.kind] || '주거')} · ${esc(L.deal||'')}</span>
         <h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:6px">${esc(L.name)} ${demoTag(L,'vertical-align:middle')}</h1>
         <p class="num" style="margin:6px 0 0;font-size:15px;font-weight:700;color:var(--ind)">${priceOf(L)}</p>
         <p style="margin:4px 0 0;font-size:14.5px;color:var(--n500)">${esc(specOf(L))} · 입주 ${esc(L.moveIn)} · 사진 ${L.photos}장</p>
@@ -11894,6 +11967,7 @@ V["#/partner/listing"] = (id) => {
       </div>
       ${L.seed ? `<button class="btn sec sm" data-act="del-listing" data-v="${L.id}" style="color:var(--danger)">내리기</button>` : ''}
     </div>
+    ${물건내용HTML(L)}
     ${물건관리HTML(L)}
     ${물건사진HTML(L)}
     ${물건메모HTML(L)}
@@ -24746,6 +24820,7 @@ const 폼노출빠짐 = f => { const rows = 관리비줄폼(f);
     band: NONHOME(f.lkind) ? '' : (f.lband || '중층'), floorNo: f.lfloorNo, floors: +f.lfloors || 0, dir: f.ldir, dirBase: f.ldirBase, rooms: +f.lrooms || 0, baths: +f.lbaths || 0,
     htype: f.lhtype, approved: f.lapproved, moveIn: lmoveArr().length ? 'x' : '', parking: 주차글(f), feeBasis: f.lfeeBasis, feeType: f.lfeeType,
     areaSup: +f.lareaSup || 0, note: f.lnote, bdong: f.lbdong, ho: f.lho, feeItems: f.lfeeItems,
+    landCat: f.llandCat || '', zoning: f.lzoning, landArea: +f.llandArea || 0,
     fee: rows.length ? rows.reduce((a, x) => a + x.amt, 0) : +f.lfee || 0, feeRows: rows, ownerOk: true }).빠짐; };
 function 물건힌트(f, ok){ if(!ok) return '건물명 · 법정동을 적으면 장부에 보관할 수 있습니다';
   const 빠 = 폼노출빠짐(f); return 빠.length ? `장부에 보관됩니다 · 노출하려면 ${빠.slice(0, 4).join(' · ')}${빠.length > 4 ? ` 외 ${빠.length - 4}개` : ''}를 채우고 소유자를 확인하세요` : '모든 * 항목을 채웠습니다 - 저장한 뒤 장부에서 소유자 확인 후 노출할 수 있습니다'; }
@@ -24756,7 +24831,7 @@ function refreshListingBtn(){
   const hint=$('#app [data-lhint]'); if(hint) hint.textContent = 물건힌트(f, ok);
   const 합=$('#app [data-fee-sum]'); if(합){ const rows = 관리비줄폼(f); 합.textContent = rows.length ? `항목 합계 월 ${comma(rows.reduce((a, x) => a + x.amt, 0))}원 - 저장하면 관리비 칸에 들어갑니다` : ''; }
   const 평=$('#app [data-pyeong]'); if(평) 평.style.display = 평경고(f.lnote) ? '' : 'none';
-  ['larea','lareaSup'].forEach(k=>{ const el=$(`#app [data-py="${k}"]`); if(el) el.textContent = pyTag(g(k)); });
+  ['larea','lareaSup','llandArea','lsiteArea','lgrossArea'].forEach(k=>{ const el=$(`#app [data-py="${k}"]`); if(el) el.textContent = pyTag(g(k)); });
 }
 /* 검사 목록은 한 곳에서만 만든다.
    화면과 새로고침이 각자 만들면 언젠가 어긋나고, 그때 버튼만 안 눌린다. */
@@ -26443,7 +26518,8 @@ function handle(a,v,el){
       ADDR.rows = null; ADDR.note = ''; render(); return true;
     case 'save-listing': {
       const f=S.form, shop=NONHOME(f.lkind);
-      const area = +f.larea||0;
+      /* 토지는 토지면적이 곧 면적이다 - 손님 조건의 면적 대조가 area 를 보므로 같이 넣는다 */
+      const 땅 = f.lhtype === '토지', area = 땅 ? (+f.llandArea||0) : (+f.larea||0);
       /* 고른 유형을 그대로 싣는다. 전에는 넷을 둘로 접어 보내서, 사무실·창고를
          올려도 표에는 'shop' 으로 남았고 그 유형의 손님과 영영 안 맞았다. */
       const L={ id:'L'+Date.now(), kind: f.lkind || 'home', name:(f.lname||'').trim(),
@@ -26456,7 +26532,10 @@ function handle(a,v,el){
         feeBasis:f.lfeeBasis||'', feeType:f.lfeeType||'',
         floors: +f.lfloors||0, parking: 주차글(f), facs: shop ? [] : (f.lfacs||[]),
         /* 면적은 ㎡ 로 담는다. py 는 대조와 옛 화면이 아직 보므로 환산해 함께 둔다 */
-        area, areaSup:+f.lareaSup||0, py:pyOf(area),
+        area, areaSup:땅?0:(+f.lareaSup||0), py:pyOf(area),
+        /* 0048 (2026-11-30 파트너) - 지목 · 용도지역 · 토지면적 · 대지면적(대지권) · 연면적 */
+        landCat:(f.llandCat||'').trim(), zoning:(f.lzoning||'').trim(), landArea:+f.llandArea||0,
+        siteArea:땅?0:(+f.lsiteArea||0), grossArea:땅?0:(+f.lgrossArea||0),
         rooms:shop?0:(+f.lrooms||0), baths:shop?0:(+f.lbaths||0),
         /* 상가는 고·중·저 칸이 없다 - 적어둔 층에서 유도해 대조에만 쓴다 */
         band: shop ? shopBandOf(f.lfloorNo) : (f.lband||'중층'),
@@ -26486,7 +26565,7 @@ function handle(a,v,el){
           S.lsBusy = false;
           if(!(r.ok && j.ok)){ render(); return toast(j.need ? '아직 준비 중입니다 - 운영자가 설정을 마치면 고칠 수 있습니다' : (j.error || '물건을 저장하지 못했습니다')); }
           if(S.editL){ const 고친 = j.row ? 물건바꿈(j.row) : null; S.editL = null; S.form = {}; S.lsAt = Date.now();
-            go('#/partner/listing/' + (고친 ? 고친.id : '')); toast('고친 내용을 저장했습니다'); return; }
+            go('#/partner/listing/' + (고친 ? 고친.id : '')); toast(j.degraded ? '저장했지만 일부 항목(토지 · 면적 구분)은 아직 저장되지 않습니다 - 운영자에게 알려주세요' : '고친 내용을 저장했습니다'); return; }
           const saved = j.row ? listingFromRow(j.row) : L;
           S.listings.unshift(saved); S.lsSaved = true; S.lsAt = Date.now();
           const n = matchesFor(saved).length;

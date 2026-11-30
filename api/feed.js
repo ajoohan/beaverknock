@@ -1392,6 +1392,13 @@ export const 주차됨 = p => { p = String(p || ''); return /불가|없음/.test
 export function 노출기준(m) {
   const 주거 = m.kind === 'home', 글 = v => !!String(v ?? '').trim(), 새칸 = 'fee_rows' in m;
   const 원룸 = /원룸/.test(String(m.htype || '')), 줄 = Array.isArray(m.fee_rows) ? m.fee_rows : [];
+  /* 토지 (2026-11-30 파트너 '토지 전용 양식') - 건물 항목 대신 토지면적 · 지목 · 용도지역. 0048 칸이 있을 때만. 화면 물건기준 과 같다 */
+  if (m.htype === '토지' && 'land_cat' in m) {
+    const 땅 = [['종류', KINDS.includes(m.kind)], ['매물 구분', true], ['거래유형', 글(m.deal)], ['소재지', 글(m.dong)], ['금액', +m.dep > 0],
+      ['토지면적', +m.land_area > 0 || +m.area > 0], ['지목', 글(m.land_cat)], ['용도지역', 글(m.zoning)], ['입주 가능일', 글(m.move_in)],
+      ['상세 설명', 글(m.note)], ['소유자 확인', m.owner_ok === true]];
+    return { 다: 땅.length, 찬: 땅.filter(x => x[1]).length, 빠짐: 땅.filter(x => !x[1]).map(x => x[0]) };
+  }
   const 목록 = [
     ['종류', KINDS.includes(m.kind)], ['매물 구분', 글(m.htype)], ['거래유형', 글(m.deal)], ['소재지', 글(m.dong)],
     ...(호필요(m.htype) ? [['동 · 호', 글(m.ho) && (!동필요(m.htype) || 글(m.bdong))]] : []),
@@ -1421,7 +1428,13 @@ const 물건고침칸 = {
   hideUnit: ['hide_unit', v => v !== false], oneLine: ['one_line', v => txt(v, 40)], ownerOk: ['owner_ok', v => v === true],
   /* 0043 (2026-11-17) */
   feeRows: ['fee_rows', v => 관리비줄(v)], facs: v => 시설들(v), parking: v => txt(v, 40),
+  /* 0048 (2026-11-30 파트너) - 지목 · 용도지역 · 토지면적 · 대지면적(대지권) · 연면적 */
+  landCat: ['land_cat', v => txt(v, 20)], zoning: v => txt(v, 40),
+  landArea: ['land_area', num0], siteArea: ['site_area', num0], grossArea: ['gross_area', num0],
 };
+/* 0048 을 아직 안 넣었으면 그 칸만 빼고 다시 넣는다(새칸빼기 와 같은 물러서기) - 빼고 넣었다는 것은 degraded 로 알린다 */
+const 땅칸 = ['land_cat', 'zoning', 'land_area', 'site_area', 'gross_area'];
+const 땅칸없음 = t => /land_cat|zoning|land_area|site_area|gross_area/.test(t) && /does not exist|PGRST204|Could not find the '[a-z_]+' column/i.test(t);
 /* 운영자가 신고를 보고 공개를 멈춘 물건(2026-11-16 코드리뷰 - 약관 '확인 뒤 공개 중단').
    reports 안의 { stop: true } 표시가 남아 있으면 중개사가 다시 노출할 수 없다. 운영 신고함에서 '멈춤 풀기' 로만 푼다 */
 const 운영멈춤 = reports => (Array.isArray(reports) ? reports : []).some(v => v && v.stop && !v.lifted);
@@ -1440,6 +1453,9 @@ async function setListing(res, agent, b) {
     if (!cur || cur.status === 'closed') return res.status(404).json({ error: '내 물건이 아니거나 이미 지운 물건입니다' });
     const p = {};
     for (const [k, f] of Object.entries(물건고침칸)) { if (!(k in L)) continue; const [col, fn] = Array.isArray(f) ? f : [k, f]; p[col] = fn(L[k]); }
+    /* select=* 로 읽은 행에 land_cat 이 없으면 0048 전이다 - 그 칸은 빼고 저장하고, 뺐다고 알린다(값이 있을 때만) */
+    let 땅뺌 = false;
+    if (!('land_cat' in cur)) for (const k of 땅칸) if (k in p) { if (p[k]) 땅뺌 = true; delete p[k]; }
     if ('name' in p && !p.name) return res.status(400).json({ error: '물건 이름을 적어주세요' });
     if (cur.kind !== 'home' && 'baths' in p) p.baths = 0;
     if (b.vis === 'open' || b.vis === 'private') p.vis = b.vis;
@@ -1486,7 +1502,7 @@ async function setListing(res, agent, b) {
       await Promise.race([가격바뀜알림(뒤행, cur).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
     /* 주소를 바꿨으면 좌표도 다시(2026-11-14 매물지도) */
     if (뒤행 && ('road' in p || 'dong' in p) && 지도켜짐()) { const v = await 물건좌표잠깐(뒤행); Object.assign(뒤행, v || { lat: null, lng: null }); }
-    return res.status(200).json({ ok: true, row: 뒤행 && 내보낼행(뒤행) });
+    return res.status(200).json({ ok: true, row: 뒤행 && 내보낼행(뒤행), degraded: 땅뺌 ? { dropped: ['지목 · 용도지역 · 토지 · 대지 · 연면적'] } : null });
   } catch (e) { return res.status(502).json({ error: 'DB에 닿지 못했습니다' }); }
 }
 /* 목록(active) · 거래완료(done) · 보관함(arch) · 휴지통(trash, 30일). 목록 밖으로 나가면 노출도 함께 끝난다 */
@@ -1550,6 +1566,8 @@ async function addListing(req, res, agent, user, b) {
     move_in: txt(L.moveIn, 40), photos: int0(L.photos) || 0,
     /* 0043 (2026-11-17 파트너 C1) - 관리비 항목표 · 시설 · 주차 대수 */
     fee_rows: 관리비줄(L.feeRows), facs: 시설들(L.facs), parking: txt(L.parking, 40),
+    /* 0048 (2026-11-30 파트너) - 지목 · 용도지역 · 토지면적 · 대지면적(대지권) · 연면적 */
+    land_cat: txt(L.landCat, 20), zoning: txt(L.zoning, 40), land_area: num0(L.landArea), site_area: num0(L.siteArea), gross_area: num0(L.grossArea),
     /* 도로명 주소 (2026-11-14) - 화면이 주소 검색으로 고른 값. 전에는 싣지 않아 지도에 놓을 수 없었다 */
     ...(txt(L.road, 160) ? { road: txt(L.road, 160) } : {}),
     ...(/^\d{10}$/.test(String(L.admCd || '').replace(/\D/g, '')) ? { adm_cd: String(L.admCd).replace(/\D/g, '') } : {}),
@@ -1561,10 +1579,14 @@ async function addListing(req, res, agent, user, b) {
       body: JSON.stringify(body),
     });
     let r = await put(row);
+    let dropped = null;          /* 물러섰으면 무엇을 빼고 넣었는지 적어둔다 */
+    /* 0048 을 아직 안 넣었으면 그 칸만 빼고 다시 - 적은 값이 있었으면 degraded 로 알린다 */
+    if (!r.ok) { const t2 = await r.clone().text();
+      if (땅칸없음(t2)) { const 값있음 = 땅칸.some(k => row[k]); for (const k of 땅칸) delete row[k]; r = await put(row);
+        if (값있음) dropped = ['지목 · 용도지역 · 토지 · 대지 · 연면적']; } }
     /* 0043 을 아직 안 넣었으면 새 칸만 빼고 다시 - 아래 옛 물러서기와 따로 둔다 */
     if (!r.ok) { const t1 = await r.clone().text();
       if (/fee_rows|facs|parking/.test(t1) && /does not exist|PGRST204|Could not find the '[a-z_]+' column/i.test(t1)) r = await put(새칸빼기(row)); }
-    let dropped = null;          /* 물러섰으면 무엇을 빼고 넣었는지 적어둔다 */
     /* 코드가 먼저 올라가고 마이그레이션이 아직 안 돌았을 수 있다. 그때 새 칸 때문에
        등록 자체가 막히면 안 된다 - 새 칸만 빼고 한 번 더 넣는다. 면적이 평으로만
        남지만, 물건을 못 올리는 것보다는 낫다.

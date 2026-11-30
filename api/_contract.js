@@ -1383,6 +1383,99 @@ async function del(res, agent, b) {
   return res.status(200).json({ ok: true });
 }
 
+/* ════════ 파기 관리 (2026-11-30 한실장 결정 '모두 파기') ════════
+   ① 보관 기간 - 거래가 끝난 날부터 5년. 매매 = 잔금일, 임대차 = 만기일(갱신하면 새 만기일 - 같은 건 안에서 가장 늦은 날).
+      계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 3년 - feed.js 파기할의뢰.
+   ② 저절로 지우지 않는다. 기간이 지나면 대시보드 '파기 관리' 에 띄우고, 대표가 확인한 뒤 [모두 파기] 를 누르면 그 건의 자료가 전부 지워진다.
+   ③ '남기고 파기 → 보관 고객' 은 없다. ④ '확정본은 자동 삭제하지 않는다' 그대로 - 지우는 것은 사람이 누를 때뿐이다(예약 실행은 이것을 부르지 않는다).
+   한 건 = prev_id(고친 판 · 갱신계약)와 확인·설명서의 contractId 로 이어진 계약서 묶음 전부.
+   지우는 것: 묶음의 모든 판(작성 중 · 확정본) · 확정본 보관본(keep/) · 현장 사진(field/) · 대화방 말과 파일(room/) */
+export const 파기년 = { 계약: 5, 의뢰: 3 };
+export const 년더하기 = (d, n) => 달빼기(d, -12 * n);
+const 만든날 = c => 날만(String((c && c.created_at) || '').slice(0, 10));
+/* 거래가 끝난 날 - 임대차는 만기일, 매매(그 밖)는 잔금일. 비었으면 잔금일 → 계약일 → 만든 날 차례로 */
+export function 끝난날(c) {
+  const t = (c && c.track) || {}, 잔 = 날만(t.balanceDate) || 날만(c.bd);
+  return (임대차양식.includes(c.form) ? 날만(c.ex) : '') || 잔 || 날만(c.cd) || 만든날(c);
+}
+/* 기간이 지난 건(5년이 꽉 찬 다음 날부터). rows = { id, created_at, form, title, status, prev_id, ci, cd, bd, ex, track } */
+export function 파기묶음(rows, 오늘 = 한국오늘()) {
+  const L = (rows || []).filter(c => c && UUID.test(String(c.id))), 맵 = new Map(L.map(c => [c.id, c])), 부모 = new Map(L.map(c => [c.id, c.id]));
+  const 뿌리 = x => { while (부모.get(x) !== x) x = 부모.get(x); return x; };
+  const 잇기 = (a, b) => { if (!맵.has(a) || !맵.has(b)) return; const x = 뿌리(a), y = 뿌리(b); if (x !== y) 부모.set(x, y); };
+  for (const c of L) { if (c.prev_id) 잇기(c.id, c.prev_id); if (c.ci) 잇기(c.id, c.ci); }
+  const 묶 = new Map();
+  for (const c of L) { const r = 뿌리(c.id); if (!묶.has(r)) 묶.set(r, []); 묶.get(r).push(c); }
+  const out = [];
+  for (const g of 묶.values()) {
+    const 본 = g.filter(c => !/^explain/.test(String(c.form || ''))), 잣대 = 본.length ? 본 : g;
+    const 끝 = 잣대.map(끝난날).filter(Boolean).sort().pop();
+    if (!끝) continue;
+    const 기한 = 년더하기(끝, 파기년.계약);
+    if (!(오늘 > 기한)) continue;
+    const 대표 = 잣대.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+    out.push({ kind: 'contract', id: 대표.id, ids: g.map(c => c.id), title: 대표.title || '', form: 대표.form, lease: 임대차양식.includes(대표.form),
+      끝, 기한, n: g.length, sealed: g.filter(c => c.status === 'sealed').length, room: g.some(c => c.track && c.track.room) });
+  }
+  return out.sort((a, b) => (a.기한 > b.기한) - (a.기한 < b.기한));
+}
+const 파기열 = 'id,created_at,form,title,status,prev_id,track,ci:doc->>contractId,cd:doc->>contractDate,bd:doc->deal->>balanceDate,ex:doc->period->>to';
+async function 계약전부(agentId) {
+  const rows = [];
+  for (let 처음 = 0; 처음 < 20000; 처음 += 1000) {
+    const x = await db('bk_contract', `select=${파기열}&agent_id=eq.${agentId}&order=id&limit=1000&offset=${처음}`);
+    if (!x.r.ok) return noTable(x.t) ? { error: '계약서 기능을 준비 중입니다', need: '0031', code: 503 } : /track/.test(x.t || '') ? { error: '파기 관리를 준비 중입니다 (0032 마이그레이션 필요)', need: '0032', code: 503 } : { error: '계약서를 읽지 못했습니다', code: 502 };
+    rows.push(...x.rows);
+    if (x.rows.length < 1000) break;
+  }
+  return { rows };
+}
+export async function 파기할계약(agent, 오늘 = 한국오늘()) {
+  const x = await 계약전부(agent.id);
+  return x.error ? x : { rows: 파기묶음(x.rows, 오늘) };
+}
+const 말표없음 = t => /does not exist|PGRST205|bk_contract_msg/i.test(String(t || ''));
+export async function 계약파기(agent, id, 오늘 = 한국오늘()) {
+  if (!UUID.test(String(id || ''))) return { error: '어느 계약인지 알 수 없습니다', code: 400 };
+  const x = await 계약전부(agent.id);
+  if (x.error) return x;
+  /* 서버가 기간을 다시 센다 - 화면이 보낸 번호만 믿고 지우지 않는다 */
+  const g = 파기묶음(x.rows, 오늘).find(v => v.ids.includes(id));
+  if (!g) return { error: '아직 보관 기간이 지나지 않았거나 이미 파기한 계약입니다 - 화면을 새로 고쳐 주세요', code: 409 };
+  const 행들 = x.rows.filter(c => g.ids.includes(c.id)), ids = 행들.map(c => c.id);
+  /* 1) 지울 파일 자리를 먼저 모은다(줄이 지워지면 다시 알 수 없다) - 대화방 파일 · 현장 사진 · 확정본 보관본 */
+  const 경로 = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const m = await db('bk_contract_msg', `select=contract_id,file&contract_id=in.(${ids.slice(i, i + 50).join(',')})&file=not.is.null&limit=10000`);
+    if (!m.r.ok) { if (말표없음(m.t) || /file|42703/.test(m.t || '')) continue; return { error: '대화방 자료를 읽지 못했습니다 - 아무것도 지우지 않았습니다', code: 502 }; }
+    for (const v of m.rows) if (v.file && v.file.id && v.file.ext && !v.file.gone) 경로.push(`room/${v.contract_id}/${v.file.id}.${v.file.ext}`);
+  }
+  for (const c of 행들) {
+    경로.push(...현장사진값((c.track || {}).fpics).map(v => 현장경로(agent.id, c.id, v.i)));
+    if (c.status === 'sealed') 경로.push(보관경로(agent.id, c.id));
+  }
+  /* 2) 확정본은 휴지통에 넣은 것만 지워진다(DB 잠금 0045) - 휴지통 표시를 먼저 한다 */
+  for (const c of 행들.filter(c => c.status === 'sealed' && !(c.track && c.track.trash))) {
+    const z = await 링크번호지켜쓰기(c.id, agent, (n, 지금) => ({ ...지금, trash: 오늘 }));
+    if (z.res) return { error: '확정본을 파기 준비로 옮기지 못했습니다 - 다시 눌러 주세요', code: 502 };
+  }
+  /* 3) 계약서 줄을 한 번에 지운다. 대화방 말이 계약서를 붙잡고 있으면(외래 키) 말을 먼저 지우고 다시 */
+  const 지우기 = () => db('bk_contract', `id=in.(${ids.join(',')})&agent_id=eq.${agent.id}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+  let d = await 지우기(), 말지움 = false;
+  if (!d.r.ok && /23503|foreign key/i.test(d.t || '')) {
+    const m = await db('bk_contract_msg', `contract_id=in.(${ids.join(',')})`, { method: 'DELETE' });
+    if (!m.r.ok && !말표없음(m.t)) return { error: '대화방 대화를 지우지 못했습니다 - 계약서는 그대로입니다(확정본은 휴지통에 있습니다)', code: 502 };
+    말지움 = true; d = await 지우기();
+  }
+  if (!d.r.ok) return /지울 수 없습니다/.test(d.t || '') ? { error: '확정본 파기를 준비 중입니다 (0045 마이그레이션 필요) - 확정본은 휴지통에 옮겨 두었습니다', need: '0045', code: 503 }
+    : { error: '파기하지 못했습니다 - 확정본은 휴지통에 옮겨 두었습니다', code: 502 };
+  if (d.rows.length !== ids.length) return { error: `${ids.length}장 중 ${d.rows.length}장만 지웠습니다 - 화면을 새로 고친 뒤 다시 눌러 주세요`, code: 409 };
+  /* 4) 대화방 말(외래 키가 연쇄 삭제가 아니었으면 남아 있을 수 있다) · 파일. 파일 지우기가 실패해도 파기는 끝난 것으로 본다 */
+  if (!말지움) await db('bk_contract_msg', `contract_id=in.(${ids.join(',')})`, { method: 'DELETE' }).catch(() => null);
+  try { if (경로.length) { const { 파일버킷, 버킷지우기 } = await import('./_forms.js'); for (let i = 0; i < 경로.length; i += 200) await 버킷지우기(파일버킷, 경로.slice(i, i + 200)); } } catch { /* 넘어간다 */ }
+  return { ok: true, n: ids.length, sealed: g.sealed, files: 경로.length };
+}
+
 /* ════════ 일정 달력 구독 (2026-11-10 파트너 기획 '구글 · 휴대폰 달력에 계약 일정') ════════
    사무소마다 서명한 주소(C1.사무소.번호.서명) - 휴대폰 · 구글 달력이 이 주소를 몇 시간마다 다시 읽는다.
    번호(settings.icsN)를 올리면 예전 주소는 끊긴다(대표가 '주소 바꾸기'). 로그인이 없으므로 주소를 아는 사람은 일정을 본다 - 화면이 그렇게 알린다 */

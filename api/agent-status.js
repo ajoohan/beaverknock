@@ -88,34 +88,8 @@ export default async function handler(req, res) {
 }
 
 /* ── 신청 지우기 ── */
-/* 로그인 계정까지 지우기 (2026-12-01 사무소 탈퇴 처리) - 손님 탈퇴(api/my.js withdraw)와 같은 순서.
-   운영자 계정은 지우지 않는다(운영 화면이 닫힌다). 돌려주는 값: gone · ops · none · fail */
-async function 계정지우기(uid) {
-  const 관리 = { apikey: process.env.BK_SECRET_KEY, Authorization: 'Bearer ' + process.env.BK_SECRET_KEY };
-  try {
-    const ur = await fetch(`${process.env.BK_URL}/auth/v1/admin/users/${encodeURIComponent(uid)}`, { headers: 관리 });
-    const u = ur.ok ? await ur.json().catch(() => null) : null;
-    if (!u || !u.id) return 'none';
-    const allow = opsAllowlist();
-    if (allow.includes(String(u.email || '').toLowerCase()) || allow.includes(String(u.id).toLowerCase())) return 'ops';
-    const 지움 = (t, q) => fetch(sbUrl(t, q), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }).catch(() => null);
-    await 지움('bk_demand', `user_id=eq.${uid}`);
-    await 지움('bk_consent', `user_id=eq.${uid}`);
-    await 지움('bk_sys_event', `kind=eq.inquiry&detail->>uid=eq.${uid}`);
-    const dr = await fetch(`${process.env.BK_URL}/auth/v1/admin/users/${encodeURIComponent(uid)}`, { method: 'DELETE', headers: 관리 });
-    if (!dr.ok && dr.status !== 404) return 'fail';
-    /* 카카오로 가입한 계정은 카카오 쪽 연결도 끊는다 - 못 끊어도 계정은 이미 지워졌다 */
-    try {
-      const m = u.user_metadata || {};
-      const 번호 = [...(u.identities || []).filter(i => i && i.provider === 'kakao').map(i => String(i.provider_id ?? (i.identity_data && i.identity_data.sub) ?? '')),
-        String(m.provider) === 'kakao' ? String(m.provider_id ?? m.sub ?? '') : ''].find(v => /^[0-9]{1,20}$/.test(v));
-      if (번호 && process.env.KAKAO_ADMIN_KEY) await Promise.race([fetch('https://kapi.kakao.com/v1/user/unlink', { method: 'POST',
-        headers: { Authorization: 'KakaoAK ' + process.env.KAKAO_ADMIN_KEY, 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
-        body: `target_id_type=user_id&target_id=${번호}` }), new Promise(ok => setTimeout(() => ok(null), 2500))]);
-    } catch { /* 넘어간다 */ }
-    return 'gone';
-  } catch { return 'fail'; }
-}
+/* 로그인 계정까지 지우기 (2026-12-01 사무소 탈퇴 처리) - 오래 쓰지 않은 계정 정리와 같이 쓰려고 api/_dormant.js 로 옮겼다. 돌려주는 값: gone · ops · none · fail */
+import { 계정지우기 } from './_dormant.js';
 
 async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
   const inList = `in.(${ids.map(encodeURIComponent).join(',')})`;

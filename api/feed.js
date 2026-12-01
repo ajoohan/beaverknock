@@ -708,7 +708,9 @@ export default async function handler(req, res) {
     if (!process.env.BK_URL || !process.env.BK_SECRET_KEY) return res.status(503).json({ error: '서버에 환경변수가 설정되지 않았습니다' });
     /* 조건 만료 7일 전 안내 (2026-12-01) - 같은 아침 실행에 얹는다(예약 실행 수를 늘리지 않게). 열쇠가 맞을 때만 */
     { const secret = process.env.CRON_SECRET;
-      if (secret && sameSecret(req.headers.authorization, `Bearer ${secret}`)) await (await import('./_sys.js')).조건만료안내(req).catch(() => {}); }
+      if (secret && sameSecret(req.headers.authorization, `Bearer ${secret}`)) await (await import('./_sys.js')).조건만료안내(req).catch(() => {});
+      /* 오래 쓰지 않은 손님 계정 정리 (2026-12-01) - 1년 미이용 → 메일 안내 → 30일 뒤 삭제. api/_dormant.js */
+      if (secret && sameSecret(req.headers.authorization, `Bearer ${secret}`)) await (await import('./_dormant.js')).휴면정리(req).catch(() => {}); }
     return reportDueCron(req, res);
   }
   /* 아침 자동 점검 (2026-11-22) - Vercel 예약 실행. CRON_SECRET 으로만. 결과는 시스템 기록 · 운영 메일 */

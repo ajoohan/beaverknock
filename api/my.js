@@ -424,6 +424,8 @@ async function rtRefresh(req, res) {
       return res.status(r.status >= 500 ? 502 : 401).json({ error: '다시 로그인해 주세요' });
     }
     쿠키(res, j.refresh_token);
+    /* 다녀간 표시(12-01) - 로그인해 둔 채 계속 쓰는 분이 '오래 쓰지 않은 계정'으로 보이지 않게 7일에 한 번 남긴다(api/_dormant.js). 못 남겨도 로그인은 그대로 */
+    if (j.user) await (await import('./_dormant.js')).다녀감(j.user).catch(() => {});
     return res.status(200).json({ ok: true, access_token: j.access_token, expires_in: j.expires_in || 3600 });
   } catch (e) {
     return res.status(502).json({ error: '잠시 뒤 다시 시도해 주세요' });

@@ -67,6 +67,11 @@ ok((await 부르기('t2', { ids: [사무소], op: 'delete', withdraw: true })).c
   const i읽 = 불린.findIndex(x => x.m === 'GET' && x.u.endsWith('/auth/v1/admin/users/' + 손님)), i지 = 불린.findIndex(x => x.m === 'DELETE' && x.u.endsWith('/auth/v1/admin/users/' + 손님)), i카 = 불린.findIndex(x => /kapi\.kakao\.com\/v1\/user\/unlink/.test(x.u));
   ok(r.code === 200 && r.body.ok && i읽 >= 0 && i읽 < i지 && i지 < i카 && /target_id=987654321/.test(불린[i카].b), '손님 탈퇴 - 지우기 전에 계정 원본에서 카카오 번호를 읽고, 계정을 지운 뒤 카카오 연결을 끊는다');
   ok(['bk_demand', 'bk_consent', 'bk_sys_event'].every(t => 불린.some(x => x.m === 'DELETE' && x.u.includes(t) && x.u.includes(손님))), '손님 탈퇴 - 조건 · 동의 · 1:1 문의를 지운다');
+  불린 = []; r = await 내부르기({ what: 'withdraw', confirm: true, why: 'few' });
+  { const 줄 = 불린.find(x => x.m === 'POST' && /bk_sys_event/.test(x.u) && /withdraw/.test(x.b || ''));
+    ok(r.code === 200 && 줄 && /"why":"few"/.test(줄.b) && !줄.b.includes(손님), '손님 탈퇴 - 고른 사유를 남기고, 누구인지는 함께 남기지 않는다'); }
+  불린 = []; r = await 내부르기({ what: 'withdraw', confirm: true, why: '<b>아무 글</b>' });
+  ok(r.code === 200 && !불린.some(x => /bk_sys_event/.test(x.u) && /why/.test(x.b || '')), '손님 탈퇴 - 정해진 사유가 아니면 남기지 않는다');
   process.env.BK_OPS_USERS = 운영 + ',' + 손님; 불린 = []; r = await 내부르기({ what: 'withdraw', confirm: true });
   ok(r.code === 409 && !불린.some(x => x.m === 'DELETE'), '운영자 계정은 마이페이지 탈퇴로 지워지지 않는다');
   process.env.BK_OPS_USERS = 운영;

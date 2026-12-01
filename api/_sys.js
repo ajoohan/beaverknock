@@ -56,7 +56,7 @@ export async function 최근(kind = '', days = 7, 부 = false) {
   if (!x.rows) return x;
   return { rows: x.rows.map(r => { const d = r.detail && typeof r.detail === 'object' ? { ...r.detail } : null; const 다시됨 = !!(d && d.enc) && r.kind === 'send'; if (d) { delete d.enc; delete d.renc; }
     /* 1:1 문의 줄은 종류만 - 손님 uid · 답한 운영자 메일은 시스템 목록에 싣지 않는다(11-29 코드리뷰) */
-    return { ...r, detail: r.kind === 'inquiry' ? { topic: d && d.topic } : r.kind === 'withdraw' ? (!부 && d && d.uid ? { uid: d.uid } : null) : d,   /* 탈퇴 실패 줄은 어느 계정인지 운영자에게만(12-01) */ retry: 다시됨 && !r.done }; }) };
+    return { ...r, detail: r.kind === 'inquiry' ? { topic: d && d.topic } : r.kind === 'withdraw' ? (d && ((!부 && d.uid) || d.why) ? { ...(!부 && d.uid ? { uid: d.uid } : {}), ...(d.why ? { why: String(d.why).slice(0, 12) } : {}) } : null) : d,   /* 탈퇴 실패 줄은 어느 계정인지 운영자에게만(12-01) */ retry: 다시됨 && !r.done }; }) };
 }
 
 /* 다시 보내기 - 운영자만(부운영자 막음은 부르는 쪽). 잠긴 내용을 풀어 같은 채널로 한 번 더 */

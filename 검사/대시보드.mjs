@@ -253,7 +253,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
   /* 묻는 창 (2026-10-30 '팝업도 디자인 적용해서 화면 중앙에') - 브라우저 기본 창을 하나도 쓰지 않는다 */
   ok(!/(^|[^.\w$])(confirm|alert|prompt)\(/m.test(js.replace(/\/\*[\s\S]*?\*\//g, '')), '브라우저 기본 확인창·알림창(confirm · alert · prompt)을 쓰지 않는다');
   ok(js.includes('function 확인창(제목, 설명 = \'\', opt = {}){') && /if\(S\.modal\.type==='ask'\)\{ const m = S\.modal;/.test(js) && js.includes('role="alertdialog"')
-     && js.includes("case 'ask-yes': case 'ask-no': { const m = S.modal; S.modal = null; render(); if(m && m.답) m.답(a === 'ask-yes'); return true; }")
+     && js.includes("case 'ask-yes': case 'ask-no': { const m = S.modal; S.modal = null; render(); if(m && m.답) m.답(a === 'ask-yes' ? (m.고르기 ? { 고름: m.고름 || '' } : true) : false); return true; }")
      && js.includes("case 'modal-close': case 'modal-bg': { const m = S.modal; S.modal = null; render(); if(m && m.답) m.답(false); return true; }"),
      '묻는 창 - 사이트 모달 틀 그대로(초점 가두기·Esc), 답은 Promise 로 · Esc·바깥 누르기는 아니오');
   ok(css.includes('.modal.ask,body.mo .modal.ask{align-items:center;padding:24px}') && /확인창\('저장하지 않은 고침이 있습니다', '저장하지 않고 나가면 고친 내용이 사라집니다\.'/.test(js)

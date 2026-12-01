@@ -8792,6 +8792,7 @@ V['#/ask'] = () => {
 /* ── 회원 탈퇴 (2026-11-28) ── 전에는 메일로 요청해야 했다 - 탈퇴가 가입보다 어려우면 안 된다.
    손님은 바로 지운다(api/my.js what:'withdraw'). 파트너는 계약서 보존(계약서 5년 · 확인·설명서 3년) · 직원 · 손님 대화방이 걸려 있어
    '자료 내려받기 → 탈퇴 신청'(1:1 문의 '탈퇴 신청')으로 받고 운영팀이 정리한다 */
+const WD_WHY = [ { v:'done', t:'집을 구했어요' }, { v:'few', t:'제안이 적었어요' }, { v:'noisy', t:'연락 · 알림이 많았어요' }, { v:'hard', t:'쓰기 어려웠어요' }, { v:'privacy', t:'개인정보가 걱정돼요' }, { v:'etc', t:'그 밖의 이유' } ];
 function accWdHTML(a){
   if(!a) return `<p class="acc-note" style="margin:0 0 12px">탈퇴하면 걸어 두신 조건과 받은 제안, 동의 기록, 로그인 계정이 바로 지워지고 되돌릴 수 없습니다.
       계약 대화방에 남기신 말과 중개사무소가 보관하는 계약서는 중개사무소의 법정 보존 자료라 남습니다.${S.user && S.user.method === 'kakao' ? ' 카카오 로그인 연결도 함께 끊습니다.' : S.user && S.user.method === 'naver' ? ' 네이버 로그인 연결은 네이버 계정 설정의 ‘연결된 서비스 관리’에서 직접 끊어 주세요.' : ''}</p>
@@ -8803,10 +8804,11 @@ function accWdHTML(a){
 }
 async function accWithdraw(){
   if(S.accWdBusy) return;
-  const ok = await 확인창('정말 탈퇴할까요?', '걸어 두신 조건과 받은 제안, 동의 기록, 로그인 계정이 바로 지워지고 되돌릴 수 없습니다.', { 예:'탈퇴', 위험:true });
+  /* 탈퇴 사유(12-01) - 고르는 것만, 안 골라도 탈퇴된다. 누구인지와 함께 남기지 않는다 */
+  const ok = await 확인창('정말 탈퇴할까요?', '걸어 두신 조건과 받은 제안, 동의 기록, 로그인 계정이 바로 지워지고 되돌릴 수 없습니다.', { 예:'탈퇴', 위험:true, 고르기: WD_WHY, 고르기말: '떠나시는 이유를 알려 주시겠어요? (선택)' });
   if(!ok) return;
   S.accWdBusy = true; render();
-  const r = await apiFetch('/api/my', { method:'POST', body: JSON.stringify({ what:'withdraw', confirm:true }) }).catch(() => null);
+  const r = await apiFetch('/api/my', { method:'POST', body: JSON.stringify({ what:'withdraw', confirm:true, ...(ok.고름 ? { why: ok.고름 } : {}) }) }).catch(() => null);
   const j = r ? await r.json().catch(() => ({})) : {};
   S.accWdBusy = false;
   if(!r || !r.ok){ toast(j.error || '탈퇴를 마치지 못했습니다 - 잠시 뒤 다시 시도해 주세요'); render(); return; }
@@ -12141,7 +12143,7 @@ function ct지울까(있음, 제목, 하기){
 function 확인창(제목, 설명 = '', opt = {}){
   return new Promise(답 => {
     const 앞 = S.modal; if(앞 && 앞.답) 앞.답(false);
-    S.modal = { type:'ask', 제목, 설명, 예: opt.예 || '확인', 아니오: opt.아니오 || '취소', 위험: !!opt.위험, 답 };
+    S.modal = { type:'ask', 제목, 설명, 예: opt.예 || '확인', 아니오: opt.아니오 || '취소', 위험: !!opt.위험, 고르기: opt.고르기 || null, 고르기말: opt.고르기말 || '', 고름: '', 답 };   /* 고르기 - 고르는 단추 줄(안 골라도 된다). 있으면 '예'의 답이 { 고름 } */
     render();
   });
 }
@@ -12160,6 +12162,7 @@ function modalHTML(){
       <span class="ask-ico${m.위험 ? ' warn' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round"><path d="${ASK_ICO[m.위험 ? 'warn' : 'ask']}"/></svg></span>
       <h2 id="mdT">${esc(m.제목)}</h2>${m.설명 ? `<p id="mdD">${esc(m.설명)}</p>` : ''}
+      ${m.고르기 ? `${m.고르기말 ? `<p style="margin:14px 0 8px;font-size:13.5px;font-weight:600;color:var(--n700)">${esc(m.고르기말)}</p>` : ''}<div role="radiogroup" aria-label="${esc(m.고르기말 || '고르기')}" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 4px">${m.고르기.map(x => `<button type="button" class="chip sm${m.고름 === x.v ? ' on' : ''}" role="radio" aria-checked="${m.고름 === x.v}" data-act="ask-pick" data-v="${esc(x.v)}">${esc(x.t)}</button>`).join('')}</div>` : ''}
       <div class="ask-act"><button type="button" class="btn sec" data-act="ask-no">${esc(m.아니오)}</button>
         <button type="button" class="btn ${m.위험 ? 'warn' : 'pri'}" data-act="ask-yes">${esc(m.예)}</button></div>
     </div></div>`; }
@@ -13217,7 +13220,7 @@ function sy자세히(r){
   const d = r.detail || {};
   if(/error/.test(r.kind)) return [d.route, d.src && `${d.src}${d.line ? ':' + d.line : ''}`, d.what, d.v && 'v' + d.v].filter(Boolean).join(' · ');
   if(r.kind === 'send') return [d.template && '템플릿 ' + d.template, d.reason].filter(Boolean).join(' · ');
-  if(r.kind === 'withdraw') return d.uid ? `계정 ${d.uid} - 조건 · 동의는 지워졌을 수 있습니다. 로그인 계정이 남았는지 확인해 주세요` : '';   /* 탈퇴 실패 줄(12-01) */
+  if(r.kind === 'withdraw') return d.uid ? `계정 ${d.uid} - 조건 · 동의는 지워졌을 수 있습니다. 로그인 계정이 남았는지 확인해 주세요` : d.why ? '사유: ' + ((WD_WHY.find(x => x.v === d.why) || {}).t || d.why) : '';   /* 탈퇴 실패 줄(12-01) */
   if(r.kind === 'health') return (d.결과 || []).filter(x => !x.ok).map(x => `${x.이름}: ${x.말}`).join(' · ') || '모두 정상';
   return '';
 }
@@ -15336,6 +15339,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.1.8', 날:'2026-12-01', 줄:[ '손님 탈퇴 때 떠나는 이유를 고를 수 있습니다(선택 · 고르지 않아도 탈퇴됩니다) - 운영 화면 시스템 탭의 탈퇴 줄에 사유가 보입니다' ] },
   { v:'26.12.1.7', 날:'2026-12-01', 줄:[ '공지사항 화면 - 약관 · 개인정보 처리방침 개정을 알리고, 로그인한 분에게 한 번 띄웁니다(바닥글 · 고객센터에서도 엽니다)', '걸어 두신 조건의 기한이 7일 남으면 메일로 알려 드립니다 - 메일에서 바로 연장하러 갑니다' ] },
   { v:'26.12.1.6', 날:'2026-12-01', 줄:[ '코드리뷰 - 메일로 가입한 뒤 카카오를 붙인 계정도 탈퇴 때 연결을 끊습니다 · 운영자 계정은 마이페이지에서 탈퇴되지 않게 · 직원 계정 탈퇴 안내를 실제 길에 맞춤', '운영 화면 지우기 전 확인의 제안 · 매물 · 계약서 건수를 1,000건 넘게도 셉니다' ] },
   { v:'26.12.1.5', 날:'2026-12-01', 줄:[ '코드리뷰 - 손님 탈퇴 때 카카오 연결 끊기가 실제로는 돌지 않던 것 · 1:1 문의에 보낸 분 이름이 늘 비던 것', '사무소 탈퇴 처리 - 계약서가 1,000건을 넘어도 딸린 파일을 끝까지 치웁니다' ] },
@@ -25344,7 +25348,8 @@ function handle(a,v,el){
     case 'close-reason': S.modal.reason=v; render(); return true;
     /* 묻는 창(확인창)이면 닫는 것은 '아니오' 다 - 기다리는 쪽에 false 를 돌려준다 */
     case 'modal-close': case 'modal-bg': { const m = S.modal; S.modal = null; render(); if(m && m.답) m.답(false); return true; }
-    case 'ask-yes': case 'ask-no': { const m = S.modal; S.modal = null; render(); if(m && m.답) m.답(a === 'ask-yes'); return true; }
+    case 'ask-pick': { const m = S.modal; if(m && m.type === 'ask' && m.고르기){ m.고름 = m.고름 === v ? '' : v; render(); } return true; }
+    case 'ask-yes': case 'ask-no': { const m = S.modal; S.modal = null; render(); if(m && m.답) m.답(a === 'ask-yes' ? (m.고르기 ? { 고름: m.고름 || '' } : true) : false); return true; }
     case 'do-close': { const c=S.conds.find(x=>x.id===S.modal.id); if(!c){ S.modal=null; render(); return true; }
       c.closeReason=S.modal.reason; S.modal=null;
       condStatus(c, 'close', '종료했습니다 · 알려주셔서 감사합니다', () => {

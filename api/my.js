@@ -506,7 +506,9 @@ async function withdraw(req, res, user, body) {
     } else if (번호) 카카오 = 'nokey';
   } catch { 카카오 = 'fail'; }
   const S = await import('./_sys.js');
-  await S.기록('withdraw', { level: 카카오 === 'fail' || 카카오 === 'nokey' ? 'warn' : 'info',
+  /* 탈퇴 사유(12-01) - 고르는 것만 받는다(적는 칸 없음). 누구인지는 함께 남기지 않는다 */
+  const 사유 = ['done', 'few', 'noisy', 'hard', 'privacy', 'etc'].includes(body.why) ? body.why : '';
+  await S.기록('withdraw', { level: 카카오 === 'fail' || 카카오 === 'nokey' ? 'warn' : 'info', ...(사유 ? { detail: { why: 사유 } } : {}),
     msg: '손님 계정 탈퇴' + (카카오 === 'ok' ? ' · 카카오 연결 끊음' : 카카오 === 'fail' ? ' · 카카오 연결은 끊지 못함' : 카카오 === 'nokey' ? ' · 카카오 연결은 끊지 못함(KAKAO_ADMIN_KEY 없음)' : '') });
   쿠키(res, '');
   return res.status(200).json({ ok: true });

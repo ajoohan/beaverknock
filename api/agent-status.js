@@ -7,7 +7,7 @@
  *   BK_URL · BK_SECRET_KEY · BK_OPS_PASS
  */
 
-import { opsAccount, opsNeedsPass, opsPassCheck, sbHeaders, sbUrl } from './_auth.js';
+import { opsAccount, opsAllowlist, opsNeedsPass, opsPassCheck, sbHeaders, sbUrl } from './_auth.js';
 import { logOps } from './_opslog.js';
 
 const TABLE = 'bk_agent';
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
   /* 부운영자 - 지우기 · 승인 · 반려는 운영자만. '새 신청' · '연락함' 으로 돌리는 것까지 */
   if (gate.sub && (p.op === 'preview' || p.op === 'delete')) return res.status(403).json({ error: '부운영자는 신청을 지울 수 없습니다' });
   if (gate.sub && ['approved', 'rejected'].includes(p.status)) return res.status(403).json({ error: '승인 · 반려는 운영자만 할 수 있습니다' });
-  if (p.op === 'preview' || p.op === 'delete') return agentOp(req, res, ids, p.op, opsUser);
+  if (p.op === 'preview' || p.op === 'delete') return agentOp(req, res, ids, p.op, opsUser, p.withdraw === true);
 
   if (!STATUS.includes(p.status)) return res.status(400).json({ error: '알 수 없는 상태입니다' });
 
@@ -88,7 +88,36 @@ export default async function handler(req, res) {
 }
 
 /* ── 신청 지우기 ── */
-async function agentOp(req, res, ids, op, opsUser) {
+/* 로그인 계정까지 지우기 (2026-12-01 사무소 탈퇴 처리) - 손님 탈퇴(api/my.js withdraw)와 같은 순서.
+   운영자 계정은 지우지 않는다(운영 화면이 닫힌다). 돌려주는 값: gone · ops · none · fail */
+async function 계정지우기(uid) {
+  const 관리 = { apikey: process.env.BK_SECRET_KEY, Authorization: 'Bearer ' + process.env.BK_SECRET_KEY };
+  try {
+    const ur = await fetch(`${process.env.BK_URL}/auth/v1/admin/users/${encodeURIComponent(uid)}`, { headers: 관리 });
+    const u = ur.ok ? await ur.json().catch(() => null) : null;
+    if (!u || !u.id) return 'none';
+    const allow = opsAllowlist();
+    if (allow.includes(String(u.email || '').toLowerCase()) || allow.includes(String(u.id).toLowerCase())) return 'ops';
+    const 지움 = (t, q) => fetch(sbUrl(t, q), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }).catch(() => null);
+    await 지움('bk_demand', `user_id=eq.${uid}`);
+    await 지움('bk_consent', `user_id=eq.${uid}`);
+    await 지움('bk_sys_event', `kind=eq.inquiry&detail->>uid=eq.${uid}`);
+    const dr = await fetch(`${process.env.BK_URL}/auth/v1/admin/users/${encodeURIComponent(uid)}`, { method: 'DELETE', headers: 관리 });
+    if (!dr.ok && dr.status !== 404) return 'fail';
+    /* 카카오로 가입한 계정은 카카오 쪽 연결도 끊는다 - 못 끊어도 계정은 이미 지워졌다 */
+    try {
+      const m = u.user_metadata || {};
+      const 번호 = [...(u.identities || []).filter(i => i && i.provider === 'kakao').map(i => String(i.provider_id ?? (i.identity_data && i.identity_data.sub) ?? '')),
+        String(m.provider) === 'kakao' ? String(m.provider_id ?? m.sub ?? '') : ''].find(v => /^[0-9]{1,20}$/.test(v));
+      if (번호 && process.env.KAKAO_ADMIN_KEY) await Promise.race([fetch('https://kapi.kakao.com/v1/user/unlink', { method: 'POST',
+        headers: { Authorization: 'KakaoAK ' + process.env.KAKAO_ADMIN_KEY, 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
+        body: `target_id_type=user_id&target_id=${번호}` }), new Promise(ok => setTimeout(() => ok(null), 2500))]);
+    } catch { /* 넘어간다 */ }
+    return 'gone';
+  } catch { return 'fail'; }
+}
+
+async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
   const inList = `in.(${ids.map(encodeURIComponent).join(',')})`;
   const get = async (table, col) => {
     const r = await fetch(sbUrl(table, `select=${col}&${col}=${inList}`), { headers: sbHeaders() });
@@ -100,25 +129,44 @@ async function agentOp(req, res, ids, op, opsUser) {
   };
 
   try {
-    const [who, props, lists] = await Promise.all([
+    const [who, props, lists, conts] = await Promise.all([
       (async () => {
-        const r = await fetch(sbUrl('bk_agent', `select=id,name,office,role,status&id=${inList}`), { headers: sbHeaders() });
+        const r = await fetch(sbUrl('bk_agent', `select=id,name,office,role,status,user_id&id=${inList}`), { headers: sbHeaders() });
         return r.ok ? await r.json() : [];
       })(),
       get('bk_proposal', 'agent_id'),
       get('bk_listing', 'agent_id'),
+      get('bk_contract', 'agent_id'),
     ]);
 
     const rows = who.map(a => ({
       id: a.id, name: a.name, office: a.office, role: a.role, status: a.status,
       proposals: (props || {})[a.id] || 0,
       listings: (lists || {})[a.id] || 0,
+      contracts: (conts || {})[a.id] || 0, login: !!a.user_id,
     }));
 
     if (op === 'preview') {
       await logOps(req, opsUser, { action: 'agent-del-preview', count: rows.length });
       return res.status(200).json({ ok: true, rows });
     }
+
+    /* 사무소 탈퇴 처리 (2026-12-01) - 줄을 지우면 제안 · 매물 · 계약서는 DB 가 함께 지우지만 저장소 파일과 로그인 계정은 남았다.
+       처리방침은 '파트너 계정이 지워질 때 함께 파기'라고 적는다 - 지우기 전에 딸린 파일을 모아 두고, 지운 뒤에 치운다 */
+    const 모으기 = async (table, q) => { const x = await fetch(sbUrl(table, q), { headers: sbHeaders() }).catch(() => null); return x && x.ok ? await x.json().catch(() => []) : []; };
+    const [계약들, 물건들, 말들] = await Promise.all([
+      모으기('bk_contract', `select=id,agent_id,fpics:track->fpics&agent_id=${inList}&limit=5000`),
+      모으기('bk_listing', `select=pics&agent_id=${inList}&limit=5000`),
+      모으기('bk_contract_msg', `select=contract_id,file&agent_id=${inList}&file=not.is.null&limit=5000`),
+    ]);
+    const { 현장사진값 } = await import('./_contract.js');
+    const 파일 = [
+      ...계약들.map(c => `keep/${c.agent_id}/${c.id}.json`),
+      ...계약들.flatMap(c => 현장사진값(c.fpics).map(v => `field/${c.agent_id}/${c.id}/${v.i}.jpg`)),
+      ...말들.filter(v => v && v.file && !v.file.gone && /^[\w-]{1,60}$/.test(String(v.file.id)) && /^[a-z0-9]{1,5}$/i.test(String(v.file.ext)) && UUID.test(String(v.contract_id))).map(v => `room/${v.contract_id}/${v.file.id}.${v.file.ext}`),
+      ...물건들.flatMap(x => (Array.isArray(x.pics) ? x.pics : []).filter(p => typeof p === 'string' && /^listing\//.test(p))),
+    ];
+    const 계정들 = [...new Set(who.map(a => a.user_id).filter(Boolean))];
 
     const r = await fetch(sbUrl('bk_agent', `id=${inList}`), {
       method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=representation' },
@@ -130,10 +178,26 @@ async function agentOp(req, res, ids, op, opsUser) {
     const gone = (await r.json().catch(() => [])).length;
     if (!gone) return res.status(404).json({ error: '지워진 건이 없습니다 - 목록을 새로고침해 주세요', count: 0 });
 
+    /* 딸린 파일 - 확정본 보관본 · 현장 사진 · 대화방 파일 · 매물 사진 · 다른 사무소 계약서 · 직원 자격증 · 사무소 서식 */
+    let 치움 = 0;
+    try {
+      const { 버킷지우기, 파일버킷, 서식버킷 } = await import('./_forms.js');
+      const 폴더 = async (bucket, prefix) => { const x = await fetch(`${process.env.BK_URL}/storage/v1/object/list/${bucket}`, { method: 'POST', headers: { ...sbHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000 }) });
+        const j = x.ok ? await x.json().catch(() => []) : []; return (Array.isArray(j) ? j : []).filter(v => v && v.name && v.id).map(v => prefix + v.name); };
+      for (const id of ids) {
+        파일.push(...await 폴더(파일버킷, `ext/${id}/`), ...await 폴더(파일버킷, `staffcert/${id}/`));
+        치움 += await 버킷지우기(서식버킷, await 폴더(서식버킷, `${id}/`));
+      }
+      for (let i = 0; i < 파일.length; i += 500) 치움 += await 버킷지우기(파일버킷, 파일.slice(i, i + 500));
+    } catch (e) { console.error('[agent-status] 파일 치우기', e && e.message); }
+    /* 로그인 계정 - 탈퇴 처리로 지울 때만(반려한 신청을 지울 때는 그분의 손님 계정을 건드리지 않는다) */
+    const accounts = [];
+    if (withdraw) for (const uid of 계정들) accounts.push(await 계정지우기(uid));
+
     /* 지운 것은 되돌릴 수 없다. 무엇을 지웠는지는 남겨야 한다. */
-    await logOps(req, opsUser, { action: 'agent-delete', count: gone,
-      detail: rows.map(x => `${x.office || x.name}(제안 ${x.proposals}·매물 ${x.listings})`).join(' / ').slice(0, 200) });
-    return res.status(200).json({ ok: true, count: gone });
+    await logOps(req, opsUser, { action: withdraw ? 'agent-withdraw' : 'agent-delete', count: gone,
+      detail: (rows.map(x => `${x.office || x.name}(제안 ${x.proposals}·매물 ${x.listings}·계약서 ${x.contracts})`).join(' / ') + ` · 파일 ${치움}${withdraw ? ` · 계정 ${accounts.join(',') || '없음'}` : ''}`).slice(0, 200) });
+    return res.status(200).json({ ok: true, count: gone, files: 치움, ...(withdraw ? { accounts } : {}) });
   } catch (e) {
     console.error('[agent-status:op]', e && e.message);
     return res.status(502).json({ error: 'DB에 닿지 못했습니다' });

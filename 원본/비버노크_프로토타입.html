@@ -12304,7 +12304,8 @@ function modalHTML(){
     const m = S.modal, rows = m.rows || [];
     const prop = rows.reduce((t,r)=>t+(r.proposals||0), 0);
     const list = rows.reduce((t,r)=>t+(r.listings||0), 0);
-    const heavy = prop + list > 0;
+    const cont = rows.reduce((t,r)=>t+(r.contracts||0), 0);
+    const heavy = prop + list + cont > 0;
     return `<div class="modal" data-act="modal-bg"><div class="box" data-stop role="dialog" aria-modal="true" aria-labelledby="mdT" tabindex="-1">
       <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--danger)">
         ${m.loading ? '무엇이 지워지는지 확인하는 중입니다' : `${rows.length}건을 지울까요?`}</h2>
@@ -12314,15 +12315,17 @@ function modalHTML(){
       ${m.loading ? '' : `
       ${heavy ? `<p style="margin:0 0 12px;padding:12px 16px;background:var(--dangerbg);color:var(--danger);
         font-size:14.5px;font-weight:700;line-height:1.7">
-        이 신청에 딸린 <b>제안 ${prop}건</b>과 <b>매물 ${list}건</b>도 함께 사라집니다.<br>
+        이 신청에 딸린 <b>제안 ${prop}건</b> · <b>매물 ${list}건</b> · <b>계약서 ${cont}건</b>과 그 파일(확정본 · 사진 · 대화방 파일)도 함께 사라집니다.<br>
         손님 제안함에서도 없어집니다.</p>` : `<p style="margin:0 0 12px;font-size:13.5px;color:var(--n500)">
         딸린 제안과 매물이 없어 이 신청만 사라집니다.</p>`}
       <div style="max-height:180px;overflow:auto;background:var(--n50);padding:12px 14px;display:flex;flex-direction:column;gap:6px">
         ${rows.map(r=>`<span style="font-size:13.5px;line-height:1.5">
           <b style="font-weight:800">${esc(r.name||'-')}</b>
           <span style="color:var(--n500)"> · ${esc(AG_ROLE[r.role]||r.role||'')} · ${esc(r.office||'')}
-          ${(r.proposals||r.listings)?` · 제안 ${r.proposals} · 매물 ${r.listings}`:''}</span></span>`).join('')}
-      </div>`}
+          ${(r.proposals||r.listings||r.contracts)?` · 제안 ${r.proposals} · 매물 ${r.listings} · 계약서 ${r.contracts||0}`:''}</span></span>`).join('')}
+      </div>
+      ${rows.some(r => r.login) ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.6;cursor:pointer"><input type="checkbox" data-act="ag-del-wd" ${m.wd?'checked':''} style="margin-top:5px">
+        <span><b>로그인 계정도 지우기 (사무소 탈퇴 처리)</b><br><span style="color:var(--n500);font-size:13px">탈퇴 신청을 받고 자료를 내려받았는지 확인한 사무소에만 켭니다. 그 계정의 조건 · 동의 · 1:1 문의와 로그인 계정을 지우고 카카오 연결을 끊습니다.</span></span></label>` : ''}`}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
         <button class="btn sec" data-act="modal-close">취소</button>
         <button class="btn pri" style="background:var(--danger);border-color:var(--danger)"
@@ -13303,6 +13306,7 @@ function inqPanel(){
         <b style="font-size:14px">${esc([r.office, r.name].filter(Boolean).join(' · ') || '이름 없음')}</b><span class="sub num" style="font-size:13px">${esc(r.email || '')}</span>
         <span class="aq-at num">${esc(sy때(r.at))}</span><span class="badge ${r.done ? 'b-ok' : 'b-warn'}">${r.done ? '답함' : '답 안 함'}</span></div>
       <p class="aq-q">${esc(r.text)}</p>
+      ${r.topic === '탈퇴 신청' ? '<p class="aq-note">처리 방법: 자료를 내려받으셨는지 답으로 확인한 뒤, 회원관리의 중개사 목록에서 이 사무소를 골라 ‘지우기’ → ‘로그인 계정도 지우기(사무소 탈퇴 처리)’를 켜고 지웁니다.</p>' : ''}
       ${r.done && r.reply && IQ.edit !== r.id ? `<div class="aq-a"><b>보낸 답</b><span class="num">${esc(sy때(r.reply_at))}${r.by ? ` · ${esc(r.by)}` : ''}</span><p>${esc(r.reply)}</p>
         <span style="display:flex;justify-content:flex-end"><button class="btn tool sm" data-act="iq-edit" data-v="${esc(r.id)}">답 고쳐 다시 보내기</button></span></div>` : ''}
       ${쓰기 ? `<label class="aq-lab" for="iq-${esc(r.id)}">답</label><textarea id="iq-${esc(r.id)}" class="inp aq-text" data-in="iq:${esc(r.id)}" rows="4" maxlength="3000" placeholder="손님 메일과 1:1 문의 화면으로 갑니다">${esc(IQ.ans[r.id] != null ? IQ.ans[r.id] : (IQ.edit === r.id ? r.reply : ''))}</textarea>
@@ -13750,7 +13754,7 @@ function dashProg(){
    '무엇을' 칸이니 무엇을 **했는지**까지 쓴다 - '손님 계정' 만으로는 봤는지 지웠는지 모른다. */
 const LOG_KO = { demands:'조건 조회', agents:'가입 신청 조회', listings:'매물 조회', users:'손님 계정 조회',
   reports:'신고 조회', 'report-mark':'신고 처리', 'agent-status':'가입 상태 변경',
-  'agent-delete':'가입 삭제', 'agent-del-preview':'삭제 전 확인',
+  'agent-delete':'가입 삭제', 'agent-withdraw':'사무소 탈퇴 처리', 'agent-del-preview':'삭제 전 확인',
   stats:'지표 조회', 'mark-sent':'전달 표시', 'sys-retry':'알림 다시 보냄', 'sys-backup':'임시 백업', 'sys-backup-get':'백업 내려받음', 'kakao-unlink':'카카오 연결 해제', 'idv-reject':'본인확인 거절',
   'demand-edit':'손님 조건 수정' };
 
@@ -15304,6 +15308,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.1.4', 날:'2026-12-01', 줄:[ '운영 화면 - 사무소 탈퇴 처리: 중개사 ‘지우기’에서 계약서 건수를 함께 보여 주고, 딸린 파일(확정본 · 사진 · 대화방 파일 · 서식)을 치우며, ‘로그인 계정도 지우기’를 켜면 계정까지 정리합니다' ] },
   { v:'26.12.1.3', 날:'2026-12-01', 줄:[ '개인정보 처리방침 개정 게시(12월 8일 적용) - 1:1 문의로 받는 항목 · 문의 보관 180일 · 회원 탈퇴 때 지우는 것과 남는 것' ] },
   { v:'26.12.1.2', 날:'2026-12-01', 줄:[ '카카오로 가입한 손님이 탈퇴하면 카카오 쪽 연결도 함께 끊습니다 · 네이버는 끊는 곳을 안내', '운영 화면 시스템 탭 - 탈퇴를 마치지 못한 줄에 어느 계정인지 보입니다(운영자만)' ] },
   { v:'26.12.1.1', 날:'2026-12-01', 줄:[ '코드리뷰 - 1:1 문의와 답이 30일 뒤 함께 지워지던 것(이제 180일 보관) · 자료 내려받기가 최근 200건까지만 담기던 것을 모두 담게(거래가 끝난 매물도)', '자료 한꺼번에 내려받기는 사무소 대표만 · 탈퇴를 마친 뒤 인사말이 ‘로그아웃했습니다’로 나오던 것' ] },
@@ -24966,10 +24971,11 @@ function handle(a,v,el){
         }))
         .catch(()=>{ S.modal=null; render(); toast('네트워크 문제로 확인하지 못했습니다'); });
       return true; }
+    case 'ag-del-wd': if(S.modal && S.modal.type === 'ag-del'){ S.modal.wd = !S.modal.wd; render(); } return true;   /* 사무소 탈퇴 처리 (2026-12-01) */
     case 'ag-del-go': {
       const m = S.modal; if(!m || m.loading) return true;
       S.modal = null; AG.busy = true; render();
-      apiFetch('/api/agent-status', {method:'POST', body: JSON.stringify({pass:OPS.pass, ids:m.ids, op:'delete'})})
+      apiFetch('/api/agent-status', {method:'POST', body: JSON.stringify({pass:OPS.pass, ids:m.ids, op:'delete', withdraw: !!m.wd})})
         .then(r => r.json().catch(()=>({})).then(j => {
           AG.busy = false;
           if(!(r.ok && j.ok)){ render(); return toast(j.error || '지우지 못했습니다'); }
@@ -24977,7 +24983,8 @@ function handle(a,v,el){
           AG.pick = {};
           /* 딸린 것이 함께 사라졌으므로 매물·신고 목록도 다시 받아야 한다 */
           LS2.rows = null; RP.rows = null;
-          render(); toast(`${j.count}건을 지웠습니다`);
+          const 계 = j.accounts || [], 남음 = 계.filter(x => x !== 'gone' && x !== 'none').length;
+          render(); toast(`${j.count}건을 지웠습니다${m.wd ? ` · 로그인 계정 ${계.filter(x => x === 'gone').length}개 삭제${남음 ? ` · ${남음}개는 지우지 못했습니다(운영자 계정이거나 오류)` : ''}` : ''}`);
         }))
         .catch(()=>{ AG.busy=false; render(); toast('네트워크 문제로 지우지 못했습니다'); });
       return true; }

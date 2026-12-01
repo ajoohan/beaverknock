@@ -1,0 +1,72 @@
+/* 사무소 탈퇴 처리 (2026-12-01) - 운영 화면 '지우기'가 딸린 파일을 치우고, 켰을 때만 로그인 계정까지 지운다.
+   1:1 문의는 30일 정리에서 빠지고, 자료 내려받기는 대표만 · 상한 없이 */
+import fs from 'node:fs';
+import * as 길 from './길.mjs';
+let ran = 0, fail = 0;
+const ok = (c, m) => { ran++; if (!c) fail++; console.log(`  ${c ? 'OK' : 'X '}  ${m}`); };
+process.env.BK_URL = 'https://x.supabase.co'; process.env.BK_SECRET_KEY = 'k'; process.env.BK_OPS_PASS = 'p'; process.env.KAKAO_ADMIN_KEY = 'kk';
+const 운영 = 'aaaaaaaa-0000-0000-0000-000000000001', 부 = 'bbbbbbbb-0000-0000-0000-000000000002';
+process.env.BK_OPS_USERS = 운영; process.env.BK_OPS_SUBS = 부;
+const 사무소 = '11111111-1111-1111-1111-111111111111', 계약 = '22222222-2222-2222-2222-222222222222', 손님 = 'cccccccc-0000-0000-0000-000000000003';
+let 불린 = [], 사무소계정 = 손님;
+globalThis.fetch = async (u, o = {}) => { u = String(u); const m = o.method || 'GET'; 불린.push({ u, m, b: o.body });
+  if (/auth\/v1\/user$/.test(u)) { const tok = String((o.headers || {}).Authorization || ''); return new Response(JSON.stringify({ id: /t2$/.test(tok) ? 부 : 운영, email: 'boss@x.com' })); }
+  if (/auth\/v1\/admin\/users\//.test(u) && m === 'GET') { const id = u.split('/').pop(); return new Response(JSON.stringify({ id, email: id === 운영 ? 'boss@x.com' : 'office@x.com', identities: [{ provider: 'kakao', provider_id: '987654321' }] })); }
+  if (/auth\/v1\/admin\/users\//.test(u)) return new Response('{}');
+  if (/kapi\.kakao\.com/.test(u)) return new Response('{"id":987654321}');
+  if (/object\/list\/bk-files/.test(u)) { const p = JSON.parse(o.body).prefix; return new Response(JSON.stringify(/^ext\//.test(p) ? [{ name: 'e1.pdf', id: 'x' }] : /^staffcert\//.test(p) ? [{ name: '0.jpg', id: 'y' }, { name: '폴더' }] : [])); }
+  if (/object\/list\/bk-forms/.test(u)) return new Response(JSON.stringify([{ name: 'f1.hwp', id: 'z' }]));
+  if (/storage\/v1\/object\//.test(u) && m === 'DELETE') return new Response(JSON.stringify(JSON.parse(o.body).prefixes.map(n => ({ name: n }))));
+  if (/bk_contract_msg\?/.test(u)) return new Response(JSON.stringify([{ contract_id: 계약, file: { id: 'm1abc', ext: 'pdf' } }, { contract_id: 계약, file: { gone: true } }, { contract_id: 계약, file: { id: '../x', ext: 'pdf' } }]));
+  if (/bk_contract\?select=agent_id/.test(u)) return new Response(JSON.stringify([{ agent_id: 사무소 }, { agent_id: 사무소 }]));
+  if (/bk_contract\?/.test(u)) return new Response(JSON.stringify([{ id: 계약, agent_id: 사무소, fpics: [{ i: 'abcdefgh12', at: '2026-11-01' }] }]));
+  if (/bk_listing\?select=agent_id/.test(u)) return new Response(JSON.stringify([{ agent_id: 사무소 }]));
+  if (/bk_listing\?/.test(u)) return new Response(JSON.stringify([{ pics: ['listing/a/1.jpg', 'https://밖/x.jpg'] }]));
+  if (/bk_proposal\?/.test(u)) return new Response(JSON.stringify([{ agent_id: 사무소 }, { agent_id: 사무소 }, { agent_id: 사무소 }]));
+  if (/bk_agent\?/.test(u) && m === 'GET') return new Response(JSON.stringify([{ id: 사무소, name: '김대표', office: '하남부동산', role: 'agent', status: 'approved', user_id: 사무소계정 }]));
+  if (/bk_agent\?/.test(u) && m === 'DELETE') return new Response(JSON.stringify([{ id: 사무소 }]));
+  if (/bk_ops_log/.test(u)) return new Response('[]', { status: 201 });
+  return new Response('[]'); };
+const { default: agentStatus } = await import('../api/agent-status.js');
+const 응답 = () => { const r = { code: 0, body: null }; r.status = c => (r.code = c, r); r.json = b => (r.body = b, r); r.setHeader = () => r; return r; };
+const 부르기 = async (who, body) => { const res = 응답(); await agentStatus({ method: 'POST', headers: { authorization: 'Bearer ' + 'x'.repeat(30) + who }, body }, res); return res; };
+const 지운파일 = () => 불린.filter(x => x.m === 'DELETE' && /storage\/v1\/object\//.test(x.u)).flatMap(x => JSON.parse(x.b).prefixes);
+
+let r = await 부르기('t1', { ids: [사무소], op: 'preview' });
+ok(r.code === 200 && r.body.rows[0].contracts === 2 && r.body.rows[0].proposals === 3 && r.body.rows[0].listings === 1 && r.body.rows[0].login === true, '지우기 전 확인 - 제안 · 매물에 더해 계약서 건수와 로그인 계정이 있는지 알려 준다');
+ok(!불린.some(x => x.m === 'DELETE'), '확인만으로는 아무것도 지우지 않는다');
+
+불린 = []; r = await 부르기('t1', { ids: [사무소], op: 'delete' });
+let 파일 = 지운파일();
+ok(r.code === 200 && r.body.count === 1 && !('accounts' in r.body), '지우기 - 줄을 지우고 건수를 돌려준다');
+ok(파일.includes(`keep/${사무소}/${계약}.json`) && 파일.includes(`field/${사무소}/${계약}/abcdefgh12.jpg`) && 파일.includes(`room/${계약}/m1abc.pdf`) && 파일.includes('listing/a/1.jpg'), '딸린 파일 - 확정본 보관본 · 현장 사진 · 대화방 파일 · 매물 사진을 치운다');
+ok(파일.includes(`ext/${사무소}/e1.pdf`) && 파일.includes(`staffcert/${사무소}/0.jpg`) && 파일.includes(`${사무소}/f1.hwp`), '딸린 파일 - 다른 사무소 계약서 · 직원 자격증 · 사무소 서식도 치운다');
+ok(!파일.some(p => /\.\.|밖|폴더/.test(p)), '이상한 경로 · 바깥 주소 · 이미 지운 파일은 건드리지 않는다');
+ok(!불린.some(x => /auth\/v1\/admin\/users/.test(x.u)) && !불린.some(x => /kapi\.kakao/.test(x.u)) && !불린.some(x => x.m === 'DELETE' && /bk_demand|bk_consent|bk_sys_event/.test(x.u)), '탈퇴 처리를 켜지 않으면 로그인 계정 · 손님 자료는 건드리지 않는다');
+{ const 순서 = 불린.map((x, i) => [x, i]); const 줄 = 순서.find(([x]) => x.m === 'DELETE' && /bk_agent\?/.test(x.u))[1], 모음 = 순서.find(([x]) => /bk_contract\?select=id/.test(x.u))[1], 치움 = 순서.find(([x]) => x.m === 'DELETE' && /storage/.test(x.u))[1];
+  ok(모음 < 줄 && 줄 < 치움, '순서 - 파일 목록을 먼저 모으고, 줄을 지운 뒤에 파일을 치운다(줄을 못 지우면 파일도 그대로)'); }
+ok(불린.some(x => /bk_ops_log/.test(x.u) && /agent-delete/.test(x.b) && /계약서 2/.test(x.b)), '무엇을 지웠는지 열람 기록에 남긴다');
+
+불린 = []; r = await 부르기('t1', { ids: [사무소], op: 'delete', withdraw: true });
+ok(r.code === 200 && r.body.accounts.join() === 'gone', '탈퇴 처리 - 로그인 계정까지 지우고 결과를 돌려준다');
+ok(불린.some(x => x.m === 'DELETE' && x.u.endsWith('/auth/v1/admin/users/' + 손님)) && ['bk_demand', 'bk_consent'].every(t => 불린.some(x => x.m === 'DELETE' && x.u.includes(t + '?user_id=eq.' + 손님)))
+  && 불린.some(x => x.m === 'DELETE' && /bk_sys_event\?kind=eq\.inquiry/.test(x.u) && x.u.includes(손님)), '그 계정의 조건 · 동의 · 1:1 문의와 로그인 계정을 지운다');
+{ const i계정 = 불린.findIndex(x => x.m === 'DELETE' && /auth\/v1\/admin\/users/.test(x.u)), i카 = 불린.findIndex(x => /kapi\.kakao\.com\/v1\/user\/unlink/.test(x.u));
+  ok(i카 > i계정 && /target_id=987654321/.test(불린[i카].b), '카카오 연결은 계정을 지운 뒤에 끊는다'); }
+ok(불린.some(x => /bk_ops_log/.test(x.u) && /agent-withdraw/.test(x.b)), '탈퇴 처리는 열람 기록에 따로 남는다');
+
+사무소계정 = 운영; 불린 = []; r = await 부르기('t1', { ids: [사무소], op: 'delete', withdraw: true });
+ok(r.body.accounts.join() === 'ops' && !불린.some(x => x.m === 'DELETE' && /auth\/v1\/admin\/users/.test(x.u)), '운영자 계정은 탈퇴 처리로도 지우지 않는다');
+ok((await 부르기('t2', { ids: [사무소], op: 'delete', withdraw: true })).code === 403, '부운영자는 탈퇴 처리를 할 수 없다');
+
+const 읽 = f => fs.readFileSync(new URL('../api/' + f, import.meta.url), 'utf8');
+const 시 = 읽('_sys.js'), 계 = 읽('_contract.js'), 피 = 읽('feed.js'), 내 = 읽('my.js');
+ok(시.includes('&kind=neq.inquiry`') && 시.includes('180 * 864e5).toISOString()}&kind=eq.inquiry`'), '시스템 기록 30일 정리에서 1:1 문의는 빼고, 문의는 180일 뒤에 지운다');
+ok(/b\.all === true\) \{\s*if \(agent\.staff\) return res\.status\(403\)/.test(계) && 계.includes('&limit=1000&offset=${off}'), '계약서 자료 내려받기 - 대표만 · 1,000건씩 끝까지');
+ok(/if \(모두\) \{\s*if \(agent\.staff\) return res\.status\(403\)/.test(피) && !/모두\) \{[\s\S]{0,700}neq\.closed/.test(피), '매물장부 자료 내려받기 - 대표만 · 거래가 끝난 물건도');
+ok(내.indexOf("/auth/v1/admin/users/${encodeURIComponent(user.id)}") < 내.indexOf('kapi.kakao.com/v1/user/unlink') && 내.includes("카카오 === 'fail' || 카카오 === 'nokey' ? 'warn'"), '손님 탈퇴 - 계정을 지운 뒤 카카오 연결을 끊고, 못 끊으면 경고로 남긴다');
+const js = 길.js();
+ok(js.includes("op:'delete', withdraw: !!m.wd") && js.includes('data-act="ag-del-wd"') && js.includes("what:'contracts', all:true") && js.includes("what:'listings', all:true"), '화면 - 탈퇴 처리 체크 · 자료 내려받기는 모두 받는 요청을 쓴다');
+ok(js.includes("...(S.agent && S.agent.staff ? [] : [['data','자료 내려받기']])") && js.includes("인사 === 'wd' ? '탈퇴를 마쳤습니다"), '화면 - 자료 내려받기 탭은 대표만 · 탈퇴 뒤 인사말');
+console.log(`${ran - fail} 통과 / ${fail} 실패`);
+process.exit(fail ? 1 : 0);

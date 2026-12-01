@@ -305,3 +305,33 @@ export async function 문의답(id, 답글, 누가 = '') {
   if (!r || !r.ok) return { error: '답을 저장하지 못했습니다' };
   return { ok: true, email: 글.email || '', topic: d.topic || '', text: 글.text || '', 다시답: !!row.done };
 }
+
+/* ── 조건 만료 7일 전 안내 (2026-12-01) ──
+ * 조건은 기한이 지나면 중개사에게 더 전달되지 않는데 미리 알리지 않았다. 매일 아침 예약 실행(feed.js ?cron=report-due)이 부른다.
+ * 표시 칸 없이 '6일 뒤 ~ 7일 뒤 사이에 끝나는 조건'만 고른다 - 하루에 한 번 도니 조건마다 한 번만 걸린다. 연장은 7일 이하 남았을 때 된다(api/my.js demandStatus).
+ * 메일로만 보낸다(알림톡 템플릿 없음). 어떤 경우에도 던지지 않는다 */
+export async function 조건만료안내(req, 지금 = Date.now(), fetchFn = fetch) {
+  try {
+    const 부터 = new Date(지금 + 6 * 864e5).toISOString(), 까지 = new Date(지금 + 7 * 864e5).toISOString();
+    const r = await 시간제한(fetchFn(sbUrl('bk_demand', `select=id,user_id,dongs,expires_at&status=eq.active&user_id=not.is.null&expires_at=gte.${부터}&expires_at=lt.${까지}&order=expires_at.asc&limit=300`), { headers: sbHeaders() }), 4000);
+    if (!r || !r.ok) return { skipped: 'db' };
+    const 사람 = new Map();
+    for (const d of await r.json()) { if (!uid모양(d.user_id)) continue; if (!사람.has(d.user_id)) 사람.set(d.user_id, []); 사람.get(d.user_id).push(d); }
+    if (!사람.size) return { ok: true, sent: 0 };
+    const { emailOf } = await import('./_auth.js');
+    const 한국날짜 = t => new Date(Date.parse(t) + 9 * 3600e3).toISOString().slice(0, 10);
+    const 목록 = [];
+    for (const [uid, 조건] of 사람) {
+      const to = await emailOf(uid).catch(() => null); if (!to) continue;
+      목록.push({ to, subject: '걸어 두신 조건의 기한이 7일 뒤 끝납니다',
+        rows: 조건.slice(0, 5).map(d => [(Array.isArray(d.dongs) ? d.dongs : []).slice(0, 3).join(' · ') || '내 조건', `${한국날짜(d.expires_at)}까지`]),
+        link: '/#/my', cta: '기한 30일 연장하기',
+        note: '기한이 지나면 공인중개사에게 더 전달되지 않습니다. 계속 제안을 받으시려면 내 조건에서 연장해 주세요. 더 필요하지 않으시면 그대로 두시면 됩니다.' });
+    }
+    if (!목록.length) return { ok: true, sent: 0 };
+    const { notifyMany } = await import('./_notify.js');
+    const m = await notifyMany(req, 목록).catch(() => null);
+    await 기록('cron', { level: m && m.ok ? 'info' : 'warn', msg: `조건 만료 안내 ${목록.length}통${m && m.ok ? '' : ' - 보내지 못함'}` });
+    return { ok: !!(m && m.ok), sent: 목록.length };
+  } catch { return { skipped: 'error' }; }
+}

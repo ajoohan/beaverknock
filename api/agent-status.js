@@ -120,11 +120,15 @@ async function 계정지우기(uid) {
 async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
   const inList = `in.(${ids.map(encodeURIComponent).join(',')})`;
   const get = async (table, col) => {
-    const r = await fetch(sbUrl(table, `select=${col}&${col}=${inList}`), { headers: sbHeaders() });
-    if (!r.ok) return null;
-    const rows = await r.json();
+    /* 한 번에 1,000줄까지만 온다 - 끝까지 넘겨 센다. 전에는 1,000건을 넘으면 '1,000건'으로 보였다(12-01 코드리뷰) */
     const by = {};
-    for (const x of rows) by[x[col]] = (by[x[col]] || 0) + 1;
+    for (let off = 0; off < 20000; off += 1000) {
+      const r = await fetch(sbUrl(table, `select=${col}&${col}=${inList}&order=id.asc&limit=1000&offset=${off}`), { headers: sbHeaders() });
+      if (!r.ok) return off ? by : null;
+      const rows = await r.json();
+      for (const x of rows) by[x[col]] = (by[x[col]] || 0) + 1;
+      if (rows.length < 1000) break;
+    }
     return by;
   };
 

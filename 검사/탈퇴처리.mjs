@@ -67,6 +67,9 @@ ok((await 부르기('t2', { ids: [사무소], op: 'delete', withdraw: true })).c
   const i읽 = 불린.findIndex(x => x.m === 'GET' && x.u.endsWith('/auth/v1/admin/users/' + 손님)), i지 = 불린.findIndex(x => x.m === 'DELETE' && x.u.endsWith('/auth/v1/admin/users/' + 손님)), i카 = 불린.findIndex(x => /kapi\.kakao\.com\/v1\/user\/unlink/.test(x.u));
   ok(r.code === 200 && r.body.ok && i읽 >= 0 && i읽 < i지 && i지 < i카 && /target_id=987654321/.test(불린[i카].b), '손님 탈퇴 - 지우기 전에 계정 원본에서 카카오 번호를 읽고, 계정을 지운 뒤 카카오 연결을 끊는다');
   ok(['bk_demand', 'bk_consent', 'bk_sys_event'].every(t => 불린.some(x => x.m === 'DELETE' && x.u.includes(t) && x.u.includes(손님))), '손님 탈퇴 - 조건 · 동의 · 1:1 문의를 지운다');
+  process.env.BK_OPS_USERS = 운영 + ',' + 손님; 불린 = []; r = await 내부르기({ what: 'withdraw', confirm: true });
+  ok(r.code === 409 && !불린.some(x => x.m === 'DELETE'), '운영자 계정은 마이페이지 탈퇴로 지워지지 않는다');
+  process.env.BK_OPS_USERS = 운영;
   손님모드 = false; 불린 = []; r = await 내부르기({ what: 'withdraw', confirm: true });
   ok(r.code === 409 && !불린.some(x => x.m === 'DELETE'), '파트너 계정은 이 길로 지워지지 않는다(409) - 아무것도 지우지 않는다'); }
 

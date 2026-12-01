@@ -6,7 +6,7 @@
  * 누가 보냈는지는 Supabase 토큰으로만 정한다 - 브라우저가 적어 보내는 id 는 안 믿는다.
  */
 
-import { userFrom, sbHeaders, sbUrl } from './_auth.js';
+import { userFrom, sbHeaders, sbUrl, opsAllowlist } from './_auth.js';
 import { approvedAgent, meAgent } from './feed.js';
 import { roomGuest } from './_room.js';
 import { logOps } from './_opslog.js';
@@ -469,11 +469,15 @@ async function withdraw(req, res, user, body) {
   if (body.confirm !== true) return res.status(400).json({ error: '탈퇴 확인이 필요합니다' });
   const ag = await approvedAgent(user).catch(() => null);
   if (!ag || ag.error) return res.status(502).json({ error: '계정을 확인하지 못했습니다 - 잠시 뒤 다시 시도해 주세요' });
-  if (ag.agent) return res.status(409).json({ error: '파트너 계정은 계약서 보존 때문에 바로 지우지 않습니다 - 자료를 내려받은 뒤 ‘탈퇴 신청’을 눌러 주세요', partner: true });
+  if (ag.agent) return res.status(409).json({ error: ag.agent.staff ? '직원 계정은 사무소 대표가 ‘직원 · 권한’에서 내보낸 뒤에 탈퇴할 수 있습니다' : '파트너 계정은 계약서 보존 때문에 바로 지우지 않습니다 - 자료를 내려받은 뒤 ‘탈퇴 신청’을 눌러 주세요', partner: true });
+  /* 운영자 계정은 이 길로 지우지 않는다 - 잘못 누르면 운영 화면이 닫힌다(12-01 코드리뷰. 카카오 연결 해제 · 사무소 탈퇴 처리와 같은 기준) */
+  { const 명단 = opsAllowlist();
+    if (명단.includes(String(user.id).toLowerCase()) || (user.email && 명단.includes(String(user.email).toLowerCase())))
+      return res.status(409).json({ error: '운영자 계정은 여기서 탈퇴할 수 없습니다 - 운영 명단에서 먼저 빼 주세요' }); }
   const 지우기 = async (표, q) => { const r = await fetch(sbUrl(표, q), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } });
     if (!r.ok) { const t = await r.text().catch(() => ''); if (!/does not exist|PGRST205|42P01/i.test(t)) throw new Error(표 + ' ' + r.status); } };
   /* 카카오 번호는 계정을 지우기 전에 읽어 둔다 - 지운 뒤에는 읽을 곳이 없다(12-01 코드리뷰: userFrom 에는 identities 가 없어 연결 끊기가 한 번도 돌지 않았다) */
-  const 원본 = user.provider === 'kakao' || !user.provider ? await 계정원본(user.id) : {};
+  const 원본 = await 계정원본(user.id);   /* 메일로 가입한 뒤 카카오를 붙인 계정도 있다 - 로그인 방식으로 거르지 않는다 */
   try {
     await 지우기('bk_demand', `user_id=eq.${user.id}`);
     await 지우기('bk_consent', `user_id=eq.${user.id}`);

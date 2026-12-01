@@ -8796,8 +8796,7 @@ function accWdHTML(a){
   if(!a) return `<p class="acc-note" style="margin:0 0 12px">탈퇴하면 걸어 두신 조건과 받은 제안, 동의 기록, 로그인 계정이 바로 지워지고 되돌릴 수 없습니다.
       계약 대화방에 남기신 말과 중개사무소가 보관하는 계약서는 중개사무소의 법정 보존 자료라 남습니다.${S.user && S.user.method === 'kakao' ? ' 카카오 로그인 연결도 함께 끊습니다.' : S.user && S.user.method === 'naver' ? ' 네이버 로그인 연결은 네이버 계정 설정의 ‘연결된 서비스 관리’에서 직접 끊어 주세요.' : ''}</p>
     <span class="eqb" style="display:flex;gap:8px"><button type="button" class="btn sec sm acc-wd" data-act="acc-wd-go" ${S.accWdBusy ? 'disabled' : ''}>${S.accWdBusy ? '탈퇴하는 중…' : '탈퇴하기'}</button></span>`;
-  if(a.staff) return `<p class="acc-note" style="margin:0 0 12px">직원 계정은 사무소 대표가 ‘직원 · 권한’에서 내보내면 사무소와의 연결이 끊어집니다. 로그인 계정까지 지우시려면 탈퇴 신청을 보내 주세요 - 운영팀이 메일로 연락드려 정리합니다.</p>
-    <span class="eqb" style="display:flex;gap:8px"><button type="button" class="btn sec sm" data-act="acc-wd-req" ${AQ.busy ? 'disabled' : ''}>탈퇴 신청</button></span>`;
+  if(a.staff) return `<p class="acc-note" style="margin:0 0 12px">직원 계정은 사무소 대표가 ‘직원 · 권한’에서 내보내면 사무소와의 연결이 끊어집니다. 그 뒤에 이 화면에 ‘탈퇴하기’가 나오고, 누르면 로그인 계정까지 바로 지워집니다.</p>`;
   return `<p class="acc-note" style="margin:0 0 12px">중개사무소는 계약서를 5년, 확인·설명서를 3년 보존해야 해서 바로 지우지 않습니다.
       ① 사무소 설정의 ‘자료 내려받기’로 계약서 · 매물장부를 모두 받아 두신 뒤 ② 탈퇴 신청을 보내 주시면, 운영팀이 메일로 연락드려 보존 자료 처리와 계정 삭제를 함께 정리합니다.</p>
     <span class="eqb" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-act="acc-data">자료 내려받기</button><button type="button" class="btn sec sm" data-act="acc-wd-req" ${AQ.busy ? 'disabled' : ''}>탈퇴 신청</button></span>`;
@@ -15308,6 +15307,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.1.6', 날:'2026-12-01', 줄:[ '코드리뷰 - 메일로 가입한 뒤 카카오를 붙인 계정도 탈퇴 때 연결을 끊습니다 · 운영자 계정은 마이페이지에서 탈퇴되지 않게 · 직원 계정 탈퇴 안내를 실제 길에 맞춤', '운영 화면 지우기 전 확인의 제안 · 매물 · 계약서 건수를 1,000건 넘게도 셉니다' ] },
   { v:'26.12.1.5', 날:'2026-12-01', 줄:[ '코드리뷰 - 손님 탈퇴 때 카카오 연결 끊기가 실제로는 돌지 않던 것 · 1:1 문의에 보낸 분 이름이 늘 비던 것', '사무소 탈퇴 처리 - 계약서가 1,000건을 넘어도 딸린 파일을 끝까지 치웁니다' ] },
   { v:'26.12.1.4', 날:'2026-12-01', 줄:[ '운영 화면 - 사무소 탈퇴 처리: 중개사 ‘지우기’에서 계약서 건수를 함께 보여 주고, 딸린 파일(확정본 · 사진 · 대화방 파일 · 서식)을 치우며, ‘로그인 계정도 지우기’를 켜면 계정까지 정리합니다' ] },
   { v:'26.12.1.3', 날:'2026-12-01', 줄:[ '개인정보 처리방침 개정 게시(12월 8일 적용) - 1:1 문의로 받는 항목 · 문의 보관 180일 · 회원 탈퇴 때 지우는 것과 남는 것' ] },

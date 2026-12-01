@@ -920,7 +920,7 @@ export default async function handler(req, res) {
      사라졌다. 함수 상한(12개) 때문에 여기 함께 둔다. */
   if (b.what === 'listing-share')     return shareMake(res, chk.agent, b);
   if (b.what === 'listing-share-cut') return shareCut(res, chk.agent, b);
-  if (b.what === 'listings')    return readListings(req, res, chk.agent);
+  if (b.what === 'listings')    return readListings(req, res, chk.agent, b.all === true);
   if (b.what === 'listing-add') return addListing(req, res, chk.agent, user, b);
   if (b.what === 'listing-del') return delListing(req, res, chk.agent, b);
   /* 매물지도 - 좌표 없는 내 물건을 10개씩 채운다(지도를 열 때). 구글 사용량이 겹치지 않게 시간당 30번까지 */
@@ -1331,8 +1331,20 @@ const arr = (v, max = 20) => Array.isArray(v)
 /* 표가 아직 없을 때는 빈 목록으로 돌려준다 - 화면이 예시로 버틴다 */
 const noTable = t => /does not exist|PGRST205|bk_listing/i.test(t);
 
-async function readListings(req, res, agent) {
+async function readListings(req, res, agent, 모두 = false) {
   try {
+    /* 자료 내려받기(all) - 거래가 끝난 물건도, 200건 상한 없이(1,000건씩 5,000건까지). 대표만 (12-01 코드리뷰) */
+    if (모두) {
+      if (agent.staff) return res.status(403).json({ error: '자료 한꺼번에 내려받기는 사무소 대표만 할 수 있습니다' });
+      const 다 = []; let more = false;
+      for (let off = 0; off < 5000; off += 1000) {
+        const r = await fetch(sbUrl('bk_listing', new URLSearchParams({ select: '*', agent_id: 'eq.' + agent.id, order: 'created_at.asc,id.asc', limit: '1000', offset: String(off) }).toString()), { headers: sbHeaders() });
+        if (!r.ok) { const t = await r.text(); if (noTable(t)) break; return res.status(502).json({ error: '물건을 불러오지 못했습니다' }); }
+        const 줄 = await r.json(); 다.push(...줄); if (줄.length < 1000) break; if (off === 4000) more = true;
+      }
+      const 달전 = Date.now() - 30 * 864e5;
+      return res.status(200).json({ ok: true, ...(more ? { more: true } : {}), rows: 다.filter(x => x.status !== 'trash' || !x.closed_at || Date.parse(x.closed_at) > 달전).map(({ reports, ...x }) => x) });
+    }
     const q = new URLSearchParams({
       select: '*', agent_id: 'eq.' + agent.id, status: 'neq.closed',
       order: 'created_at.desc', limit: '200',

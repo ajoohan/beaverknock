@@ -201,7 +201,9 @@ export async function 임시백업(fetchFn = fetch, 지금 = Date.now()) {
     }
   } catch { /* 넘어간다 */ }
   /* 시스템 기록은 30일만 둔다 - 로그인 없는 오류 접수로 표가 끝없이 커지지 않게(2026-11-23 코드리뷰) */
-  try { await fetchFn(sbUrl(표, `at=lt.${new Date(지금 - 30 * 864e5).toISOString()}`), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }); } catch { /* 넘어간다 */ }
+  /* 1:1 문의는 뺀다 - 같은 표에 담겨 30일 뒤 문의와 답이 함께 사라졌다(12-01 코드리뷰). 문의는 180일 */
+  try { await fetchFn(sbUrl(표, `at=lt.${new Date(지금 - 30 * 864e5).toISOString()}&kind=neq.inquiry`), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }); } catch { /* 넘어간다 */ }
+  try { await fetchFn(sbUrl(표, `at=lt.${new Date(지금 - 180 * 864e5).toISOString()}&kind=eq.inquiry`), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }); } catch { /* 넘어간다 */ }
   const 행수 = Object.values(목록.표).reduce((s, n) => s + n, 0);
   await 기록('backup', { level: 목록.빠짐.length ? 'warn' : 'info', msg: `임시 백업 ${날} - 표 ${Object.keys(목록.표).length}개 · ${행수}줄 · 파일 ${목록.파일.length}개${목록.빠짐.length ? ` · 빠짐 ${목록.빠짐.length}` : ''}${지움 ? ` · 오래된 ${지움}일치 지움` : ''}`,
     detail: { 표: 목록.표, 빠짐: 목록.빠짐, 없음: 목록.없음 } }, fetchFn);

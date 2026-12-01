@@ -236,7 +236,7 @@ export async function contractRoute(req, res, agent, user, b) {
   if (agent.role !== 'agent') { res.status(403).json({ error: '공인중개사만 쓸 수 있습니다' }); return true; }
   try {
     switch (b.what) {
-      case 'contracts':        await list(res, agent); break;
+      case 'contracts':        await list(res, agent, b); break;
       case 'contract':         await one(res, agent, b); break;
       case 'contract-save':    await save(res, agent, user, b); break;
       case 'contract-seal':    await seal(res, agent, b); break;
@@ -270,7 +270,18 @@ export async function contractRoute(req, res, agent, user, b) {
   return true;
 }
 
-async function list(res, agent) {
+async function list(res, agent, b) {
+  /* 자료 내려받기(all) - 화면 목록은 최근 200건이지만 내려받기는 모두(1,000건씩 5,000건까지). 대표만 (12-01 코드리뷰) */
+  if (b && b.all === true) {
+    if (agent.staff) return res.status(403).json({ error: '자료 한꺼번에 내려받기는 사무소 대표만 할 수 있습니다' });
+    const 모두 = []; let more = false;
+    for (let off = 0; off < 5000; off += 1000) {
+      const x = await 읽기(`select=${LIST_COLS}${일정열}{track}&agent_id=eq.${agent.id}&order=created_at.asc,id.asc&limit=1000&offset=${off}`);
+      if (!x.r.ok) return noTable(x.t) ? 준비중(res) : res.status(502).json({ error: '계약서 목록을 불러오지 못했습니다' });
+      모두.push(...x.rows); if (x.rows.length < 1000) break; if (off === 4000) more = true;
+    }
+    return res.status(200).json({ ok: true, rows: 모두, ...(more ? { more: true } : {}) });
+  }
   const { r, t, rows, no32 } = await 읽기(`select=${LIST_COLS}${일정열}{track}&agent_id=eq.${agent.id}&order=updated_at.desc&limit=200`);
   if (!r.ok) return noTable(t) ? 준비중(res) : res.status(502).json({ error: '계약서 목록을 불러오지 못했습니다' });
   return res.status(200).json({ ok: true, rows, ...(no32 ? { need32: true } : {}) });

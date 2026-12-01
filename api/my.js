@@ -471,8 +471,23 @@ async function withdraw(req, res, user, body) {
     await (await import('./_sys.js')).기록('withdraw', { level: 'warn', msg: '손님 탈퇴를 마치지 못함 - ' + String((e && e.message) || '').slice(0, 80), detail: { uid: user.id } }).catch(() => {});
     return res.status(502).json({ error: '탈퇴를 마치지 못했습니다 - 잠시 뒤 다시 시도하시거나 1:1 문의로 알려 주세요' });
   }
+  /* 카카오로 가입한 분은 카카오 쪽 앱 연결도 끊는다(12-01) - 계정을 지운 뒤에 부른다(카카오가 연결 해제 웹훅을 두드려도 지울 계정이 없다).
+     못 끊어도 탈퇴는 끝난 것이다 - 기록만 남긴다. 네이버는 본인 토큰이 있어야 끊을 수 있어 화면에서 안내한다 */
+  let 카카오 = '';
+  try {
+    const m = user.user_metadata || {};
+    const 번호 = [...(user.identities || []).filter(i => i && i.provider === 'kakao').map(i => String(i.provider_id ?? (i.identity_data && i.identity_data.sub) ?? '')),
+      String(m.provider) === 'kakao' ? String(m.provider_id ?? m.sub ?? '') : ''].find(v => /^[0-9]{1,20}$/.test(v));
+    if (번호 && process.env.KAKAO_ADMIN_KEY) {
+      const r = await Promise.race([fetch('https://kapi.kakao.com/v1/user/unlink', { method: 'POST',
+        headers: { Authorization: 'KakaoAK ' + process.env.KAKAO_ADMIN_KEY, 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
+        body: `target_id_type=user_id&target_id=${번호}` }), new Promise(ok => setTimeout(() => ok(null), 2500))]);
+      카카오 = r && r.ok ? 'ok' : 'fail';
+    } else if (번호) 카카오 = 'nokey';
+  } catch { 카카오 = 'fail'; }
   const S = await import('./_sys.js');
-  await S.기록('withdraw', { msg: '손님 계정 탈퇴' });
+  await S.기록('withdraw', { level: 카카오 === 'fail' || 카카오 === 'nokey' ? 'warn' : 'info',
+    msg: '손님 계정 탈퇴' + (카카오 === 'ok' ? ' · 카카오 연결 끊음' : 카카오 === 'fail' ? ' · 카카오 연결은 끊지 못함' : 카카오 === 'nokey' ? ' · 카카오 연결은 끊지 못함(KAKAO_ADMIN_KEY 없음)' : '') });
   쿠키(res, '');
   return res.status(200).json({ ok: true });
 }

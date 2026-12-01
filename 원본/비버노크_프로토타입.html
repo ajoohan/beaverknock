@@ -8794,7 +8794,7 @@ V['#/ask'] = () => {
    '자료 내려받기 → 탈퇴 신청'(1:1 문의 '탈퇴 신청')으로 받고 운영팀이 정리한다 */
 function accWdHTML(a){
   if(!a) return `<p class="acc-note" style="margin:0 0 12px">탈퇴하면 걸어 두신 조건과 받은 제안, 동의 기록, 로그인 계정이 바로 지워지고 되돌릴 수 없습니다.
-      계약 대화방에 남기신 말과 중개사무소가 보관하는 계약서는 중개사무소의 법정 보존 자료라 남습니다.</p>
+      계약 대화방에 남기신 말과 중개사무소가 보관하는 계약서는 중개사무소의 법정 보존 자료라 남습니다.${S.user && S.user.method === 'kakao' ? ' 카카오 로그인 연결도 함께 끊습니다.' : S.user && S.user.method === 'naver' ? ' 네이버 로그인 연결은 네이버 계정 설정의 ‘연결된 서비스 관리’에서 직접 끊어 주세요.' : ''}</p>
     <span class="eqb" style="display:flex;gap:8px"><button type="button" class="btn sec sm acc-wd" data-act="acc-wd-go" ${S.accWdBusy ? 'disabled' : ''}>${S.accWdBusy ? '탈퇴하는 중…' : '탈퇴하기'}</button></span>`;
   if(a.staff) return `<p class="acc-note" style="margin:0 0 12px">직원 계정은 사무소 대표가 ‘직원 · 권한’에서 내보내면 사무소와의 연결이 끊어집니다. 로그인 계정까지 지우시려면 탈퇴 신청을 보내 주세요 - 운영팀이 메일로 연락드려 정리합니다.</p>
     <span class="eqb" style="display:flex;gap:8px"><button type="button" class="btn sec sm" data-act="acc-wd-req" ${AQ.busy ? 'disabled' : ''}>탈퇴 신청</button></span>`;
@@ -13215,6 +13215,7 @@ function sy자세히(r){
   const d = r.detail || {};
   if(/error/.test(r.kind)) return [d.route, d.src && `${d.src}${d.line ? ':' + d.line : ''}`, d.what, d.v && 'v' + d.v].filter(Boolean).join(' · ');
   if(r.kind === 'send') return [d.template && '템플릿 ' + d.template, d.reason].filter(Boolean).join(' · ');
+  if(r.kind === 'withdraw') return d.uid ? `계정 ${d.uid} - 조건 · 동의는 지워졌을 수 있습니다. 로그인 계정이 남았는지 확인해 주세요` : '';   /* 탈퇴 실패 줄(12-01) */
   if(r.kind === 'health') return (d.결과 || []).filter(x => !x.ok).map(x => `${x.이름}: ${x.말}`).join(' · ') || '모두 정상';
   return '';
 }
@@ -15303,6 +15304,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.1.2', 날:'2026-12-01', 줄:[ '카카오로 가입한 손님이 탈퇴하면 카카오 쪽 연결도 함께 끊습니다 · 네이버는 끊는 곳을 안내', '운영 화면 시스템 탭 - 탈퇴를 마치지 못한 줄에 어느 계정인지 보입니다(운영자만)' ] },
   { v:'26.12.1.1', 날:'2026-12-01', 줄:[ '코드리뷰 - 1:1 문의와 답이 30일 뒤 함께 지워지던 것(이제 180일 보관) · 자료 내려받기가 최근 200건까지만 담기던 것을 모두 담게(거래가 끝난 매물도)', '자료 한꺼번에 내려받기는 사무소 대표만 · 탈퇴를 마친 뒤 인사말이 ‘로그아웃했습니다’로 나오던 것' ] },
   { v:'26.11.29.1', 날:'2026-11-29', 줄:[ '코드리뷰 - 자료 내려받기: 확인·설명서가 ‘원본 틀 불러오는 중’으로 저장되던 것 · 계약서 쪽 나눔을 인쇄와 같게 · 모양(CSS)은 한 벌만 넣어 파일 크기를 줄임 · 음수는 숫자로', '손님 탈퇴 때 보낸 1:1 문의도 지웁니다 · 운영 화면 ‘답 고쳐 다시 보내기’가 그대로 보내지 않던 것 · 파트너 탈퇴 안내 문구를 실제 처리 방식에 맞춤' ] },
   { v:'26.11.28.2', 날:'2026-11-28', 줄:[ '1:1 문의 - 고객센터 · 마이페이지 · 파트너 왼쪽 메뉴에서 문의를 보내고, 답을 같은 화면과 메일로 받습니다. 운영 화면에 ‘1:1 문의’ 메뉴', '회원 탈퇴 - 손님은 마이페이지에서 바로 탈퇴합니다. 파트너는 자료를 받아 둔 뒤 ‘탈퇴 신청’', '사무소 설정 ‘자료 내려받기’ - 계약서(인쇄 모양) · 계약서 목록 · 매물장부를 압축 파일 하나로' ] },

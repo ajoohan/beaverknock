@@ -91,7 +91,7 @@ export default async function handler(req, res) {
       await logOps(req, opsUser, { action: 'sys-retry', detail: r.ok ? '다시 보냄' : String(r.error || '').slice(0, 100) });
       return res.status(r.ok ? 200 : 400).json(r.ok ? { ok: true } : r);
     }
-    const x = await S.최근(['client-error', 'server-error', 'send', 'health', 'cron', 'retry'].includes(payload.kind) ? payload.kind : '', payload.days);
+    const x = await S.최근(['client-error', 'server-error', 'send', 'health', 'cron', 'retry'].includes(payload.kind) ? payload.kind : '', payload.days, 부);
     return res.status(x.error ? 502 : 200).json(x.error ? x : { ok: true, rows: x.rows || [], need: x.need || '' });
   }
   /* 1:1 문의 (2026-11-28) - 목록 · 답하기. 부운영자도 답할 수 있다(메일 주소만 가림). 답은 손님 메일로 보내고 열람 기록에 남긴다 */

@@ -50,13 +50,13 @@ export async function 오늘오류많음(상한 = 2000, fetchFn = fetch) {
     if (!r || !r.ok) return false; return (await r.json()).length > 0; } catch { return false; }
 }
 /* 운영 화면 - 최근 기록. kind 로 거른다. 잠긴 내용은 내보내지 않는다(다시 보낼 수 있는지만) */
-export async function 최근(kind = '', days = 7) {
+export async function 최근(kind = '', days = 7, 부 = false) {
   const 부터 = new Date(Date.now() - Math.min(Math.max(+days || 7, 1), 90) * 864e5).toISOString();
   const x = await 읽기(`select=id,at,kind,level,msg,detail,done&at=gte.${부터}${kind ? `&kind=eq.${encodeURIComponent(kind)}` : ''}&order=at.desc&limit=300`);
   if (!x.rows) return x;
   return { rows: x.rows.map(r => { const d = r.detail && typeof r.detail === 'object' ? { ...r.detail } : null; const 다시됨 = !!(d && d.enc) && r.kind === 'send'; if (d) { delete d.enc; delete d.renc; }
     /* 1:1 문의 줄은 종류만 - 손님 uid · 답한 운영자 메일은 시스템 목록에 싣지 않는다(11-29 코드리뷰) */
-    return { ...r, detail: r.kind === 'inquiry' ? { topic: d && d.topic } : r.kind === 'withdraw' ? null : d, retry: 다시됨 && !r.done }; }) };
+    return { ...r, detail: r.kind === 'inquiry' ? { topic: d && d.topic } : r.kind === 'withdraw' ? (!부 && d && d.uid ? { uid: d.uid } : null) : d,   /* 탈퇴 실패 줄은 어느 계정인지 운영자에게만(12-01) */ retry: 다시됨 && !r.done }; }) };
 }
 
 /* 다시 보내기 - 운영자만(부운영자 막음은 부르는 쪽). 잠긴 내용을 풀어 같은 채널로 한 번 더 */

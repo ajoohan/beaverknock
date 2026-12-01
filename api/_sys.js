@@ -251,7 +251,7 @@ export const 문의종류 = ['이용 방법', '오류 신고', '계약서 · 서
 const 문의풀기 = v => { try { return v ? JSON.parse(풀기(v)) : null; } catch { return null; } };
 const uid모양 = v => /^[0-9a-f-]{36}$/i.test(String(v || ''));
 
-export async function 문의넣기(user, { topic, text, role, office }) {
+export async function 문의넣기(user, { topic, text, role, office, name }) {
   if (!암호켜짐()) return { error: '문의 받기를 준비하고 있습니다 - 잠시 뒤 다시 보내 주세요', code: 503 };
   if (!user || !uid모양(user.id)) return { error: '로그인이 필요합니다', code: 401 };
   const 글 = String(text || '').replace(/\r/g, '').trim().slice(0, 2000);
@@ -262,7 +262,7 @@ export async function 문의넣기(user, { topic, text, role, office }) {
   const x = await 읽기(`select=id&kind=eq.inquiry&detail->>uid=eq.${user.id}&at=gte.${하루전}&limit=6`);
   if (x.need) return { error: '문의 받기를 준비하고 있습니다(SQL 0046)', code: 503 };
   if (x.rows && x.rows.length >= 5) return { error: '하루에 다섯 건까지 보낼 수 있습니다 - 앞서 보내신 문의에 답을 드릴게요', code: 429 };
-  const enc = 잠그기(JSON.stringify({ text: 글, email: String(user.email || '').slice(0, 200), name: String((user.user_metadata && (user.user_metadata.name || user.user_metadata.full_name)) || '').slice(0, 40), office: String(office || '').slice(0, 60) }));
+  const enc = 잠그기(JSON.stringify({ text: 글, email: String(user.email || '').slice(0, 200), name: String(name || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40), office: String(office || '').slice(0, 60) }));
   const r = await 시간제한(fetch(sbUrl(표), { method: 'POST', headers: { ...sbHeaders(), Prefer: 'return=representation' },
     body: JSON.stringify({ kind: 'inquiry', level: 'info', msg: `1:1 문의 - ${종류}`, detail: { uid: user.id, topic: 종류, role: role === 'partner' ? 'partner' : 'guest', enc } }) }), 4000);
   if (!r || !r.ok) return { error: '문의를 저장하지 못했습니다 - 잠시 뒤 다시 보내 주세요', code: 502 };

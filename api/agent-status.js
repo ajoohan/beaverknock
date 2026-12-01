@@ -153,11 +153,15 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
 
     /* 사무소 탈퇴 처리 (2026-12-01) - 줄을 지우면 제안 · 매물 · 계약서는 DB 가 함께 지우지만 저장소 파일과 로그인 계정은 남았다.
        처리방침은 '파트너 계정이 지워질 때 함께 파기'라고 적는다 - 지우기 전에 딸린 파일을 모아 두고, 지운 뒤에 치운다 */
-    const 모으기 = async (table, q) => { const x = await fetch(sbUrl(table, q), { headers: sbHeaders() }).catch(() => null); return x && x.ok ? await x.json().catch(() => []) : []; };
+    /* 한 번에 1,000줄까지만 온다(DB 설정) - 끝까지 넘겨 읽는다. 1,000건을 넘는 사무소의 파일이 남았다(12-01 코드리뷰) */
+    const 모으기 = async (table, q) => { const 다 = [];
+      for (let off = 0; off < 20000; off += 1000) { const x = await fetch(sbUrl(table, `${q}&order=id.asc&limit=1000&offset=${off}`), { headers: sbHeaders() }).catch(() => null);
+        const 줄 = x && x.ok ? await x.json().catch(() => []) : []; 다.push(...줄); if (줄.length < 1000) break; }
+      return 다; };
     const [계약들, 물건들, 말들] = await Promise.all([
-      모으기('bk_contract', `select=id,agent_id,fpics:track->fpics&agent_id=${inList}&limit=5000`),
-      모으기('bk_listing', `select=pics&agent_id=${inList}&limit=5000`),
-      모으기('bk_contract_msg', `select=contract_id,file&agent_id=${inList}&file=not.is.null&limit=5000`),
+      모으기('bk_contract', `select=id,agent_id,fpics:track->fpics&agent_id=${inList}`),
+      모으기('bk_listing', `select=pics&agent_id=${inList}`),
+      모으기('bk_contract_msg', `select=contract_id,file&agent_id=${inList}&file=not.is.null`),
     ]);
     const { 현장사진값 } = await import('./_contract.js');
     const 파일 = [
@@ -196,7 +200,7 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
 
     /* 지운 것은 되돌릴 수 없다. 무엇을 지웠는지는 남겨야 한다. */
     await logOps(req, opsUser, { action: withdraw ? 'agent-withdraw' : 'agent-delete', count: gone,
-      detail: (rows.map(x => `${x.office || x.name}(제안 ${x.proposals}·매물 ${x.listings}·계약서 ${x.contracts})`).join(' / ') + ` · 파일 ${치움}${withdraw ? ` · 계정 ${accounts.join(',') || '없음'}` : ''}`).slice(0, 200) });
+      detail: (`파일 ${치움}${withdraw ? ` · 계정 ${accounts.join(',') || '없음'}` : ''} · ` + rows.map(x => `${x.office || x.name}(제안 ${x.proposals}·매물 ${x.listings}·계약서 ${x.contracts})`).join(' / ')).slice(0, 200) });
     return res.status(200).json({ ok: true, count: gone, files: 치움, ...(withdraw ? { accounts } : {}) });
   } catch (e) {
     console.error('[agent-status:op]', e && e.message);

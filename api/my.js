@@ -431,6 +431,17 @@ async function rtRefresh(req, res) {
 }
 
 /* ── 1:1 문의 (2026-11-28) ── 저장은 api/_sys.js (bk_sys_event kind 'inquiry', 글은 잠가서). 새 문의는 운영 메일로 알린다(내용은 싣지 않음) */
+/* 계정 원본 (2026-12-01 코드리뷰) - userFrom 은 id · 메일 · 로그인 방식만 돌려준다. 이름(user_metadata) · 카카오 번호(identities)는 여기서 따로 읽는다.
+   못 읽으면 빈 것으로 - 이것 때문에 문의 · 탈퇴가 막히면 안 된다 */
+async function 계정원본(uid) {
+  try {
+    const r = await Promise.race([fetch(`${process.env.BK_URL}/auth/v1/admin/users/${encodeURIComponent(uid)}`, { headers: { apikey: process.env.BK_SECRET_KEY, Authorization: 'Bearer ' + process.env.BK_SECRET_KEY } }),
+      new Promise(ok => setTimeout(() => ok(null), 3000))]);
+    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    return j && j.id ? j : {};
+  } catch { return {}; }
+}
+
 async function inquiry(req, res, user, body) {
   const S = await import('./_sys.js');
   if (body.what === 'inquiry-mine') {
@@ -439,7 +450,10 @@ async function inquiry(req, res, user, body) {
   }
   const ag = await approvedAgent(user).catch(() => ({}));
   const 파트너 = !!(ag && ag.agent);
-  const r = await S.문의넣기(user, { topic: String(body.topic || ''), text: body.text, role: 파트너 ? 'partner' : 'guest', office: 파트너 ? ag.agent.office : '' });
+  /* 이름 - 전에는 늘 비어 운영 화면에 '이름 없음'으로 보였다(12-01 코드리뷰). 파트너는 사무소에 적힌 이름, 손님은 로그인 계정의 이름 */
+  const 메타 = 파트너 && ag.agent.name ? {} : ((await 계정원본(user.id)).user_metadata || {});
+  const 이름 = (파트너 && ag.agent.name) || 메타.name || 메타.full_name || 메타.nickname || '';
+  const r = await S.문의넣기(user, { topic: String(body.topic || ''), text: body.text, role: 파트너 ? 'partner' : 'guest', office: 파트너 ? ag.agent.office : '', name: 이름 });
   if (!r.ok) return res.status(r.code || 400).json({ error: r.error });
   const { notify } = await import('./_notify.js');
   await notify(req, { subject: `새 1:1 문의 - ${r.topic}`, rows: [['종류', r.topic], ['보낸 분', 파트너 ? `파트너${ag.agent.office ? ' · ' + ag.agent.office : ''}` : '손님']],
@@ -458,6 +472,8 @@ async function withdraw(req, res, user, body) {
   if (ag.agent) return res.status(409).json({ error: '파트너 계정은 계약서 보존 때문에 바로 지우지 않습니다 - 자료를 내려받은 뒤 ‘탈퇴 신청’을 눌러 주세요', partner: true });
   const 지우기 = async (표, q) => { const r = await fetch(sbUrl(표, q), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } });
     if (!r.ok) { const t = await r.text().catch(() => ''); if (!/does not exist|PGRST205|42P01/i.test(t)) throw new Error(표 + ' ' + r.status); } };
+  /* 카카오 번호는 계정을 지우기 전에 읽어 둔다 - 지운 뒤에는 읽을 곳이 없다(12-01 코드리뷰: userFrom 에는 identities 가 없어 연결 끊기가 한 번도 돌지 않았다) */
+  const 원본 = user.provider === 'kakao' || !user.provider ? await 계정원본(user.id) : {};
   try {
     await 지우기('bk_demand', `user_id=eq.${user.id}`);
     await 지우기('bk_consent', `user_id=eq.${user.id}`);
@@ -475,8 +491,8 @@ async function withdraw(req, res, user, body) {
      못 끊어도 탈퇴는 끝난 것이다 - 기록만 남긴다. 네이버는 본인 토큰이 있어야 끊을 수 있어 화면에서 안내한다 */
   let 카카오 = '';
   try {
-    const m = user.user_metadata || {};
-    const 번호 = [...(user.identities || []).filter(i => i && i.provider === 'kakao').map(i => String(i.provider_id ?? (i.identity_data && i.identity_data.sub) ?? '')),
+    const m = 원본.user_metadata || {};
+    const 번호 = [...(원본.identities || []).filter(i => i && i.provider === 'kakao').map(i => String(i.provider_id ?? (i.identity_data && i.identity_data.sub) ?? '')),
       String(m.provider) === 'kakao' ? String(m.provider_id ?? m.sub ?? '') : ''].find(v => /^[0-9]{1,20}$/.test(v));
     if (번호 && process.env.KAKAO_ADMIN_KEY) {
       const r = await Promise.race([fetch('https://kapi.kakao.com/v1/user/unlink', { method: 'POST',

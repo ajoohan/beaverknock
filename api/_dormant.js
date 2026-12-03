@@ -29,20 +29,30 @@ const uid모양 = v => /^[0-9a-f-]{36}$/i.test(String(v || ''));
 export const 마지막이용 = u => Math.max(때(u && u.last_sign_in_at), 때(u && u.created_at), 때(u && u.app_metadata && u.app_metadata.bk_seen));
 const 안내때 = u => 때(u && u.app_metadata && u.app_metadata.bk_dormant_notice);
 
-/* app_metadata 에 값 하나를 더한다 - 서버가 합치든 갈아 끼우든 같게, 있던 값을 다 실어 보낸다(provider 가 지워지면 안 된다) */
-async function 표시(u, 더할, fetchFn = fetch) {
-  const r = await 제한(fetchFn(계정주소(u.id), { method: 'PUT', headers: 관리(), body: JSON.stringify({ app_metadata: { ...(u.app_metadata || {}), ...더할 } }) }), 3000);
+/* app_metadata 에 값을 더한다 - 더할 키만 보낸다. Supabase Auth 는 app_metadata 를 키 단위로 합친다(provider 등은 그대로).
+   전에는 읽어 둔 값을 통째로 다시 실어, 그 사이 새로 남긴 다녀간 표시를 옛 값으로 덮을 수 있었다(12-03 코드리뷰) */
+async function 표시(u, 더할, fetchFn = fetch, ms = 3000) {
+  const r = await 제한(fetchFn(계정주소(u.id), { method: 'PUT', headers: 관리(), body: JSON.stringify({ app_metadata: 더할 }) }), ms);
   return !!(r && r.ok);
 }
 
-/* 다녀간 표시 - 로그인 열쇠를 새로 받을 때 부른다. 7일에 한 번만 쓴다. 못 써도 로그인은 그대로다 */
+/* 다녀간 표시 - 로그인 열쇠를 새로 받을 때 부른다. 7일에 한 번만 쓴다. 못 써도 로그인은 그대로다.
+   처리방침에 '이용 시각'을 적은 개정이 12-08 적용이라 그 전에는 남기지 않는다(12-03 코드리뷰).
+   로그인 응답을 붙잡고 기다리므로 짧게(1.2초) 기다린다 */
+export const 다녀감부터 = Date.parse('2026-12-07T15:00:00Z');
 export async function 다녀감(u, 지금 = Date.now(), fetchFn = fetch) {
   try {
+    if (지금 < 다녀감부터) return false;
     if (!u || !uid모양(u.id) || !process.env.BK_URL || !process.env.BK_SECRET_KEY) return false;
     if (지금 - 때(u.app_metadata && u.app_metadata.bk_seen) < 다녀감간격일 * 날) return false;
-    return await 표시(u, { bk_seen: new Date(지금).toISOString() }, fetchFn);
+    return await 표시(u, { bk_seen: new Date(지금).toISOString() }, fetchFn, 1200);
   } catch { return false; }
 }
+
+/* 안내 메일을 믿고 보낼 주소 - 메일 확인을 마쳤거나 소셜 로그인으로 받은 주소만. 확인 안 된 주소는 남의 주소일 수 있다(12-03 코드리뷰) */
+const 믿는메일 = u => !!(u && u.email && /@/.test(u.email) && (u.email_confirmed_at || u.confirmed_at || (u.app_metadata && u.app_metadata.provider && u.app_metadata.provider !== 'email')));
+/* 하루에 안내하는 수 = 하루에 지우는 수. 전에는 안내 100 · 삭제 20 이라 30일 뒤 지울 계정이 50건을 넘어 정리가 영영 멈췄다(12-03 코드리뷰) */
+const 하루안내 = 20, 하루삭제 = 20, 멈춤기준 = 50, 다시시도일 = 7;
 
 /* 로그인 계정까지 지우기 - 손님 탈퇴(api/my.js withdraw)와 같은 순서. 사무소 탈퇴 처리(api/agent-status.js)와 여기서 같이 쓴다.
    운영자 계정은 지우지 않는다(운영 화면이 닫힌다). 그대로둘(u) 가 참이면 지우지 않는다(지우기 직전 다시 확인).
@@ -77,8 +87,11 @@ export async function 계정지우기(uid, { 그대로둘 = null, fetchFn = fetc
 
 const 한국날짜 = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 
-export async function 휴면정리(req, 지금 = Date.now(), fetchFn = fetch) {
+/* 마감 - 아침 실행이 함수 시간(60초)을 넘기지 않게 부르는 쪽이 준다. 넘으면 하던 데까지만 하고 멈춘다(12-03 코드리뷰) */
+export async function 휴면정리(req, 지금 = Date.now(), fetchFn = fetch, 마감 = Infinity) {
   try {
+    const 넘음 = () => Date.now() > 마감;
+    if (넘음()) return { skipped: 'time' };
     if (!process.env.BK_URL || !process.env.BK_SECRET_KEY) return { skipped: 'env' };
     /* 1. 계정을 끝까지 읽는다 - 한 쪽이라도 못 읽으면 그만둔다 */
     const 모두 = [];
@@ -127,27 +140,33 @@ export async function 휴면정리(req, 지금 = Date.now(), fetchFn = fetch) {
     }
     후보 = 후보.filter(u => !쓰는중.has(String(u.id).toLowerCase()));
     const 유효안내 = u => 안내때(u) > 마지막이용(u);
+    /* 보내려던 표시(bk_dormant_try) - 메일 앞에 남긴다. 메일 뒤 안내 표시를 못 남겼거나 함수가 중간에 끊겨도 매일 같은 메일이 가지 않게, 7일 뒤에 다시 해 본다 */
+    const 시도때 = u => 때(u && u.app_metadata && u.app_metadata.bk_dormant_try);
+    const 최근시도 = u => 시도때(u) > 마지막이용(u) && 지금 - 시도때(u) < 다시시도일 * 날;
     const 지울 = 후보.filter(u => 유효안내(u) && 지금 - 안내때(u) >= 휴면유예일 * 날);
-    const 알릴 = 후보.filter(u => !유효안내(u));
+    const 알릴 = 후보.filter(u => !유효안내(u) && !최근시도(u));
     const { 기록 } = await import('./_sys.js');
     /* 4. 지우기 */
     let 삭제 = 0, 못지움 = 0, 멈춤 = false;
-    if (지울.length > 50) {
+    if (지울.length > 멈춤기준) {
       멈춤 = true;
-      await 기록('withdraw', { level: 'warn', msg: `오래 쓰지 않은 계정 정리를 멈춤 - 지울 계정이 ${지울.length}건이라 확인이 필요합니다(한 번에 50건 넘게는 지우지 않습니다)` }).catch(() => {});
+      await 기록('withdraw', { level: 'warn', msg: `오래 쓰지 않은 계정 정리를 멈춤 - 지울 계정이 ${지울.length}건이라 확인이 필요합니다(한 번에 ${멈춤기준}건 넘게는 지우지 않습니다)` }).catch(() => {});
     } else {
-      for (const u of 지울.slice(0, 20)) {
+      for (const u of 지울.slice(0, 하루삭제)) {
+        if (넘음()) break;
         const 안내 = 안내때(u);
         const x = await 계정지우기(u.id, { fetchFn, 그대로둘: 새 => 마지막이용(새) >= 안내 || 지금 - 안내때(새) < 휴면유예일 * 날 });
         if (x === 'gone') { 삭제++; await 기록('withdraw', { msg: '오래 쓰지 않은 계정 정리(1년 미이용 · 안내 30일 뒤)', detail: { why: 'dormant' } }).catch(() => {}); }
         else if (x === 'fail') { 못지움++; await 기록('withdraw', { level: 'warn', msg: '오래 쓰지 않은 계정을 지우지 못함', detail: { uid: u.id } }).catch(() => {}); }
       }
     }
-    /* 5. 안내 메일 - 나간 것을 확인한 뒤에만 표시를 남긴다 */
+    /* 5. 안내 메일 - 보내려던 표시를 남긴 계정에만 보내고, 나간 것을 확인한 뒤에만 안내 표시를 남긴다(안내 표시 없이는 지우지 않는다) */
     let 안내 = 0, 메일없음 = 0, 표시못함 = 0;
-    const 받는 = [];
-    for (const u of 알릴.slice(0, 100)) { if (u.email && /@/.test(u.email)) 받는.push(u); else 메일없음++; }
-    if (받는.length) {
+    const 고른 = [], 받는 = [];
+    for (const u of 알릴) { if (고른.length >= 하루안내) break; if (믿는메일(u)) 고른.push(u); else 메일없음++; }
+    const 시각 = new Date(지금).toISOString();
+    for (const u of 고른) { if (넘음()) break; if (await 표시(u, { bk_dormant_try: 시각 }, fetchFn).catch(() => false)) 받는.push(u); else 표시못함++; }
+    if (받는.length && !넘음()) {
       const 예정 = 한국날짜(지금 + 휴면유예일 * 날);
       const { notifyMany } = await import('./_notify.js');
       const m = await notifyMany(req, 받는.map(u => ({ to: u.email, subject: '1년 넘게 이용이 없어 30일 뒤 계정을 정리합니다',
@@ -155,13 +174,12 @@ export async function 휴면정리(req, 지금 = Date.now(), fetchFn = fetch) {
         link: '/#/login', cta: '로그인하고 계속 쓰기',
         note: '정리 예정일 전에 한 번만 로그인하시면 계정은 그대로 유지됩니다. 로그인하지 않으시면 걸어 두신 조건 · 받은 제안 · 동의 기록 · 1:1 문의와 로그인 계정을 지웁니다. 계약 대화방에 남기신 말과 공인중개사가 보관하는 계약서는 그 공인중개사의 법정 보존 자료라 남습니다.' }))).catch(() => null);
       if (m && m.ok) {
-        const 시각 = new Date(지금).toISOString();
         for (const u of 받는) { if (await 표시(u, { bk_dormant_notice: 시각 }, fetchFn).catch(() => false)) 안내++; else 표시못함++; }
       }
     }
-    if (삭제 || 못지움 || 메일없음 || 받는.length)
+    if (삭제 || 못지움 || 메일없음 || 고른.length)
       await 기록('cron', { level: 못지움 || 표시못함 || (받는.length && !안내) ? 'warn' : 'info',
-        msg: `오래 쓰지 않은 계정 - 안내 ${안내}/${받는.length}통 · 정리 ${삭제}건${못지움 ? ` · 못 지움 ${못지움}건` : ''}${메일없음 ? ` · 메일 주소 없음 ${메일없음}건(그대로 둠)` : ''}${표시못함 ? ` · 안내 표시 못 남김 ${표시못함}건` : ''}` }).catch(() => {});
+        msg: `오래 쓰지 않은 계정 - 안내 ${안내}/${고른.length}통 · 정리 ${삭제}건${못지움 ? ` · 못 지움 ${못지움}건` : ''}${메일없음 ? ` · 메일 주소 없음 · 확인 안 됨 ${메일없음}건(그대로 둠)` : ''}${표시못함 ? ` · 표시 못 남김 ${표시못함}건(7일 뒤 다시)` : ''}${넘음() ? ' · 시간이 다 되어 하던 데까지' : ''}` }).catch(() => {});
     return { ok: true, 안내, 삭제, 못지움, 메일없음, 표시못함, ...(멈춤 ? { 멈춤: 지울.length } : {}) };
   } catch { return { skipped: 'error' }; }
 }

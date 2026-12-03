@@ -310,8 +310,9 @@ export async function 문의답(id, 답글, 누가 = '') {
  * 조건은 기한이 지나면 중개사에게 더 전달되지 않는데 미리 알리지 않았다. 매일 아침 예약 실행(feed.js ?cron=report-due)이 부른다.
  * 표시 칸 없이 '6일 뒤 ~ 7일 뒤 사이에 끝나는 조건'만 고른다 - 하루에 한 번 도니 조건마다 한 번만 걸린다. 연장은 7일 이하 남았을 때 된다(api/my.js demandStatus).
  * 메일로만 보낸다(알림톡 템플릿 없음). 어떤 경우에도 던지지 않는다 */
-export async function 조건만료안내(req, 지금 = Date.now(), fetchFn = fetch) {
+export async function 조건만료안내(req, 지금 = Date.now(), fetchFn = fetch, 마감 = Infinity) {
   try {
+    if (Date.now() > 마감) return { skipped: 'time' };
     const 부터 = new Date(지금 + 6 * 864e5).toISOString(), 까지 = new Date(지금 + 7 * 864e5).toISOString();
     const r = await 시간제한(fetchFn(sbUrl('bk_demand', `select=id,user_id,dongs,expires_at&status=eq.active&user_id=not.is.null&expires_at=gte.${부터}&expires_at=lt.${까지}&order=expires_at.asc&limit=300`), { headers: sbHeaders() }), 4000);
     if (!r || !r.ok) return { skipped: 'db' };
@@ -322,7 +323,8 @@ export async function 조건만료안내(req, 지금 = Date.now(), fetchFn = fet
     const 한국날짜 = t => new Date(Date.parse(t) + 9 * 3600e3).toISOString().slice(0, 10);
     const 목록 = [];
     for (const [uid, 조건] of 사람) {
-      const to = await emailOf(uid).catch(() => null); if (!to) continue;
+      if (Date.now() > 마감) break;   /* 아침 실행 시간을 넘기지 않게 - 메일 주소 읽기도 3초까지만(12-03 코드리뷰) */
+      const to = await 시간제한(emailOf(uid).catch(() => null), 3000); if (!to) continue;
       목록.push({ to, subject: '걸어 두신 조건의 기한이 7일 뒤 끝납니다',
         rows: 조건.slice(0, 5).map(d => [(Array.isArray(d.dongs) ? d.dongs : []).slice(0, 3).join(' · ') || '내 조건', `${한국날짜(d.expires_at)}까지`]),
         link: '/#/my', cta: '기한 30일 연장하기',

@@ -96,7 +96,7 @@ ok(내.indexOf("/auth/v1/admin/users/${encodeURIComponent(user.id)}") < 내.inde
   globalThis.fetch = 원래;
   ok(물음.includes('status=eq.active') && 물음.includes('expires_at=gte.2026-12-07T00:00:00.000Z') && 물음.includes('expires_at=lt.2026-12-08T00:00:00.000Z') && 물음.includes('user_id=not.is.null'), '조건 만료 안내 - 6일 뒤부터 7일 뒤 사이에 끝나는, 살아 있는 조건만 고른다(조건마다 한 번)');
   ok(x.sent === 1 && Array.isArray(보낸) && 보낸.length === 1 && JSON.stringify(보낸[0]).includes('guest@x.com') && /7일 뒤/.test(보낸[0].subject) && /#\/my/.test(JSON.stringify(보낸[0])), '한 사람에게는 조건이 여럿이어도 한 통 - 내 조건으로 가는 연장 단추');
-  ok(피.includes('조건만료안내(req)') && /sameSecret\(req\.headers\.authorization, `Bearer \$\{secret\}`\)\) await \(await import\('\.\/_sys\.js'\)\)\.조건만료안내/.test(피), '아침 예약 실행에서만, 열쇠가 맞을 때만 부른다'); }
+  ok(/if \(secret && sameSecret\(req\.headers\.authorization, `Bearer \$\{secret\}`\)\) \{\s+const 마감 = 시작 \+ 50e3;[\s\S]{0,200}조건만료안내\(req, Date\.now\(\), fetch, 마감\)/.test(피), '아침 예약 실행에서만, 열쇠가 맞을 때만 부른다'); }
 const js = 길.js();
 ok(js.includes("V['#/notice']") && js.includes("'#/faq', '#/notice', '#/partner'") && js.includes('data-go="#/notice"') && js.includes("!세션있음()) return;") && js.includes("n.id + '|' + S.user.id"), '공지사항 - 동의 전에도 열리고, 바닥글에서 가며, 로그인한 계정마다 한 번만 띄운다');
 ok(내.includes('name: 이름 })') && 시.includes('export async function 문의넣기(user, { topic, text, role, office, name })') && !시.includes('user.user_metadata'), '1:1 문의 - 보낸 분 이름은 계정 원본 · 사무소에서 읽어 넘긴다(로그인 확인 값에는 이름이 없다)');

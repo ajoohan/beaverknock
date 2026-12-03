@@ -706,12 +706,19 @@ export default async function handler(req, res) {
   /* 매일 아침 신고 기한 알림(Vercel 예약 실행). CRON_SECRET 으로만 열린다 - api/_contract.js */
   if (req.method === 'GET' && req.query && req.query.cron === 'report-due') {
     if (!process.env.BK_URL || !process.env.BK_SECRET_KEY) return res.status(503).json({ error: '서버에 환경변수가 설정되지 않았습니다' });
-    /* 조건 만료 7일 전 안내 (2026-12-01) - 같은 아침 실행에 얹는다(예약 실행 수를 늘리지 않게). 열쇠가 맞을 때만 */
+    /* 계약 일정 알림을 먼저 돌린다(12-03 코드리뷰) - 뒤에 얹은 두 작업이 함수 시간(60초)을 다 쓰면 핵심 알림이 통째로 빠졌다.
+       응답은 담아 두었다가 끝에 보낸다. 얹은 작업은 시작부터 50초까지만 하고 멈춘다 */
+    const 시작 = Date.now(), 담기 = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, setHeader() { return this; } };
+    await reportDueCron(req, 담기);
     { const secret = process.env.CRON_SECRET;
-      if (secret && sameSecret(req.headers.authorization, `Bearer ${secret}`)) await (await import('./_sys.js')).조건만료안내(req).catch(() => {});
-      /* 오래 쓰지 않은 손님 계정 정리 (2026-12-01) - 1년 미이용 → 메일 안내 → 30일 뒤 삭제. api/_dormant.js */
-      if (secret && sameSecret(req.headers.authorization, `Bearer ${secret}`)) await (await import('./_dormant.js')).휴면정리(req).catch(() => {}); }
-    return reportDueCron(req, res);
+      if (secret && sameSecret(req.headers.authorization, `Bearer ${secret}`)) {
+        const 마감 = 시작 + 50e3;
+        /* 조건 만료 7일 전 안내 (2026-12-01) - 같은 아침 실행에 얹는다(예약 실행 수를 늘리지 않게) */
+        await (await import('./_sys.js')).조건만료안내(req, Date.now(), fetch, 마감).catch(() => {});
+        /* 오래 쓰지 않은 손님 계정 정리 (2026-12-01) - 1년 미이용 → 메일 안내 → 30일 뒤 삭제. api/_dormant.js */
+        await (await import('./_dormant.js')).휴면정리(req, Date.now(), fetch, 마감).catch(() => {});
+      } }
+    return res.status(담기.code).json(담기.body);
   }
   /* 아침 자동 점검 (2026-11-22) - Vercel 예약 실행. CRON_SECRET 으로만. 결과는 시스템 기록 · 운영 메일 */
   if (req.method === 'GET' && req.query && req.query.cron === 'health') {

@@ -21,6 +21,13 @@ const 여기 = path.dirname(fileURLToPath(import.meta.url));
 export const 저장소 = path.resolve(여기, '..');
 export const 원본경로 = path.resolve(저장소, '..', '비버노크_프로토타입.html');
 
+/* 원본의 BK_변경 = [ ... ]; 를 값으로 - 글자 · 숫자 · 배열 · 객체만 든 목록이다 */
+export function 변경목록(html) {
+  const m = /const BK_변경 = (\[[\s\S]*?\n\]);/.exec(html);
+  if (!m) throw new Error('원본에서 BK_변경 을 찾지 못했습니다');
+  const v = new Function('return ' + m[1])();
+  return v.map(b => ({ v: String(b.v), 날: String(b.날), 줄: (b.줄 || []).map(String) }));
+}
 export async function 빌드(html) {
   const 파일 = {};
   let 끝 = html;
@@ -62,6 +69,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.mkdirSync(지도곳, { recursive: true });
   fs.writeFileSync(path.join(지도곳, path.basename(이름) + '.map'), 지도);
   for (const f of fs.readdirSync(앱)) { const p = `app/${f}`; if (p !== 이름 && p !== 운영중) fs.unlinkSync(path.join(앱, f)); }
+  /* 변경 목록을 서버에도 (2026-12-03 Slack 어제 요약) - 원본의 BK_변경 최근 40개를 api/_changes.js 로. 서버는 화면 코드를 읽지 못한다 */
+  fs.writeFileSync(path.join(저장소, 'api', '_changes.js'), '/* tools/빌드.mjs 가 원본의 BK_변경 에서 만든다 - 손으로 고치지 않는다 */\nexport default ' + JSON.stringify(변경목록(원본).slice(0, 40), null, 1) + ';\n');
   const kb = n => (Buffer.byteLength(n) / 1024).toFixed(0) + 'KB';
   console.log(`빌드 - index.html ${kb(html)} · ${이름} ${kb(파일[이름])} (원본 ${kb(원본)})`);
 }

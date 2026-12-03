@@ -84,7 +84,7 @@ export async function 다시보내기(id) {
 
 /* ── 아침 자동 점검 ── 매일 08:50(한국). DB · 저장소 · 사이트 · 환경변수 · 어제 오류와 발송 실패 · 어제 아침 알림이 돌았는지 */
 const 필수환경 = [['BK_URL', 'DB 주소'], ['BK_SECRET_KEY', 'DB 열쇠'], ['RESEND_API_KEY', '메일 발송'], ['CRON_SECRET', '예약 실행'], ['BK_DATA_KEY', '개인정보 암호화'], ['ANTHROPIC_API_KEY', '서류 읽기']];
-const 선택환경 = [['SOLAPI_API_KEY', '알림톡'], ['SOLAPI_TPL_SCHEDULE', '계약 일정 알림톡'], ['SOLAPI_TPL_PROPOSAL', '제안 알림톡'], ['SOLAPI_TPL_INVITE', '대화방 초대 알림톡'],
+const 선택환경 = [['SLACK_BOT_TOKEN', 'Slack 어제 요약'], ['SOLAPI_API_KEY', '알림톡'], ['SOLAPI_TPL_SCHEDULE', '계약 일정 알림톡'], ['SOLAPI_TPL_PROPOSAL', '제안 알림톡'], ['SOLAPI_TPL_INVITE', '대화방 초대 알림톡'],
   ['SOLAPI_TPL_ROOM', '대화방 새 말 알림톡'], ['SOLAPI_TPL_PRICE', '가격 변동 알림톡'], ['PORTONE_CHANNEL_KEY_DANAL', '다날 본인확인'], ['DATA_GO_KEY', '공공데이터(건축물대장 · 실거래가)'],
   ['GOOGLE_MAPS_KEY', '구글 지도'], ['GOOGLE_DRIVE_CLIENT_ID', 'Google 드라이브 저장'], ['DROPBOX_APP_KEY', 'Dropbox 저장']];
 export async function 점검(사이트, fetchFn = fetch) {

@@ -734,6 +734,8 @@ export default async function handler(req, res) {
     await notify(req, { subject: r.급함 ? `아침 점검 - 확인할 것이 있습니다 (${r.날})` : `아침 점검 정상 (${r.날})`,
       rows: [...r.결과.map(x => [`${x.ok ? '정상' : x.급 ? '⚠ 이상' : '참고'} · ${x.이름}`, x.말]), ...r.많은오류.map((m, i) => [i ? '' : '어제 많이 난 오류', m])],
       link: '/#/ops/live', cta: '운영 화면 시스템 탭 열기', note: '매일 아침 8시 50분에 서버가 스스로 점검해 보냅니다. 어제 오류 · 발송 실패는 운영 화면 › 시스템에서 자세히 보고, 실패한 알림은 그곳에서 다시 보낼 수 있습니다.' });
+    /* 어제 요약을 Slack 에 (2026-12-03 한실장님) - 열쇠(SLACK_BOT_TOKEN)가 있을 때만, 하루 한 번. api/_slackday.js */
+    await (await import('./_slackday.js')).슬랙요약(r).catch(() => {});
     return res.status(200).json({ ok: true, 급함: r.급함 });
   }
   /* 임시 백업 (2026-11-23) - 매일 새벽 3시(한국). CRON_SECRET 으로만. api/_sys.js 임시백업 */

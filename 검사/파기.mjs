@@ -64,7 +64,7 @@ ok(/trash: 오늘/.test(계약원본.slice(계약원본.indexOf('export async fu
 ok(!/보관 고객|남기고 파기/.test(js), "'남기고 파기 → 보관 고객' 선택지는 없다");
 
 /* ── 화면 ── */
-ok(js.includes('${dz파기관리()}') && js.includes("case 'purge-run': pgRun(v)") && js.includes("what:'purge-due'") && js.includes("what:'purge', kind, id"), '대시보드 파기 관리 카드 · [모두 파기]');
+ok(js.includes('${dz파기관리()}') && js.includes('const PRG = { rows: null') && js.includes("case 'purge-run': prgRun(v)") && js.includes("what:'purge-due'") && js.includes("what:'purge', kind, id"), '대시보드 파기 관리 카드 · [모두 파기]');
 ok(/function dz파기관리\(\)\{\s*if\(직원\(\) \|\| !세션있음\(\)\) return '';/.test(js), '직원에게는 카드가 보이지 않는다');
 ok(/확인창\(`‘\$\{x\.title \|\| '이 건'\}’ 자료를 모두 파기할까요\?`[^)]*\{ 예:'모두 파기', 위험:true \}\)/.test(js), '누르면 무엇이 지워지는지 묻고 나서 지운다');
 

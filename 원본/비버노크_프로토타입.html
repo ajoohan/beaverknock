@@ -15416,6 +15416,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.3.2', 날:'2026-12-03', 줄:[ '매물장부 - 물건 상세에 적은 내용을 한눈에 보고 바로 고칩니다 · 한줄 특징 → 매물특징 · 사용승인일이 새로고침 뒤 비던 것 · 창고 · 토지 · 상가 매매가 월세처럼 보이던 것', '토지 양식 - 매물 구분에서 토지를 고르면 토지면적 · 지목 · 용도지역을 적습니다 · 건물에도 토지 · 대지(대지권) · 연면적 칸', '대시보드 파기 관리 - 거래가 끝난 날부터 5년(의뢰만 한 손님은 3년)이 지난 자료를 알리고, 대표가 확인한 뒤 [모두 파기]를 누를 때만 지웁니다' ] },
   { v:'26.12.3.1', 날:'2026-12-03', 줄:[ '코드리뷰 - 매일 아침 계약 일정 알림을 먼저 보내고, 조건 만료 안내 · 계정 정리는 남은 시간 안에서만 합니다', '오래 쓰지 않은 계정 정리 - 하루 안내 수를 지우는 수(20)에 맞춤 · 같은 안내 메일이 매일 가지 않게 · 메일 확인을 마친 주소에만 안내 · 이용 시각은 처리방침 적용일(12월 8일)부터 남김', '탈퇴 사유 단추를 화살표 키로도 옮겨 다닙니다' ] },
   { v:'26.12.1.9', 날:'2026-12-01', 줄:[ '오래 쓰지 않은 손님 계정 정리 - 1년 넘게 이용이 없으면 메일로 알리고, 30일 안에 로그인하지 않으면 지웁니다(파트너 · 운영자 · 조건이 살아 있는 계정 · 메일 주소 없는 계정은 빠집니다)', '개인정보 처리방침 · 공지사항에 오래 쓰지 않은 계정 정리를 적었습니다(12월 8일 적용)' ] },
   { v:'26.12.1.8', 날:'2026-12-01', 줄:[ '손님 탈퇴 때 떠나는 이유를 고를 수 있습니다(선택 · 고르지 않아도 탈퇴됩니다) - 운영 화면 시스템 탭의 탈퇴 줄에 사유가 보입니다' ] },
@@ -16539,13 +16540,13 @@ const dz잔금물음 = rows => !rows.length ? '' : `<section class="dz-card dz-s
    계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 3년. 저절로 지우지 않는다 - 기간이 지난 건을 대표에게 보이고,
    확인한 뒤 [모두 파기] 를 누르면 그 건의 자료가 전부 지워진다(서버 _contract.js 계약파기 · feed.js purgeRun 이 기간을 다시 센다).
    일부를 남겨 두는 선택지는 두지 않는다(결정 3번). 직원에게는 보이지 않는다(서버도 대표만) */
-const PG = { rows: null, busy: false, err: false, at: 0, run: '' };
-function pgLoad(){
-  if(PG.busy || !세션있음() || 직원()) return;
-  if(PG.at && Date.now() - PG.at < (PG.err ? 60e3 : 600e3)) return;   /* 대시보드를 다시 그릴 때마다 묻지 않는다 - 10분(실패면 1분) */
-  PG.busy = true;
-  ctPost({ what:'purge-due' }).then(({ ok, j }) => { PG.busy = false; PG.at = Date.now(); PG.err = !ok; if(ok) PG.rows = Array.isArray(j.rows) ? j.rows : [];
-    if(ok && PG.rows.length && S.route === '#/partner/home') render(); }).catch(() => { PG.busy = false; PG.at = Date.now(); PG.err = true; });
+const PRG = { rows: null, busy: false, err: false, at: 0, run: '' };
+function prgLoad(){
+  if(PRG.busy || !세션있음() || 직원()) return;
+  if(PRG.at && Date.now() - PRG.at < (PRG.err ? 60e3 : 600e3)) return;   /* 대시보드를 다시 그릴 때마다 묻지 않는다 - 10분(실패면 1분) */
+  PRG.busy = true;
+  ctPost({ what:'purge-due' }).then(({ ok, j }) => { PRG.busy = false; PRG.at = Date.now(); PRG.err = !ok; if(ok) PRG.rows = Array.isArray(j.rows) ? j.rows : [];
+    if(ok && PRG.rows.length && S.route === '#/partner/home') render(); }).catch(() => { PRG.busy = false; PRG.at = Date.now(); PRG.err = true; });
 }
 const pg날 = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `${d.slice(0, 4)}. ${+d.slice(5, 7)}. ${+d.slice(8)}.` : '';
 function pg설명(x){
@@ -16554,29 +16555,29 @@ function pg설명(x){
 }
 function dz파기관리(){
   if(직원() || !세션있음()) return '';
-  if(!PG.busy) setTimeout(pgLoad);
-  const L = PG.rows || [];
+  if(!PRG.busy) setTimeout(prgLoad);
+  const L = PRG.rows || [];
   if(!L.length) return '';
   return `<section class="dz-card dz-settle dz-purge" aria-label="파기 관리">
     <div class="dz-chh"><b class="dz-ct">${dzIco('doc', 17)} 파기 관리 - 보관 기간이 지난 자료 <span class="num">${L.length}</span>건</b><span class="dz-settle-s">거래가 끝난 날부터 5년(계약 없이 의뢰만 한 손님은 3년)이 지났습니다 · 저절로 지우지 않습니다</span></div>
     ${L.map(x => { const k = `${x.kind}|${x.id}`;
       return `<div class="dz-settle-r"><span><button type="button" class="dz-settle-t" ${x.kind === 'contract' ? `data-act="ct-open" data-v="${esc(x.id)}"` : 'data-go="#/partner/listings"'}>${esc(x.title || (x.kind === 'listing' ? '이름 없는 물건' : '소재지 미입력'))}</button><span class="dz-purge-m">${esc(pg설명(x))}</span></span>
-      <span class="dz-settle-b"><button type="button" class="btn sec sm" data-act="purge-run" data-v="${esc(k)}"${PG.run ? ' disabled' : ''}>${PG.run === k ? '파기하는 중…' : '모두 파기'}</button></span></div>`; }).join('')}
+      <span class="dz-settle-b"><button type="button" class="btn sec sm" data-act="purge-run" data-v="${esc(k)}"${PRG.run ? ' disabled' : ''}>${PRG.run === k ? '파기하는 중…' : '모두 파기'}</button></span></div>`; }).join('')}
   </section>`;
 }
-async function pgRun(v){
-  const [kind, id] = String(v || '').split('|'), x = (PG.rows || []).find(r => r.kind === kind && r.id === id);
-  if(!x || PG.run) return;
+async function prgRun(v){
+  const [kind, id] = String(v || '').split('|'), x = (PRG.rows || []).find(r => r.kind === kind && r.id === id);
+  if(!x || PRG.run) return;
   const 무엇 = kind === 'contract'
     ? `계약서 ${x.n}장(작성 중 · 확정본 모든 판)${x.sealed ? ' · 확정본 보관본' : ''} · 현장 사진${x.room ? ' · 손님 대화방의 대화와 파일' : ''}`
     : `의뢰인 정보(소유자 · 의뢰인 · 연락처 · 메모)${x.pics ? ` · 물건 사진 ${x.pics}장` : ''}`;
   const 예 = await 확인창(`‘${x.title || '이 건'}’ 자료를 모두 파기할까요?`, `${무엇} - 모두 지워지고 되돌릴 수 없습니다. 남겨 둘 서류가 있으면 먼저 내려받아 두세요.`, { 예:'모두 파기', 위험:true });
   if(!예) return;
-  PG.run = v; render();
+  PRG.run = v; render();
   const { ok, j } = await ctPost({ what:'purge', kind, id }).catch(() => ({ ok:false, j:{} }));
-  PG.run = '';
+  PRG.run = '';
   if(!ok){ render(); return toast(j.error || '파기하지 못했습니다'); }
-  PG.rows = (PG.rows || []).filter(r => r !== x);
+  PRG.rows = (PRG.rows || []).filter(r => r !== x);
   if(kind === 'contract'){ if(CT.list) CT.list = CT.list.filter(r => !(x.ids || []).includes(r.id)); ctLoadList(true); }
   else if(typeof LM === 'object' && LM.memos) delete LM.memos[id];
   render(); toast('파기했습니다 - 그 건의 자료를 모두 지웠습니다');
@@ -26503,7 +26504,7 @@ function handle(a,v,el){
     case 'ctq-st2v': CT.qst = CT.qst === v ? '' : v; render(); return true;
     case 'ctq-all': CT.qall = !CT.qall; render(); return true;
     case 'settle-later': ct잔금미루기(v); render(); toast('1시간 뒤에 다시 묻겠습니다'); return true;
-    case 'purge-run': pgRun(v); return true;   /* 파기 관리 [모두 파기] (2026-11-30) */
+    case 'purge-run': prgRun(v); return true;   /* 파기 관리 [모두 파기] (2026-11-30) */
     case 'settle-done': (async () => {
       const 행 = (CT.list || []).find(r => r.id === v), 전 = (행 && 행.track && 행.track.state) || '';
       const { ok, j } = await ctPost({ what:'contract-state', id: v, state: 'done' }).catch(() => ({ ok:false, j:{} }));

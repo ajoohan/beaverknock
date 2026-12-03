@@ -11323,7 +11323,7 @@ function 물건폼(L){
     lhtype: L.htype, lbdong: L.bdong, lho: L.ho, lnote: L.note, lapproved: L.approved || '', lmusts: [...(L.musts || [])], lmustsFree: L.mustsFree,
     ...주차폼(L.parking, L.musts),
     lfloors: +L.floors ? String(L.floors) : '', lfacs: [...(L.facs || [])],
-    llandCat: L.landCat || '', lzoning: L.zoning || '', llandArea: +L.landArea ? String(L.landArea) : '',
+    llandCat: L.landCat || '', lzoning: L.zoning || '', llandArea: +L.landArea ? String(L.landArea) : 토지냐(L) && +L.area ? String(L.area) : '',   /* 0048 전 토지는 면적(area)에만 적혀 있다 - 비워 두면 저장 때 면적이 0 이 됐다(12-03 코드리뷰) */
     lsiteArea: +L.siteArea ? String(L.siteArea) : '', lgrossArea: +L.grossArea ? String(L.grossArea) : '',
     ...Object.fromEntries((L.feeRows || []).flatMap(x => [['lfr_' + x.k, x.amt ? String(x.amt) : ''], ['lfrr_' + x.k, !!x.real]])) };
 }
@@ -15416,6 +15416,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.3.3', 날:'2026-12-03', 줄:[ '코드리뷰 - 전에 올린 토지 물건을 고치면 면적이 0 으로 지워지던 것 · 내린 물건의 파기 기한을 내린 날부터 세도록 · 파기가 중간에 실패하면 확정본을 휴지통에서 되돌립니다' ] },
   { v:'26.12.3.2', 날:'2026-12-03', 줄:[ '매물장부 - 물건 상세에 적은 내용을 한눈에 보고 바로 고칩니다 · 한줄 특징 → 매물특징 · 사용승인일이 새로고침 뒤 비던 것 · 창고 · 토지 · 상가 매매가 월세처럼 보이던 것', '토지 양식 - 매물 구분에서 토지를 고르면 토지면적 · 지목 · 용도지역을 적습니다 · 건물에도 토지 · 대지(대지권) · 연면적 칸', '대시보드 파기 관리 - 거래가 끝난 날부터 5년(의뢰만 한 손님은 3년)이 지난 자료를 알리고, 대표가 확인한 뒤 [모두 파기]를 누를 때만 지웁니다' ] },
   { v:'26.12.3.1', 날:'2026-12-03', 줄:[ '코드리뷰 - 매일 아침 계약 일정 알림을 먼저 보내고, 조건 만료 안내 · 계정 정리는 남은 시간 안에서만 합니다', '오래 쓰지 않은 계정 정리 - 하루 안내 수를 지우는 수(20)에 맞춤 · 같은 안내 메일이 매일 가지 않게 · 메일 확인을 마친 주소에만 안내 · 이용 시각은 처리방침 적용일(12월 8일)부터 남김', '탈퇴 사유 단추를 화살표 키로도 옮겨 다닙니다' ] },
   { v:'26.12.1.9', 날:'2026-12-01', 줄:[ '오래 쓰지 않은 손님 계정 정리 - 1년 넘게 이용이 없으면 메일로 알리고, 30일 안에 로그인하지 않으면 지웁니다(파트너 · 운영자 · 조건이 살아 있는 계정 · 메일 주소 없는 계정은 빠집니다)', '개인정보 처리방침 · 공지사항에 오래 쓰지 않은 계정 정리를 적었습니다(12월 8일 적용)' ] },

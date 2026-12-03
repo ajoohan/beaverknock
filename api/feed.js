@@ -1754,7 +1754,8 @@ async function delListing(req, res, agent, b) {
     /* 내 물건만 내린다. 지우지 않고 닫는다 - 이미 보낸 제안에서 참조가 남는다. */
     const r = await fetch(sbUrl('bk_listing', `id=eq.${id}&agent_id=eq.${agent.id}`), {
       method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify({ status: 'closed' }),
+      /* 내린 날을 남긴다 - 의뢰 파기 기한(3년)을 이 날부터 센다(12-03 코드리뷰: 전에는 마지막으로 고친 날부터 셌다) */
+      body: JSON.stringify({ status: 'closed', closed_at: new Date().toISOString() }),
     });
     if (!r.ok) {
       const t = await r.text();

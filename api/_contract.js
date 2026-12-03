@@ -1455,20 +1455,24 @@ export async function 계약파기(agent, id, 오늘 = 한국오늘()) {
     if (c.status === 'sealed') 경로.push(보관경로(agent.id, c.id));
   }
   /* 2) 확정본은 휴지통에 넣은 것만 지워진다(DB 잠금 0045) - 휴지통 표시를 먼저 한다 */
+  const 옮김 = [];
+  /* 지우기가 실패하면 휴지통 표시를 되돌린다(12-03 코드리뷰) - 파기하지 않은 확정본이 휴지통에 남지 않게 */
+  const 되돌리기 = async () => { for (const cid of 옮김) await 링크번호지켜쓰기(cid, agent, (n, 지금) => { const { trash, ...남김 } = 지금; return 남김; }).catch(() => null); };
   for (const c of 행들.filter(c => c.status === 'sealed' && !(c.track && c.track.trash))) {
     const z = await 링크번호지켜쓰기(c.id, agent, (n, 지금) => ({ ...지금, trash: 오늘 }));
-    if (z.res) return { error: '확정본을 파기 준비로 옮기지 못했습니다 - 다시 눌러 주세요', code: 502 };
+    if (z.res) { await 되돌리기(); return { error: '확정본을 파기 준비로 옮기지 못했습니다 - 다시 눌러 주세요', code: 502 }; }
+    옮김.push(c.id);
   }
   /* 3) 계약서 줄을 한 번에 지운다. 대화방 말이 계약서를 붙잡고 있으면(외래 키) 말을 먼저 지우고 다시 */
   const 지우기 = () => db('bk_contract', `id=in.(${ids.join(',')})&agent_id=eq.${agent.id}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
   let d = await 지우기(), 말지움 = false;
   if (!d.r.ok && /23503|foreign key/i.test(d.t || '')) {
     const m = await db('bk_contract_msg', `contract_id=in.(${ids.join(',')})`, { method: 'DELETE' });
-    if (!m.r.ok && !말표없음(m.t)) return { error: '대화방 대화를 지우지 못했습니다 - 계약서는 그대로입니다(확정본은 휴지통에 있습니다)', code: 502 };
+    if (!m.r.ok && !말표없음(m.t)) { await 되돌리기(); return { error: '대화방 대화를 지우지 못했습니다 - 계약서는 그대로입니다', code: 502 }; }
     말지움 = true; d = await 지우기();
   }
-  if (!d.r.ok) return /지울 수 없습니다/.test(d.t || '') ? { error: '확정본 파기를 준비 중입니다 (0045 마이그레이션 필요) - 확정본은 휴지통에 옮겨 두었습니다', need: '0045', code: 503 }
-    : { error: '파기하지 못했습니다 - 확정본은 휴지통에 옮겨 두었습니다', code: 502 };
+  if (!d.r.ok) { await 되돌리기(); return /지울 수 없습니다/.test(d.t || '') ? { error: '확정본 파기를 준비 중입니다 (0045 마이그레이션 필요) - 아무것도 지우지 않았습니다', need: '0045', code: 503 }
+    : { error: '파기하지 못했습니다 - 아무것도 지우지 않았습니다', code: 502 }; }
   if (d.rows.length !== ids.length) return { error: `${ids.length}장 중 ${d.rows.length}장만 지웠습니다 - 화면을 새로 고친 뒤 다시 눌러 주세요`, code: 409 };
   /* 4) 대화방 말(외래 키가 연쇄 삭제가 아니었으면 남아 있을 수 있다) · 파일. 파일 지우기가 실패해도 파기는 끝난 것으로 본다 */
   if (!말지움) await db('bk_contract_msg', `contract_id=in.(${ids.join(',')})`, { method: 'DELETE' }).catch(() => null);

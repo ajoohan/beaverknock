@@ -68,5 +68,13 @@ ok(js.includes('${dz파기관리()}') && js.includes('const PRG = { rows: null')
 ok(/function dz파기관리\(\)\{\s*if\(직원\(\) \|\| !세션있음\(\)\) return '';/.test(js), '직원에게는 카드가 보이지 않는다');
 ok(/확인창\(`‘\$\{x\.title \|\| '이 건'\}’ 자료를 모두 파기할까요\?`[^)]*\{ 예:'모두 파기', 위험:true \}\)/.test(js), '누르면 무엇이 지워지는지 묻고 나서 지운다');
 
+/* ── 12-03 코드리뷰 ── */
+ok(js.includes("llandArea: +L.landArea ? String(L.landArea) : 토지냐(L) && +L.area ? String(L.area) : ''"), '0048 전 토지 물건을 고칠 때 토지면적을 옛 면적으로 채운다 - 저장 때 면적이 0 이 되지 않게');
+{ const 피 = fs.readFileSync(new URL(길.api('feed.js')), 'utf8'), 계약 = fs.readFileSync(new URL(길.api('_contract.js')), 'utf8');
+  ok(피.includes("body: JSON.stringify({ status: 'closed', closed_at: new Date().toISOString() })"), '물건을 내리면 내린 날을 남긴다 - 의뢰 파기 기한의 기준');
+  ok((계약.match(/await 되돌리기\(\)/g) || []).length === 3, '파기 중 지우기가 실패하면 확정본 휴지통 표시를 되돌린다(세 갈래 모두)'); }
+ok(F.의뢰파기묶음([{ id: '10000000-0000-4000-8000-000000000001', status: 'closed', closed_at: '2026-12-01T00:00:00Z', updated_at: '2020-01-01T00:00:00Z', pics: [] }], { '10000000-0000-4000-8000-000000000001': { m: 1 } }, '2027-01-01').length === 0,
+   '의뢰 기한은 내린 날(closed_at)부터 - 오래전에 고친 날로 세지 않는다');
+
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

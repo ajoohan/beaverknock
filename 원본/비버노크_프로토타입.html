@@ -15426,6 +15426,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.5.2', 날:'2026-12-05', 줄:[ '시험 환경 준비 - 시험 주소(test.beaverknock.co.kr · test 브랜치 주소)에서만 시험 DB 를 쓰고 왼쪽 아래에 시험 띠를 띄웁니다. 운영 주소는 바뀌지 않습니다' ] },
   { v:'26.12.5.1', 날:'2026-12-05', 줄:[ '로그인하지 않고 1:1 문의 화면을 열면 로그인한 손님 메뉴(대시보드 · 매물지도 …)가 보이던 것을 다른 공개 화면처럼 이용 안내 · 자주 묻는 질문 · 파트너 안내 메뉴로 바꿨습니다' ] },
   { v:'26.12.3.4', 날:'2026-12-03', 줄:[ '매일 아침 8시 50분 점검 뒤에 어제 요약(바뀐 것 · 숫자 · 확인할 것)을 #프로젝트_비버노크 Slack 에 한 번 올립니다 - 건수만 싣고 개인정보는 싣지 않습니다' ] },
   { v:'26.12.3.3', 날:'2026-12-03', 줄:[ '코드리뷰 - 전에 올린 토지 물건을 고치면 면적이 0 으로 지워지던 것 · 내린 물건의 파기 기한을 내린 날부터 세도록 · 파기가 중간에 실패하면 확정본을 휴지통에서 되돌립니다' ] },
@@ -24118,10 +24119,26 @@ function readIdvRedirect(먼저읽기){
 
    브라우저가 든 것은 공개 키뿐이다. 이 키로는 조건을 넣을 수 없다.
    (bk_demand 의 익명 INSERT 정책을 내렸고, 접수는 /api/demand 서버 함수만 한다.) */
-const SB_URL = 'https://gmbtsucasfwqskfvugzo.supabase.co';
-const SB_KEY = 'sb_publishable__KgU33wE75bnKWvp-Yj4Uw_UDLltUxE';
+/* 시험 환경 (2026-12-05 한실장님 '시험 환경 진행') - 시험 주소에서만 시험 DB 를 쓴다. 운영 주소는 그대로.
+   시험 주소: test.beaverknock.co.kr · Vercel 의 test 브랜치 주소(…-git-test-….vercel.app).
+   SB_TEST_URL · SB_TEST_KEY 는 시험 Supabase 의 주소와 공개 열쇠(publishable)라 화면에 둬도 된다(비밀 열쇠는 서버 환경변수에만).
+   비어 있으면 '시험 DB 준비 전' - 띠가 저장하지 말라고 알린다. 시험에서는 메일 로그인만(소셜은 운영 앱에만 묶여 있다). */
+const BK_시험 = typeof location !== 'undefined' && /^test\.beaverknock\.co\.kr$|-git-test-[a-z0-9-]*\.vercel\.app$/.test(location.hostname);
+const SB_TEST_URL = '';
+const SB_TEST_KEY = '';
+const SB_URL = BK_시험 && SB_TEST_URL ? SB_TEST_URL : 'https://gmbtsucasfwqskfvugzo.supabase.co';
+const SB_KEY = BK_시험 && SB_TEST_KEY ? SB_TEST_KEY : 'sb_publishable__KgU33wE75bnKWvp-Yj4Uw_UDLltUxE';
 const SESS = 'bk.session';
-const LIVE_OAUTH = ['google', 'naver', 'kakao'];   /* 실제로 연결된 것만 여기 둔다 */
+const LIVE_OAUTH = BK_시험 ? [] : ['google', 'naver', 'kakao'];   /* 실제로 연결된 것만 여기 둔다 */
+/* 시험 띠 - 화면 왼쪽 아래 작게. 눌러도 아무 일 없다(아래 화면을 가리지 않게 pointer-events 끔) */
+function 시험띠(){
+  if(!BK_시험 || typeof document === 'undefined' || document.getElementById('bkTestBar')) return;
+  const 띠 = document.createElement('div'); 띠.id = 'bkTestBar';
+  띠.textContent = SB_TEST_URL ? '시험 환경 · 운영과 따로 저장됩니다' : '시험 환경 · 시험 DB 연결 전 - 저장하지 마세요';
+  띠.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483000;pointer-events:none;padding:4px 10px;border-radius:999px;font:600 12px/1.4 system-ui,sans-serif;color:#fff;background:' + (SB_TEST_URL ? '#c2410c' : '#b91c1c') + ';box-shadow:0 1px 4px rgba(0,0,0,.25)';
+  document.body.appendChild(띠);
+}
+if(BK_시험 && typeof document !== 'undefined'){ if(document.body) 시험띠(); else document.addEventListener('DOMContentLoaded', 시험띠); }
 
 /* 아이디만 이 기기에 남긴다. 비밀번호는 절대 담지 않는다 -
    저장하는 것은 '다음에 덜 치게 해주는 것' 까지다. */

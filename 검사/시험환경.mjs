@@ -1,0 +1,35 @@
+/* 시험 환경 (2026-12-05) - 시험 주소에서만 시험 DB 를 쓰고, 운영 주소는 언제나 운영 DB 를 쓴다 */
+import * as 길 from './길.mjs';
+
+let ran = 0, fail = 0;
+const ok = (c, m) => { ran++; console.log((c ? '  OK  ' : '  X   ') + m); if(!c) fail++; };
+const js = 길.js();
+const 시작 = js.indexOf('const BK_시험'), 끝 = js.indexOf("if(BK_시험 && typeof document");
+ok(시작 > 0 && 끝 > 시작, '원본에 시험 주소 구분 묶음이 있다');
+const 몸 = js.slice(시작, js.indexOf('\n', 끝) + 1);
+const 운영 = 'https://gmbtsucasfwqskfvugzo.supabase.co';
+
+function 열기(host, 시험URL = '', 시험KEY = ''){
+  let 붙음 = null;
+  const document = { body: { appendChild: el => { 붙음 = el; } }, getElementById: () => null,
+    createElement: () => ({ style: {} }), addEventListener: () => {} };
+  const 코드 = 몸.replace("const SB_TEST_URL = '';", `const SB_TEST_URL = '${시험URL}';`).replace("const SB_TEST_KEY = '';", `const SB_TEST_KEY = '${시험KEY}';`);
+  const r = new Function('location', 'document', 코드 + '; return { BK_시험, SB_URL, SB_KEY, LIVE_OAUTH };')({ hostname: host }, document);
+  return { ...r, 띠: 붙음 };
+}
+
+for (const h of ['beaverknock.co.kr', 'www.beaverknock.co.kr', 'beaverknock-git-ai-2611301426-86449-team.vercel.app', 'test.beaverknock.co.kr.evil.com']) {
+  const r = 열기(h, 'https://test.supabase.co', 'sb_publishable_test');
+  ok(!r.BK_시험 && r.SB_URL === 운영 && /^sb_publishable__KgU/.test(r.SB_KEY) && !r.띠 && r.LIVE_OAUTH.length === 3, `${h} → 운영 DB · 소셜 로그인 그대로 · 띠 없음`);
+}
+for (const h of ['test.beaverknock.co.kr', 'beaverknock-git-test-plustonic.vercel.app']) {
+  const r = 열기(h, 'https://test.supabase.co', 'sb_publishable_test');
+  ok(r.BK_시험 && r.SB_URL === 'https://test.supabase.co' && r.SB_KEY === 'sb_publishable_test', `${h} → 시험 DB`);
+  ok(r.띠 && /운영과 따로/.test(r.띠.textContent) && r.LIVE_OAUTH.length === 0, `${h} → 시험 띠 · 메일 로그인만`);
+  const 빈 = 열기(h);
+  ok(빈.SB_URL === 운영 && 빈.띠 && /저장하지 마세요/.test(빈.띠.textContent), `${h} 인데 시험 값이 비면 → 저장하지 말라는 띠`);
+}
+ok(!/SB_TEST_KEY = 'sb_secret/.test(js), '시험 열쇠 자리에 비밀 열쇠(sb_secret)를 넣지 않았다');
+
+console.log(`${ran - fail} 통과 / ${fail} 실패`);
+process.exit(fail ? 1 : 0);

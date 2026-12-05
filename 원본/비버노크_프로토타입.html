@@ -8796,6 +8796,12 @@ V['#/ask'] = () => {
   ${navPartner('ask')}
   <div class="pad adm-page aq" style="flex:1;width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:28px;padding-bottom:28px">${몸}</div>
 </div>`;
+  /* 2026-12-05 QA: 로그아웃 상태에서는 다른 공개 화면처럼 공개 상단바만 - 전에는 로그인한 손님 메뉴(대시보드 · 매물지도 …)와 아래 탭이 보였다 */
+  if(!S.user) return `
+<div class="scr fade" style="background:var(--n50)">
+  ${docNav()}
+  <div class="pad aq" style="flex:1;width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:${isMo()?20:32}px;padding-bottom:${isMo()?24:40}px">${몸}</div>
+</div>`;
   return `
 <div class="scr fade">
   ${navUser('acc')}
@@ -14491,11 +14497,9 @@ function userMenu(opt = {}){
 
 /* 2026-11-27 한실장님 '로고와 오른쪽 단추가 저 멀리 가 있다 - 파트너 안내처럼 머리 · 본문 · 바닥 정렬' :
    PC 는 머리 · 본문 · 바닥을 같은 틀(.doc-in = min(1240px, 92vw))에 맞춘다. 글만 있는 화면(자주 묻는 질문 등)은 그 틀 안에서 왼쪽 820px */
-function docShell(eyebrow, title, lead, body, wide){
-  const pc = !isMo();
-  return `
-<div class="scr fade" style="background:var(--n50)">
-  <div class="nav solid pad${pc ? ' doc-nav' : ''}">
+/* 공개 화면 상단바(이용 안내 · 자주 묻는 질문 · 파트너 안내). 2026-12-05 QA: 로그아웃 상태 1:1 문의(#/ask)도 이것을 쓴다 */
+function docNav(){
+  return `<div class="nav solid pad${!isMo() ? ' doc-nav' : ''}">
     <a data-go="#/" style="flex:none">${logoLockup({h:25})}</a>
     <div class="items mid">
       <a data-go="#/guide" class="${S.route==='#/guide'?'on':''}">이용 안내</a>
@@ -14503,7 +14507,13 @@ function docShell(eyebrow, title, lead, body, wide){
       <a data-go="#/partner" class="${S.route==='#/partner'?'on':''}">파트너 안내</a>
     </div>
     <div class="right" style="gap:12px">${navAuth('both')}</div>
-  </div>
+  </div>`;
+}
+function docShell(eyebrow, title, lead, body, wide){
+  const pc = !isMo();
+  return `
+<div class="scr fade" style="background:var(--n50)">
+  ${docNav()}
   ${pc ? `<div style="flex:1;overflow:auto"><div class="doc-in" style="padding-top:40px;padding-bottom:44px"><div style="max-width:${wide ? 'none' : '820px'}">`
        : `<div class="pad" style="flex:1;overflow:auto;padding-top:20px;padding-bottom:44px;max-width:760px;margin:0 auto;width:100%">`}
     <h1 class="t" style="font-size:${isMo()?21:wide?32:28}px;margin:10px 0 10px">${title}</h1>
@@ -15416,6 +15426,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.5.1', 날:'2026-12-05', 줄:[ '로그인하지 않고 1:1 문의 화면을 열면 로그인한 손님 메뉴(대시보드 · 매물지도 …)가 보이던 것을 다른 공개 화면처럼 이용 안내 · 자주 묻는 질문 · 파트너 안내 메뉴로 바꿨습니다' ] },
   { v:'26.12.3.4', 날:'2026-12-03', 줄:[ '매일 아침 8시 50분 점검 뒤에 어제 요약(바뀐 것 · 숫자 · 확인할 것)을 #프로젝트_비버노크 Slack 에 한 번 올립니다 - 건수만 싣고 개인정보는 싣지 않습니다' ] },
   { v:'26.12.3.3', 날:'2026-12-03', 줄:[ '코드리뷰 - 전에 올린 토지 물건을 고치면 면적이 0 으로 지워지던 것 · 내린 물건의 파기 기한을 내린 날부터 세도록 · 파기가 중간에 실패하면 확정본을 휴지통에서 되돌립니다' ] },
   { v:'26.12.3.2', 날:'2026-12-03', 줄:[ '매물장부 - 물건 상세에 적은 내용을 한눈에 보고 바로 고칩니다 · 한줄 특징 → 매물특징 · 사용승인일이 새로고침 뒤 비던 것 · 창고 · 토지 · 상가 매매가 월세처럼 보이던 것', '토지 양식 - 매물 구분에서 토지를 고르면 토지면적 · 지목 · 용도지역을 적습니다 · 건물에도 토지 · 대지(대지권) · 연면적 칸', '대시보드 파기 관리 - 거래가 끝난 날부터 5년(의뢰만 한 손님은 3년)이 지난 자료를 알리고, 대표가 확인한 뒤 [모두 파기]를 누를 때만 지웁니다' ] },

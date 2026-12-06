@@ -62,6 +62,7 @@ ok(r.error === 'not_in_channel' && 실패기록 && /"level":"error"/.test(실패
 { const 피 = fs.readFileSync(new URL(길.api('feed.js')), 'utf8'), 빌드 = fs.readFileSync(new URL('../tools/빌드.mjs', import.meta.url), 'utf8');
   const i점검 = 피.indexOf("req.query.cron === 'health'"), i요약 = 피.indexOf("(await import('./_slackday.js')).슬랙요약(r)");
   ok(i점검 > 0 && i요약 > i점검 && i요약 < 피.indexOf("req.query.cron === 'backup'"), '아침 점검(8시 50분) 뒤에 올린다 - 열쇠 확인을 거친 예약 실행 안에서');
+  ok(!/notify\(/.test(피.slice(i점검, 피.indexOf("req.query.cron === 'backup'"))), '아침 점검 결과는 메일로 보내지 않는다 - Slack 어제 요약으로만 (2026-12-06 한실장님)');
   ok(빌드.includes("'_changes.js'") && 빌드.includes('변경목록(원본).slice(0, 40)'), '빌드가 원본 변경 목록을 서버용(api/_changes.js)으로 뽑는다'); }
 
 console.log(`${ran - fail} 통과 / ${fail} 실패`);

@@ -731,7 +731,7 @@ export default async function handler(req, res) {
     const r = await S.점검(사이트);
     await S.기록('health', { level: r.급함 ? 'error' : 'info', msg: r.급함 ? `점검 이상 ${r.결과.filter(x => x.급).map(x => x.이름).join(' · ')}` : '점검 정상', detail: { 결과: r.결과, 셈: r.셈, 많은오류: r.많은오류 } });
     /* 아침 점검 메일은 보내지 않는다 (2026-12-06 한실장님 '메일로 아침 점검 보고 보낼 필요 없어 · 슬랙으로만') - 결과는 시스템 기록과 Slack 어제 요약(확인할 것)에만 */
-    /* 어제 요약을 Slack 에 (2026-12-03 한실장님) - 열쇠(SLACK_BOT_TOKEN)가 있을 때만, 하루 한 번. 아침 점검 보고는 이것 하나다. api/_slackday.js */
+    /* 아침 보고를 Slack 에 (2026-12-03 · 12-07 한실장님 '매일 오전 9시 프로젝트 매니저가') - 열쇠(SLACK_BOT_TOKEN, AI.프로젝트 매니저 봇)가 있을 때만, 하루 한 번. api/_slackday.js */
     await (await import('./_slackday.js')).슬랙요약(r).catch(() => {});
     return res.status(200).json({ ok: true, 급함: r.급함 });
   }

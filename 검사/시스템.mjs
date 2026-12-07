@@ -101,8 +101,8 @@ globalThis.fetch = 원래fetch;
 /* ── 연결 ── */
 const 피드 = 읽기('feed.js'), 계약 = 읽기('_contract.js'), 카카오 = 읽기('_kakao.js'), 알림 = 읽기('_notify.js'), 운영 = 읽기('demands.js');
 const 버셀 = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
-ok(버셀.crons.some(c => c.path === '/api/feed?cron=health' && c.schedule === '50 23 * * *') && /req\.query\.cron === 'health'[\s\S]{0,300}sameSecret\(req\.headers\.authorization/.test(피드),
-   '아침 점검은 매일 08:50(한국) 예약 실행 · CRON_SECRET 으로만');
+ok(버셀.crons.some(c => c.path === '/api/feed?cron=health' && c.schedule === '0 0 * * *') && /req\.query\.cron === 'health'[\s\S]{0,300}sameSecret\(req\.headers\.authorization/.test(피드),
+   '아침 점검은 매일 09:00(한국) 예약 실행 · CRON_SECRET 으로만');
 ok(/req\.query\.err\)[\s\S]{0,300}overLimit\('cerr:'/.test(피드) && /기록\('client-error'/.test(피드), '화면 오류는 IP 마다 10분 30번까지 받는다');
 ok(/if \(!다시\) await 발송실패\('kakao'/.test(카카오) && /mails\.slice\(i, i \+ 10\)\.map\(m => 발송실패\('mail', \{ reason: `묶음/.test(알림) && /export async function 다시메일/.test(알림), '알림톡 · 메일 발송이 거절되면 기록한다(다시 보낼 때는 또 기록하지 않음)');
 ok(/기록\('cron'/.test(계약) && /기록\('server-error'/.test(계약), '아침 일정 알림이 돌았다는 기록 · 계약서 서버 오류 기록');

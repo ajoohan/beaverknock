@@ -7,7 +7,7 @@
     },
     {
       "path": "/api/feed?cron=health",
-      "schedule": "50 23 * * *"
+      "schedule": "0 0 * * *"
     },
     {
       "path": "/api/feed?cron=backup",

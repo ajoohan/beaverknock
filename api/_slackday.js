@@ -43,7 +43,7 @@ export async function 어제숫자(날, fetchFn = fetch) {
 
 /* 보고 만들기 (12-07 한실장님 '세로 줄을 넣고 개조식으로 · 줄바꿈 띄어쓰기 잘해서 가독성 좋게')
  * 제목 한 줄 + 색 막대(세로 줄)가 붙은 세 단락. 단락 안은 작은 제목으로 묶고, 항목은 한 줄에 하나. */
-const 색 = { 요약: '#4F7CAC', 할일: '#E8A33D', 권고: '#D9534F', 괜찮음: '#2EB67D' };
+const 색 = { 요약: 'blue', 할일: 'orange', 권고: 'red', 괜찮음: 'green' };   /* 단락 성격 표시(검사 · 나중 쓰임) */
 const 첫문장 = t => { const s = String(t).split(/(?<=[.다])\s+|\s-\s/)[0].replace(/[.\s]+$/, ''); return s.length > 80 ? s.slice(0, 79) + '…' : s; };
 const 표 = 날 => `${+날.slice(5, 7)}/${+날.slice(8, 10)}`;
 
@@ -108,12 +108,14 @@ export function 요약글(날, 옵션 = {}) {
   return [p.제목, ...p.단락.map(x => x.글), p.끝].join('\n\n');
 }
 
-/* Slack 에 보낼 몸 - 단락마다 색 막대(attachments) */
+/* Slack 에 보낼 몸 - 단락 제목 아래 내용을 인용(>)으로 넣어 세로 줄을 긋는다.
+ * 색 막대(attachments)는 Slack 이 긴 내용을 '자세히 표시'로 접어 버려서 쓰지 않는다(12-07 미리보기에서 확인). 단락 사이는 구분선. */
+export const 인용 = 글 => { const [머리, ...몸] = 글.split('\n'); while (몸.length && !몸[0].trim()) 몸.shift(); return [머리, ...몸.map(l => l.trim() ? '>' + l : '>')].join('\n'); };
 export function 슬랙몸(채널, p) {
-  return { channel: 채널, text: p.제목, unfurl_links: false, unfurl_media: false,
-    attachments: p.단락.map((x, i) => ({ color: x.색, fallback: x.글,
-      blocks: [{ type: 'section', text: { type: 'mrkdwn', text: x.글 } },
-        ...(i === p.단락.length - 1 ? [{ type: 'context', elements: [{ type: 'mrkdwn', text: p.끝 }] }] : [])] })) };
+  const blocks = [{ type: 'section', text: { type: 'mrkdwn', text: p.제목 } }];
+  for (const x of p.단락) blocks.push({ type: 'divider' }, { type: 'section', text: { type: 'mrkdwn', text: 인용(x.글) } });
+  blocks.push({ type: 'divider' }, { type: 'context', elements: [{ type: 'mrkdwn', text: p.끝 }] });
+  return { channel: 채널, text: p.제목.replace(/\*/g, ''), unfurl_links: false, unfurl_media: false, blocks };
 }
 
 /* 오늘 이미 올렸나 - 시스템 기록(slackday) */

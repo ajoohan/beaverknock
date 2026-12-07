@@ -1334,11 +1334,14 @@ const LUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const txt = (v, max = 200) => { const x = String(v ?? '').trim(); return x ? x.slice(0, max) : null; };
 const int0 = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 const num0 = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
-/* 관리비 항목표 (0043) - 공용 · 사용료(전기 · 수도 · 가스 · 난방) · 인터넷 · TV · 기타. 금액이나 실비 표시가 있는 줄만 */
+/* 관리비 항목표 (0043) - 공용 · 사용료(전기 · 수도 · 가스 · 난방) · 인터넷 · TV · 기타. 금액이나 실비 표시가 있는 줄만.
+   확인설명서 포함 비목 체크 (2026-12-08 한실장 결정) - 칸을 늘리지 않고 같은 fee_rows 끝에 { k:'inc', v:[비목] } 한 줄로 담는다. 아는 비목만 · 양식 순서대로 */
+export const 관리비포함비목 = ['전기료', '수도료', '가스사용료', '난방비', '인터넷 사용료', 'TV 수신료', '그 밖의 비목'];
 export const 관리비키 = ['common', 'util', 'net', 'etc'];
-export const 관리비줄 = v => { const 본 = new Set();
-  return (Array.isArray(v) ? v : []).filter(x => x && 관리비키.includes(x.k) && !본.has(x.k) && 본.add(x.k))
-    .map(x => ({ k: x.k, amt: Math.max(0, Math.min(1e9, Math.round(+x.amt) || 0)), real: x.real === true })).filter(x => x.amt > 0 || x.real); };
+export const 관리비줄 = v => { const 본 = new Set(), 포함 = (Array.isArray(v) ? v : []).find(x => x && x.k === 'inc' && Array.isArray(x.v)), 비목 = 포함 ? 관리비포함비목.filter(n => 포함.v.includes(n)) : [];
+  const 금액 = (Array.isArray(v) ? v : []).filter(x => x && 관리비키.includes(x.k) && !본.has(x.k) && 본.add(x.k))
+    .map(x => ({ k: x.k, amt: Math.max(0, Math.min(1e9, Math.round(+x.amt) || 0)), real: x.real === true })).filter(x => x.amt > 0 || x.real);
+  return 비목.length ? [...금액, { k: 'inc', v: 비목 }] : 금액; };
 const 시설들 = v => (Array.isArray(v) ? v : []).map(x => String(x ?? '').trim().slice(0, 20)).filter(Boolean).slice(0, 60);
 const 새칸빼기 = o => { if (!o || !('fee_rows' in o || 'facs' in o || 'parking' in o)) return null; const { fee_rows, facs, parking, ...남 } = o; return 남; };
 const arr = (v, max = 20) => Array.isArray(v)
@@ -1395,7 +1398,7 @@ const 동필요 = t => ['아파트', '주상복합'].includes(t);
 export const 주차됨 = p => { p = String(p || ''); return /불가|없음/.test(p) || /총\s*[\d,]+\s*대/.test(p) || (!/세대당|^가능/.test(p) && /\d\s*대/.test(p)); };
 export function 노출기준(m) {
   const 주거 = m.kind === 'home', 글 = v => !!String(v ?? '').trim(), 새칸 = 'fee_rows' in m;
-  const 원룸 = /원룸/.test(String(m.htype || '')), 줄 = Array.isArray(m.fee_rows) ? m.fee_rows : [];
+  const 원룸 = /원룸/.test(String(m.htype || '')), 줄 = (Array.isArray(m.fee_rows) ? m.fee_rows : []).filter(x => x && x.k !== 'inc');   /* 포함 비목 체크는 항목별 금액을 대신하지 않는다 */
   /* 토지 (2026-11-30 파트너 '토지 전용 양식') - 건물 항목 대신 토지면적 · 지목 · 용도지역. 0048 칸이 있을 때만. 화면 물건기준 과 같다 */
   if (m.htype === '토지' && 'land_cat' in m) {
     const 땅 = [['종류', KINDS.includes(m.kind)], ['매물 구분', true], ['거래유형', 글(m.deal)], ['소재지', 글(m.dong)], ['금액', +m.dep > 0],

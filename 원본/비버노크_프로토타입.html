@@ -4802,7 +4802,13 @@ const FEE_TYPE  = ['임대인이 직접부과','관리규약에 따라 부과','
 const FEE_ROWS = [['common','공용 관리비'],['util','전기료 · 수도료 · 가스사용료 · 난방비'],['net','인터넷 · TV 사용료'],['etc','기타 관리비']];
 const 관리비직접 = '임대인이 직접부과';
 const 관리비줄폼 = f => FEE_ROWS.map(([k]) => ({ k, amt: +String(f['lfr_' + k] || '').replace(/[^0-9]/g, '') || 0, real: !!f['lfrr_' + k] })).filter(x => x.amt > 0 || x.real);
-const 관리비글 = rows => (rows || []).map(x => { const 이름 = (FEE_ROWS.find(([k]) => k === x.k) || [, ''])[1]; return x.real ? `${이름} 실비` : `${이름} ${comma(x.amt)}원`; }).join(' · ');
+/* 확인설명서 ⑥ 관리비 '포함 비목' 체크 (2026-12-08 한실장 결정 - 파트너 12-07 Q3) - 항목별 금액은 그대로 두고 체크만 더한다.
+   DB 칸을 늘리지 않고 fee_rows 안에 { k:'inc', v:[비목] } 한 줄로 담는다. 서버 api/feed.js 관리비줄 · 관리비포함비목 과 같아야 한다 */
+const FEE_INC = ['전기료','수도료','가스사용료','난방비','인터넷 사용료','TV 수신료','그 밖의 비목'];
+const 관리비금액줄 = rows => (rows || []).filter(x => x && FEE_ROWS.some(([k]) => k === x.k));
+const 관리비포함 = rows => { const x = (rows || []).find(r => r && r.k === 'inc'); return x && Array.isArray(x.v) ? FEE_INC.filter(n => x.v.includes(n)) : []; };
+const 관리비포함줄 = v => { const 고름 = FEE_INC.filter(n => (v || []).includes(n)); return 고름.length ? [{ k: 'inc', v: 고름 }] : []; };
+const 관리비글 = rows => 관리비금액줄(rows).map(x => { const 이름 = (FEE_ROWS.find(([k]) => k === x.k) || [, ''])[1]; return x.real ? `${이름} 실비` : `${이름} ${comma(x.amt)}원`; }).join(' · ');
 /* 시설 체크 6묶음 (파트너 C1 시안 2단계 8번) - 손님 조건 대조는 '갖춰진 조건'(musts)이 맡고, 이것은 보여 주기용 */
 const FACS = [['냉방', ['벽걸이에어컨','스탠드에어컨','천장에어컨']], ['방 · 거실', ['침대','책상','옷장','붙박이장','신발장','소파','TV']],
   ['욕실', ['샤워부스','욕조','비데','세탁기','건조기']], ['주방', ['식탁','냉장고','싱크대','식기세척기','가스레인지','인덕션','전자레인지','가스오븐']],
@@ -9267,7 +9273,7 @@ V['#/matched'] = () => {
       <p class="num mt-price">${esc(값)}</p>
       <p class="sub mt-spec">${esc(줄)}</p>
       ${(() => { const 명 = [+L.floors ? `총 ${L.floors}층` : '', L.parking ? `주차 ${L.parking}` : '', L.approved ? `사용승인 ${L.approved}` : ''].filter(Boolean).join(' · ');
-        const 관 = (L.fee_rows || []).length ? 관리비글(L.fee_rows) : (L.fee_items || '');
+        const 관 = 관리비글(L.fee_rows) || (L.fee_items || '');
         return (명 ? `<p class="sub mt-spec">${esc(명)}</p>` : '') + (+L.fee && 관 ? `<p class="sub mt-spec">관리비 ${esc(관)}${L.fee_basis ? ` (${esc(L.fee_basis)})` : ''}</p>` : ''); })()}
       ${L.one_line ? `<p class="mt-one">${esc(L.one_line)}</p>` : ''}
       ${(L.facs || []).length ? `<p class="sub mt-spec">시설 ${esc(L.facs.slice(0, 12).join(' · '))}${L.facs.length > 12 ? ' 외' : ''}</p>` : ''}
@@ -11292,7 +11298,7 @@ function 물건기준(L){
     ['사용승인일', 글(L.approved)], ['입주 가능일', 글(L.moveIn)],
     ...(새칸 ? [['주차 가능 여부 · 대수', 주차됨(L.parking)]] : []),
     ['관리비 기준', 글(L.feeBasis)], ['관리비 부과 방식', 글(L.feeType)],
-    ...(새칸 && (임대차(L.deal) || +L.fee >= 100000 && L.feeType === 관리비직접) ? [['관리비 세부 항목', (L.feeRows || []).length > 0 || !(+L.fee > 0) && 글(L.feeItems)]] : []),
+    ...(새칸 && (임대차(L.deal) || +L.fee >= 100000 && L.feeType === 관리비직접) ? [['관리비 세부 항목', 관리비금액줄(L.feeRows).length > 0 || !(+L.fee > 0) && 글(L.feeItems)]] : []),
     ['상세 설명', 글(L.note)],
     ['소유자 확인', L.ownerOk === true]];
   return { 목록, 다: 목록.length, 찬: 목록.filter(x => x[1]).length, 빠짐: 목록.filter(x => !x[1]).map(x => x[0]) };
@@ -11332,7 +11338,7 @@ function 물건폼(L){
   const 입주 = String(L.moveIn || '').split(' · ').map(s => s.trim()).filter(Boolean), 고름 = ['즉시', '협의'];
   const 날 = 입주.find(x => !고름.includes(x));
   return { laddr: L.road || '', lkind: L.kind, lname: L.name, ldong: L.dong, ldeal: L.deal || '월세', ldep: L.dep ? String(L.dep) : '', lrent: L.rent ? String(L.rent) : '', lfee: L.fee ? String(L.fee) : '',
-    lfeeBasis: L.feeBasis, lfeeType: L.feeType, lfeeItems: L.feeItems, larea: L.area ? String(L.area) : '', lareaSup: L.areaSup ? String(L.areaSup) : '',
+    lfeeBasis: L.feeBasis, lfeeType: L.feeType, lfeeItems: L.feeItems, lfeeInc: 관리비포함(L.feeRows), larea: L.area ? String(L.area) : '', lareaSup: L.areaSup ? String(L.areaSup) : '',
     lrooms: L.rooms ? String(L.rooms) : '', lbaths: L.baths ? String(L.baths) : '', lband: L.band || '', lfloorNo: L.floorNo, lduplex: L.duplex ? '복층' : '단층',
     ldir: L.dir, ldirBase: L.dirBase, lmoveIn: [...입주.filter(x => 고름.includes(x)), ...(날 ? ['날짜 지정'] : [])], lmoveWhen: 날 || '',
     lhtype: L.htype, lbdong: L.bdong, lho: L.ho, lnote: L.note, lapproved: L.approved || '', lmusts: [...(L.musts || [])], lmustsFree: L.mustsFree,
@@ -11340,7 +11346,7 @@ function 물건폼(L){
     lfloors: +L.floors ? String(L.floors) : '', lfacs: [...(L.facs || [])],
     llandCat: L.landCat || '', lzoning: L.zoning || '', llandArea: +L.landArea ? String(L.landArea) : 토지냐(L) && +L.area ? String(L.area) : '',   /* 0048 전 토지는 면적(area)에만 적혀 있다 - 비워 두면 저장 때 면적이 0 이 됐다(12-03 코드리뷰) */
     lsiteArea: +L.siteArea ? String(L.siteArea) : '', lgrossArea: +L.grossArea ? String(L.grossArea) : '',
-    ...Object.fromEntries((L.feeRows || []).flatMap(x => [['lfr_' + x.k, x.amt ? String(x.amt) : ''], ['lfrr_' + x.k, !!x.real]])) };
+    ...Object.fromEntries(관리비금액줄(L.feeRows).flatMap(x => [['lfr_' + x.k, x.amt ? String(x.amt) : ''], ['lfrr_' + x.k, !!x.real]])) };
 }
 V["#/partner/listings"] = () => {
   if(!LM.loaded && !LM.loading && 세션있음()) setTimeout(lmLoad);
@@ -11473,7 +11479,7 @@ function 물건내용HTML(L){
          줄('연면적', 면(L.grossArea)), 줄('지목 · 용도지역', [L.landCat, L.zoning].filter(Boolean).join(' · ')),
          줄('층', [floorTag(L), +L.floors ? `총 ${L.floors}층` : '', L.duplex ? '복층' : ''].filter(Boolean).join(' / ')),
          ...(주거 ? [줄('방 · 욕실', [L.rooms ? `방 ${L.rooms}` : '', L.baths ? `욕실 ${L.baths}` : ''].filter(Boolean).join(' · ')), 줄('방향', L.dir ? `${L.dir}${L.dirBase ? ` (${L.dirBase})` : ''}` : '')] : []),
-         줄('사용승인일', L.approved), 줄('주차', L.parking), 줄('관리비', 관리비), 줄('관리비 항목', L.feeItems)]),
+         줄('사용승인일', L.approved), 줄('주차', L.parking), 줄('관리비', 관리비), 줄('관리비 항목', L.feeItems), 줄('확인설명서 포함 비목', 관리비포함(L.feeRows).join(' · '))]),
     줄('입주 가능', L.moveIn),
     ...(주거 ? [줄('갖춰진 조건', [...(L.musts || []), L.mustsFree].filter(Boolean).join(' · '), true), 줄('시설', (L.facs || []).join(' · '), true)] : []),
     줄('매물특징', L.oneLine, true), 줄('상세 설명', L.note, true)];
@@ -11809,6 +11815,9 @@ V["#/partner/listing/new"] = () => {
             <div class="unit"><input class="inp num" data-in="lfr_${k}" inputmode="numeric" value="${esc(comma(g('lfr_' + k)))}" placeholder="${f['lfrr_' + k] ? '실비' : '0'}" ${f['lfrr_' + k] ? 'disabled' : ''} aria-label="${이름} 금액"><span>원</span></div>
             <button type="button" class="chip${f['lfrr_' + k] ? ' on' : ''}" data-act="lfreal" data-v="${k}" aria-pressed="${!!f['lfrr_' + k]}">실비</button></div>`).join('')}</div>
           <span data-fee-sum style="display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--ind)">${관리비줄폼(f).length ? `항목 합계 월 ${comma(관리비줄폼(f).reduce((a, x) => a + x.amt, 0))}원 - 저장하면 관리비 칸에 들어갑니다` : ''}</span></div>
+        <!-- 확인설명서 포함 비목 (2026-12-08 한실장 결정) - 항목별 금액은 그대로, 확인 · 설명서 ⑥ 관리비의 '포함 비목' 체크만 더한다 -->
+        <div style="margin-top:12px"><span class="lab">확인설명서 포함 비목 <span class="opt">관리비에 포함되는 것만 체크 - 확인 · 설명서 관리비 칸의 ‘포함 비목’과 같습니다</span></span>
+          ${chipsHTML(FEE_INC, f.lfeeInc || [], 'lfeeInc', true)}</div>
         <div style="margin-top:12px"><span class="lab">그 밖에 적을 것 <span class="opt">항목표에 없는 포함 · 별도 사항</span></span>
           <input class="inp" data-in="lfeeItems" value="${esc(g('lfeeItems'))}" placeholder="예) 청소비 포함 / 주차비 별도"></div>
       </div>
@@ -15437,6 +15446,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.8.2', 날:'2026-12-08', 줄:[ '매물 등록 · 매물장부 (파트너) - 관리비에 ‘확인설명서 포함 비목’ 체크가 생겼습니다(전기료 · 수도료 · 가스사용료 · 난방비 · 인터넷 사용료 · TV 수신료 · 그 밖의 비목). 항목별 금액은 지금 그대로 적고, 관리비에 포함되는 비목만 체크하면 매물장부 ‘적은 내용’에 같이 보입니다' ] },
   { v:'26.12.7.8', 날:'2026-12-07', 줄:[ '계약현황 - 올린 계약서(공동중개 · 전자계약)만 있는 사무소도 계약현황 표에 그 줄이 보입니다(작성한 계약서가 없으면 ‘올린 계약이 없습니다’ 가 뜨던 것)', '부속서류 빈 양식 · 올린 계약서의 부속서류 쓰기 - 적은 글은 저장하지 않으므로 임시저장 · 확정본으로 저장 · 초안 링크 · 확인설명서 만들기 단추를 뺐습니다(누르면 계약서가 목록에 한 줄 새로 생기던 것)' ] },
   { v:'26.12.7.7', 날:'2026-12-07', 줄:[ '계약서 올리기 (파트너) - 공동중개(다른 사무소 작성)뿐 아니라 전자계약으로 쓴 계약서도 올려 계약서 목록 아래 ‘올린 계약서’ · 계약현황 표 · 달력에 보입니다(구분: 공동중개 · 전자계약)', '올린 계약서의 ‘부속서류 쓰기’ - 그 계약의 소재지 · 금액 · 날짜가 들어간 잔금정산서 · 영수증을 열고 나머지는 밑줄 칸에 바로 적습니다' ] },
   { v:'26.12.7.6', 날:'2026-12-07', 줄:[ '부속서류 빈 양식에 쓰기 (파트너) - 영수증 · 잔금정산서 · 물품인계 확인서 · 위임장 · 개인정보 동의서의 밑줄 칸을 눌러 바로 적고 인쇄합니다(적은 글은 저장하지 않음) · 중도금 영수증을 골라도 계약금으로 열리던 것 · 빈 양식 화면에서는 공제증서 출력 단추를 뺌' ] },
@@ -25949,7 +25959,7 @@ function handle(a,v,el){
       S.form.ldeal = v;
       if(!dealWords(S.form.ldeal||'월세').rent) S.form.lrent = '';
       render(); return true;
-    case 'lmusts': case 'lfacs': { S.form[a]=S.form[a]||[]; toggleIn(S.form[a], v);
+    case 'lmusts': case 'lfacs': case 'lfeeInc': { S.form[a]=S.form[a]||[]; toggleIn(S.form[a], v);
       if(a === 'lmusts' && v === '주차 가능' && !NONHOME(S.form.lkind)) S.form.lpark = S.form.lmusts.includes('주차 가능') ? '가능' : (S.form.lpark === '가능' ? '' : S.form.lpark);
       render(); return true; }
     case 'lfreal': S.form['lfrr_' + v] = !S.form['lfrr_' + v]; if(S.form['lfrr_' + v]) S.form['lfr_' + v] = ''; render(); return true;
@@ -26696,9 +26706,9 @@ function handle(a,v,el){
         dong:(f.ldong||'').trim(), deal: f.ldeal||'월세',
         dep:+f.ldep||0, rent:+f.lrent||0,
         /* 관리비 항목표를 적었으면 합계와 포함 비목 글을 거기서 만든다(손님 화면 · 제안은 지금처럼 fee · fee_items 를 본다) */
-        ...(()=>{ const rows = 관리비줄폼(f), 손 = (f.lfeeItems||'').trim();
-          return rows.length ? { fee: rows.reduce((a, x) => a + x.amt, 0), feeRows: rows, feeItems: [관리비글(rows), 손].filter(Boolean).join(' / ').slice(0, 200) }
-            : { fee: +f.lfee||0, feeRows: [], feeItems: 손 }; })(),
+        ...(()=>{ const rows = 관리비줄폼(f), 손 = (f.lfeeItems||'').trim(), 포함줄 = 관리비포함줄(f.lfeeInc);
+          return rows.length ? { fee: rows.reduce((a, x) => a + x.amt, 0), feeRows: [...rows, ...포함줄], feeItems: [관리비글(rows), 손].filter(Boolean).join(' / ').slice(0, 200) }
+            : { fee: +f.lfee||0, feeRows: 포함줄, feeItems: 손 }; })(),
         feeBasis:f.lfeeBasis||'', feeType:f.lfeeType||'',
         floors: +f.lfloors||0, parking: 주차글(f), facs: shop ? [] : (f.lfacs||[]),
         /* 면적은 ㎡ 로 담는다. py 는 대조와 옛 화면이 아직 보므로 환산해 함께 둔다 */

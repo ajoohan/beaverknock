@@ -1197,7 +1197,7 @@ export async function reportDueCron(req, res) {
     for (let i = 0; i < 모든코드.length; i += 100) Object.assign(맵, (await 공유찾기(모든코드.slice(i, i + 100)).catch(() => null)) || {});
     for (const a of 사무소들) {
       const 설정 = 알림설정(a.alert);
-      const 오늘것 = 공유합치기(외부들(a.ext), 맵).stored.flatMap(e => 외부일정(e).filter(v => !설정.off.includes(v.k)).map(v => ({ ...v, 남음: 날차(오늘, v.날), title: `${e.title} (공동중개)` })))
+      const 오늘것 = 공유합치기(외부들(a.ext), 맵).stored.flatMap(e => 외부일정(e).filter(v => !설정.off.includes(v.k)).map(v => ({ ...v, 남음: 날차(오늘, v.날), title: `${e.title} (${e.ec ? '전자계약' : '공동중개'})` })))
         .filter(v => (알림날[v.k] || []).includes(v.남음));
       if (!오늘것.length) continue;
       if (!사람별.has(a.id)) 사람별.set(a.id, { a, 설정, uid: a.user_id, 목록: [] });
@@ -1534,7 +1534,7 @@ export async function icsFeed(req, res) {
   for (const e of 의무일정(설정)) if (e.날 >= 부터) 일들.push({ uid: `duty-${사.id}-${e.k}-${e.날}`, 날: e.날, 끝: '', 제목: `${e.이름} · 우리 사무소`, 설명: e.메모 });
   const { 외부들, 외부일정 } = await import('./_ext.js');
   for (const e of await 외부최신(사.ext)) for (const v of 외부일정(e)) if (v.날 >= 부터)
-    일들.push({ uid: `x${e.id}-${v.k}-${v.날}`, 날: v.날, 끝: '', 제목: `${v.이름} · ${e.title} (공동중개)`, 설명: `${e.office ? e.office + ' 작성 · ' : ''}다른 사무소가 쓴 계약서` });
+    일들.push({ uid: `x${e.id}-${v.k}-${v.날}`, 날: v.날, 끝: '', 제목: `${v.이름} · ${e.title} (${e.ec ? '전자계약' : '공동중개'})`, 설명: `${e.office ? e.office + ' 작성 · ' : ''}${e.ec ? '전자계약으로 쓴 계약서' : '다른 사무소가 쓴 계약서'}` });
   일들.sort((p, q) => (p.날 > q.날) - (p.날 < q.날));
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', 'inline; filename="beaverknock.ics"');

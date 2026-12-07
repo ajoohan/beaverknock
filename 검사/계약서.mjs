@@ -878,6 +878,18 @@ return ct부동산글;`)((d, k) => ({ property: k === 0 ? (d.property || {}) : (
   ok(js.includes('data-act="ctp-blank"') && js.includes('function ct빈계약서HTML(p){') && js.includes('function ct빈부속HTML(){') && js.includes("['rc:mid', '영수증 · 중도금', 'sale'], ['rc:bal', '영수증 · 잔금', 'sale'], ['rc:ret', '영수증 · 보증금반환금', 'home-lease']")
      && js.includes("case 'ctw-extra':") && js.includes('data-act="fu-bond-print">출력</button>'),
     '빈 양식(11-26 파트너) - 고르기 화면에서 빈 계약서 인쇄 · PDF, 부속서류 빈 양식에 쓰기 · 인쇄, 공제증서 출력');
+  /* 2026-12-07 파트너 - '빈 양식에 쓰기'로 들어가면 아무것도 써지지 않음 · 그 화면의 공제증서 출력이 어색함 */
+  ok(js.includes('CT.빈쓰기 = CT.doc; CT.빈값 = {};') && js.includes('return ct빈쓰기중(doc) ? ct빈값입힘(html, ct빈탭키()) : html;') && js.includes("el.setAttribute('contenteditable', 'plaintext-only')")
+     && js.includes("closest('.ctdoc [data-ctf][contenteditable]')") && js.includes('<div class="ct-sheet-wrap"><div class="ct-sheet">${ct책상HTML(doc)}</div></div>')
+     && js.includes("if((CT.빈 || ct빈쓰기중(CT.doc)) && k !== 'ret') return k;") && js.includes("...(+D.mid || 빈 ? [['mid',") && !js.includes('위 ‘입력’ 탭에서 적으면'),
+    '빈 양식에 쓰기(12-07 파트너) - 서류의 밑줄 칸을 눌러 바로 적는다(PC · 휴대폰) · 적은 글은 메모리에만 · 중도금 영수증은 고른 그대로');
+  ok(js.includes(`\${빈 ? '' : '<button type="button" class="btn tool sm" data-act="fu-bond-print" title="서식 자료실에 올려 둔 공제증서 앞 · 뒤를 출력합니다">공제증서 출력</button>'}`),
+    '빈 양식 화면에서는 공제증서 출력 단추를 뺀다(12-07 파트너) - 계약 건의 부속 서류에는 그대로');
+  /* 2026-12-07 파트너 - 공동중개 · 전자계약 계약서를 올리면 목록에, 올린 뒤 정산서 같은 빈 양식에 반영 */
+  ok(js.includes("case 'ext-extra': { const e = (CT.ext || []).find(x => x.id === v); if(e) ct외부부속(e); return true; }") && js.includes('function ct외부부속(e){') && js.includes('data-act="ext-chip" data-v="ec|${v}"')
+     && js.includes('...(E.ec ? { ec: true } : {}),') && js.includes("<small class=\"ct-tag\">${e.ec ? '전자계약' : '공동중개'}</small>") && js.includes('const ct빈잔금모름 = doc =>')
+     && js.includes("CT.빈쓰기 = d; CT.빈값 = {}; CT.빈출처 = String(e.title || '');") && js.includes('data-act="ext-extra"'),
+    '계약서 올리기(12-07 파트너) - 구분(공동중개 · 전자계약) · 계약현황 표시 · 올린 계약서의 ‘부속서류 쓰기’는 소재지 · 금액 · 날짜만 넣고 계약금을 모르면 잔금을 셈하지 않는다');
   /* 전자계약 매매 - 융자금 줄, 승계 금액은 잔금에서 뺀다 */
   const 융 = M.ctNewDoc('sale', null, { cat: 'realty', use: 'home' }); 융.deal = { ...융.deal, price: 500000000, down: 50000000, keepLoan: 100000000, keepDep: 50000000 };
   ok(/<th class="w">융자금<\/th>/.test(M.ctDocHTML(융)) && M.ctBalance(융.deal) === 300000000, '전자계약 매매 - 융자금 · 임대보증금 승계 줄, 잔금에서 뺀다');

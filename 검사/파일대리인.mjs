@@ -142,6 +142,8 @@ ok(X.외부하나({ id: 'abcdefabcdef', title: '  잠실 \n 상가 ', kind: '이
    && !X.외부하나({ id: 'abcdefabcdef', title: ' ' }) && !X.외부하나({ id: 'x', title: 'a' }), '다듬기 - 글 · 금액 · 날짜 · 파일 모양이 틀린 것은 버리고, 이름 없는 건은 받지 않는다');
 ok(X.외부들(Array.from({ length: 120 }, (_, i) => ({ id: i.toString(16).padStart(12, '0'), title: 't' + i }))).length === 100, '사무소마다 100건까지');
 ok(X.외부일정({ cd: '2026-01-01', md: '2026-02-01', bd: '2026-03-01' }).map(e => e.k).join() === 'contract,mid,balance' && !X.외부일정({ bd: '2026-03-01', state: 'cancel' }).length, '일정 - 계약일 · 중도금 · 잔금, 취소한 건은 뺀다');
+ok(X.외부하나({ id: 'abcdefabcdef', title: 'a', ec: true }).ec === true && !('ec' in X.외부하나({ id: 'abcdefabcdef', title: 'a', ec: '1' })) && !('ec' in X.외부하나({ id: 'abcdefabcdef', title: 'a' }))
+   && X.외부일정({ cd: '2026-01-01', ec: true })[0].메모 === '전자계약입니다' && X.외부일정({ cd: '2026-01-01' })[0].메모 === '공동중개 계약입니다', '올린 계약서 구분(12-07 파트너) - 전자계약 표시는 true 일 때만 남기고 일정 메모도 구분에 맞게');
 
 /* 6. 화면 · 연결 */
 const js = 길.js(), fs = await import('node:fs'), path = await import('node:path');

@@ -1583,6 +1583,11 @@ ok(js.includes('class="lg-sw" role="tablist"') && js.includes("if(MG.f === 'done
 /* ── 체결문자 → 계약현황 · 공동중개 줄 · 중도금 n차 · 공적장부 상태 (2026-11-17) ── */
 { const 서버 = fs.readFileSync(new URL('../api/_contract.js', import.meta.url), 'utf8');
   ok(js.includes('async function cs현황줄(e){') && js.includes("doc.entry = 'sms';") && js.includes('CT.doc = cs문서(e);') && js.includes('data-act="cs-log-row"'), '체결문자 보낸 기록 → 계약현황 줄(작성 중 계약서) · 계약서 열기와 같은 문서 만들기를 쓴다');
+  /* 2026-12-07 화면 점검 - 빈 양식(부속서류 빈 양식에 쓰기 · 올린 계약서의 부속서류 쓰기)은 저장하지 않는다. 임시저장을 누르면 계약서가 목록에 새로 생겼다 */
+  ok(js.includes("if(CT.빈쓰기 && CT.빈쓰기 === CT.doc){ if(!silent) toast('빈 양식은 저장하지 않습니다") && js.includes("if(ct빈쓰기중(CT.doc)){ toast('빈 양식은 저장하지 않습니다")
+     && js.includes(": ct빈쓰기중(doc) ? '' : `${배치") && js.includes('빈 양식 · 적은 글은 저장하지 않습니다') && js.includes("잠김 || F.explain || ct빈쓰기중(CT.doc) ? '' : `<button class=\"btn sec sm\" data-act=\"ct-share\">"),
+    '빈 양식은 임시저장 · 확정 · 초안 링크 · 확인설명서 만들기를 막고 단추도 뺀다(눌러도 계약서가 새로 생기지 않는다)');
+  ok(js.includes("(전체.length || (현황 && !칸 && !갱신탭 && ct외부줄들().length))"), '올린 계약서만 있어도 계약현황 표가 그려진다(우리 계약서 0건일 때 ‘올린 계약이 없습니다’ 가 떴다)');
   ok(js.includes('function ct현황표(rows, 외부 = []){') && js.includes('<tr data-act="ext-edit"') && js.includes('function ct외부줄들(){'), '계약현황 표에 다른 사무소 계약서(공동중개) 줄');
   ok(js.includes('const ct중도더 = d => ct중도2(d) && Array.isArray(d.mids)') && js.includes("case 'ct-mid-add':") && js.split('차 중도금</th><td>${돈(`deal.mids.').length === 4 && 서버.includes('mx:doc->deal->mids'), '중도금 3~5차 - 합계 · 서류 세 양식 · 목록');
   ok(js.includes('function ct장부상태(){') && css.includes('.scan-st{display:grid;'), '공적장부 반영 상태 줄'); }

@@ -15437,6 +15437,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.7.8', 날:'2026-12-07', 줄:[ '계약현황 - 올린 계약서(공동중개 · 전자계약)만 있는 사무소도 계약현황 표에 그 줄이 보입니다(작성한 계약서가 없으면 ‘올린 계약이 없습니다’ 가 뜨던 것)', '부속서류 빈 양식 · 올린 계약서의 부속서류 쓰기 - 적은 글은 저장하지 않으므로 임시저장 · 확정본으로 저장 · 초안 링크 · 확인설명서 만들기 단추를 뺐습니다(누르면 계약서가 목록에 한 줄 새로 생기던 것)' ] },
   { v:'26.12.7.7', 날:'2026-12-07', 줄:[ '계약서 올리기 (파트너) - 공동중개(다른 사무소 작성)뿐 아니라 전자계약으로 쓴 계약서도 올려 계약서 목록 아래 ‘올린 계약서’ · 계약현황 표 · 달력에 보입니다(구분: 공동중개 · 전자계약)', '올린 계약서의 ‘부속서류 쓰기’ - 그 계약의 소재지 · 금액 · 날짜가 들어간 잔금정산서 · 영수증을 열고 나머지는 밑줄 칸에 바로 적습니다' ] },
   { v:'26.12.7.6', 날:'2026-12-07', 줄:[ '부속서류 빈 양식에 쓰기 (파트너) - 영수증 · 잔금정산서 · 물품인계 확인서 · 위임장 · 개인정보 동의서의 밑줄 칸을 눌러 바로 적고 인쇄합니다(적은 글은 저장하지 않음) · 중도금 영수증을 골라도 계약금으로 열리던 것 · 빈 양식 화면에서는 공제증서 출력 단추를 뺌' ] },
   { v:'26.12.7.5', 날:'2026-12-07', 줄:[ '매물장부 - 아파트는 토지면적과 대지면적(대지권)을 채워야 노출할 수 있습니다(파트너 요청). 등록 화면의 두 칸에 * 표시가 붙습니다' ] },
@@ -18053,6 +18054,9 @@ function ct방새로(id){
 }
 async function ctSave(silent){
   if(!CT.doc || CT.saving) return false;
+  /* 빈 양식에 쓰기 · 올린 계약서의 부속서류 쓰기(CT.빈쓰기)는 저장하지 않는다 (2026-12-07 화면 점검) - 임시저장을 누르면 계약서가 목록에 한 줄 새로 생겼고
+     (올린 계약서면 같은 소재지의 매매계약서가 겹쳤다), 밑줄 칸에 적은 글은 그 계약서에 들지도 않았다. 인쇄 · PDF 로 남긴다 */
+  if(CT.빈쓰기 && CT.빈쓰기 === CT.doc){ if(!silent) toast('빈 양식은 저장하지 않습니다 - ‘이 서류 인쇄’로 인쇄하거나 PDF 로 남겨 주세요'); return false; }
   if(CT.row && CT.row.status === 'sealed') return false;
   CT.saving = true; render();
   /* 보낸 뒤에도 계속 적을 수 있다 - 보낼 때의 판 번호를 적어 두고, 답이 왔을 때 그 사이 고친 게 있으면
@@ -20452,7 +20456,7 @@ function ctListPageHTML(모두){
   if(CT.view == null){ try{ CT.view = localStorage.getItem('bk.ctView') === 'table' ? 'table' : ''; }catch(_){ CT.view = ''; } }
   /* 계약현황의 '갱신' 탭 (2026-11-12 파트너 기획 D14) - 계약현황에서는 목록에 신규 계약만, 갱신 계약은 갱신 탭에 따로. 계약서 목록 화면은 그대로 */
   if(!CT.현황 && CT.bin === 'renew') CT.bin = '';
-  const 현황 = !!CT.현황, 갱신탭 = 현황 && CT.bin === 'renew';
+  const 현황 = !!CT.현황, 갱신탭 = 현황 && CT.bin === 'renew';   /* 올린 계약서만 있어도 현황 표를 그린다(2026-12-07 화면 점검 - 우리 계약서가 0건이면 표 대신 "올린 계약이 없습니다" 가 떴다) */
   const 칸 = ['arch', 'trash'].includes(CT.bin) ? CT.bin : '';
   const 같이 = !칸 && CT.qall && String(CT.q || '').trim();   /* '보관함도 찾기' (2026-11-17 파트너 D14) - 찾는 말이 있을 때만 보관함 계약서도 섞는다 */
   const 뒤판 = ct앞판모음(모두, false), 앞판임 = r => !ct보관칸(r) && 뒤판.has(r.id);
@@ -20479,7 +20483,7 @@ function ctListPageHTML(모두){
     <div class="ct-lay${일정 ? '' : ' one'}">
       <div class="ct-main">${칸줄}${자동칸}${칸말}${칸 ? '' : ct요약HTML(새판)}${전체.length ? ct찾기줄() : ''}
         ${전체.length && !isMo() ? `<div class="ct-chips ct-viewsw" role="group" aria-label="보는 방식">${[['', '목록'], ['table', '계약현황 표']].map(([k, t]) => `<button type="button" class="chip${(CT.view || '') === k ? ' on' : ''}" aria-pressed="${(CT.view || '') === k}" data-act="ct-view" data-v="${k}">${t}</button>`).join('')}</div>` : ''}
-        ${CT.view === 'table' && !isMo() && 전체.length ? (전체.length > 새판.length ? `<p class="sub ct-tbl-old" style="margin:0 0 8px;font-size:12.5px">확정 후 수정 중인 계약은 한 줄로 보여 드립니다(새 판을 확정하기 전에는 앞 확정본) - ${전체.length - 새판.length}건은 목록 보기에서 함께 보입니다</p>` : '') + ct현황표(ctFilter(새판).filter(r => !(CT_FORMS[r.form] || {}).explain), 현황 && !칸 && !갱신탭 ? ct외부줄들() : []) : ctRowsHTML(전체, ctFilter(전체), false)}
+        ${CT.view === 'table' && !isMo() && (전체.length || (현황 && !칸 && !갱신탭 && ct외부줄들().length)) ? (전체.length > 새판.length ? `<p class="sub ct-tbl-old" style="margin:0 0 8px;font-size:12.5px">확정 후 수정 중인 계약은 한 줄로 보여 드립니다(새 판을 확정하기 전에는 앞 확정본) - ${전체.length - 새판.length}건은 목록 보기에서 함께 보입니다</p>` : '') + ct현황표(ctFilter(새판).filter(r => !(CT_FORMS[r.form] || {}).explain), 현황 && !칸 && !갱신탭 ? ct외부줄들() : []) : ctRowsHTML(전체, ctFilter(전체), false)}
         ${칸 ? '' : ctExtHTML()}</div>
       ${일정 ? `<aside class="ct-aside">${일정}</aside>` : ''}
     </div>`;
@@ -20811,8 +20815,8 @@ V['#/partner/contract'] = (id) => {
     !F.explain && CT.mode !== 'extra' ? `<button class="btn sec sm" data-act="ct-extra">부속 서류</button>` : '',
     F.lease && CT.id ? `<button class="btn sec sm" data-act="ct-renew-this">갱신계약<span class="ct-long"> 쓰기</span></button>` : '',
     `<button class="btn sec sm" data-act="ct-print">인쇄</button>`,
-    잠김 || F.explain ? '' : `<button class="btn sec sm" data-act="ct-share">초안 링크</button>`,
-    F.explain ? '' : `<button class="btn sec sm" data-act="ct-explain">확인·설명서<span class="ct-long"> 만들기</span></button>`
+    잠김 || F.explain || ct빈쓰기중(CT.doc) ? '' : `<button class="btn sec sm" data-act="ct-share">초안 링크</button>`,   /* 빈 양식은 저장하지 않으니 초안 링크 · 확인설명서 만들기도 뺀다(2026-12-07) */
+    F.explain || ct빈쓰기중(CT.doc) ? '' : `<button class="btn sec sm" data-act="ct-explain">확인·설명서<span class="ct-long"> 만들기</span></button>`
   ].filter(Boolean);
   const bar = `
     <div class="ct-bar noprint">
@@ -20827,7 +20831,7 @@ V['#/partner/contract'] = (id) => {
         </div>
         <div class="ct-mb2">
         ${잠김 ? `<button class="btn sec sm" data-act="ct-revise">고쳐서 새 판 만들기</button>`
-          : `<button class="btn sec sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':CT.dirty||!CT.id?'<span class="dirty-dot" aria-hidden="true"></span>임시저장':'임시저장됨'}</button>
+          : ct빈쓰기중(CT.doc) ? '' : `<button class="btn sec sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':CT.dirty||!CT.id?'<span class="dirty-dot" aria-hidden="true"></span>임시저장':'임시저장됨'}</button>
           ${권한('ct_seal') ? `<button class="btn pri sm" data-act="ct-seal" ${CT.saving?'disabled':''}>확정본으로 저장</button>` : '<span class="sub" style="font-size:13px">확정은 대표님 권한입니다</span>'}`}
         </div>
       </div>
@@ -21342,6 +21346,7 @@ function ctDeskShell(doc, side, 신고면){
   const 상태 = 잠김
     ? `<span class="ctx-st ok">확정본 · ${esc(String(CT.row.sealed_at||'').slice(0,16).replace('T',' '))} 확정 · 지문 ${esc(String(CT.row.sha256||'').slice(0,12))}…</span>`
     : CT.saving ? `<span class="ctx-st">임시저장 중…</span>`
+    : ct빈쓰기중(doc) ? `<span class="ctx-st">빈 양식 · 적은 글은 저장하지 않습니다 - 인쇄 · PDF 로 남기세요</span>`
     : CT.dirty || !CT.id ? `<span class="ctx-st warn">임시저장하지 않은 고침이 있습니다</span>` : `<span class="ctx-st">임시저장됨${CT.autoAt ? ` · 자동 ${esc(CT.autoAt)}` : ''}</span>`;
   /* 확정 후 수정 (파트너 리뷰) - 확정본은 그대로 두고 고친 판을 잇는다. 판끼리 오가는 단추가 곧 수정 이력이다 */
   const 다음판 = 잠김 && (CT.list || []).filter(r => r.prev_id === CT.id && ct살아있음(r) && !ct갱신판인가(r)).sort((a, b) => (b.status === 'sealed') - (a.status === 'sealed'))[0];
@@ -21368,7 +21373,7 @@ function ctDeskShell(doc, side, 신고면){
           ${상태}
           <div class="ctx-btns">${잠김
             ? `<button class="btn pri sm" data-act="ct-revise">고쳐서 새 판 만들기</button>`
-            : `${배치 === 'info' ? `<button class="btn ${!F.explain && !ct필수빠짐(doc).size ? 'pri' : 'sec'} sm" data-act="ct-lay" data-v="form">서식에서 확인</button>` : 배치 === 'form' ? `<button class="btn sec sm" data-act="ct-lay" data-v="info">칸 입력으로</button>` : ''}<button class="btn tool sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':'임시저장'}</button>
+            : ct빈쓰기중(doc) ? '' : `${배치 === 'info' ? `<button class="btn ${!F.explain && !ct필수빠짐(doc).size ? 'pri' : 'sec'} sm" data-act="ct-lay" data-v="form">서식에서 확인</button>` : 배치 === 'form' ? `<button class="btn sec sm" data-act="ct-lay" data-v="info">칸 입력으로</button>` : ''}<button class="btn tool sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':'임시저장'}</button>
                ${권한('ct_seal') ? `<button class="btn pri sm" data-act="ct-seal" ${CT.saving?'disabled':''}>확정본으로 저장</button>` : '<span class="sub" style="font-size:13px">확정은 대표님 권한입니다</span>'}`}</div>
         </div>
       </section>
@@ -21379,9 +21384,9 @@ function ctDeskShell(doc, side, 신고면){
           <span class="ctx-tools">
             ${ct글꼴칸(doc, 잠김)}
             <span class="eqb" style="gap:6px">${F.lease && CT.id ? `<button class="btn tool sm" data-act="ct-renew-this">갱신계약 쓰기</button>` : ''}
-            ${F.explain ? '' : `<button class="btn tool sm" data-act="ct-explain">확인·설명서 만들기</button>`}
+            ${F.explain || ct빈쓰기중(doc) ? '' : `<button class="btn tool sm" data-act="ct-explain">확인·설명서 만들기</button>`}
             ${F.explain || !CT.id ? '' : `<button class="btn tool sm" data-act="ct-copy-this">복사해서 새로</button>`}
-            ${잠김 || F.explain ? '' : `<button class="btn tool sm" data-act="ct-share">초안 링크</button>`}
+            ${잠김 || F.explain || ct빈쓰기중(doc) ? '' : `<button class="btn tool sm" data-act="ct-share">초안 링크</button>`}
             <button class="btn tool sm" data-act="ct-print">인쇄</button>
             <button class="btn tool sm" data-act="ct-cloud">저장·보내기</button>
 </span>
@@ -23506,7 +23511,7 @@ function rpHTML(doc){
 function ctDirty(){ CT.dirty = true; CT.rev = (CT.rev || 0) + 1; ctPvRefresh();
   if(CT.doc && (CT_FORMS[CT.doc.form] || {}).explain && typeof ex보수채움 === 'function' && ex보수채움(CT.doc)){ const L = document.querySelector('#app [data-in="ct$:ex.fee"]'); if(L) L.value = CT.doc.ex.fee ? comma(String(CT.doc.ex.fee)) : ''; }   /* 요율 상한을 아직 적지 않은 중개보수 칸에(파트너 (나)) */
   const b = $('#app [data-act="ct-save"]'); if(b && !CT.saving && !b.querySelector('.dirty-dot')) b.innerHTML = '<span class="dirty-dot" aria-hidden="true"></span>임시저장';
-  const st = $('#app .ctx-st'); if(st && !CT.saving){ st.className = 'ctx-st warn'; st.textContent = '임시저장하지 않은 고침이 있습니다'; }
+  const st = $('#app .ctx-st'); if(st && !CT.saving && !ct빈쓰기중(CT.doc)){ st.className = 'ctx-st warn'; st.textContent = '임시저장하지 않은 고침이 있습니다'; }
   ct필수갱신(); ct자동저장(); }
 /* 자동 임시저장 - 멈추고 20초 뒤. 칸에 적는 중이면(초점이 칸에 있으면) 화면을 다시 그리지 않게 미룬다.
    새 계약서는 소재지를 넣은 뒤부터(빈 계약서가 목록에 쌓이지 않게) */
@@ -26563,6 +26568,7 @@ function handle(a,v,el){
     /* 필수 칸이 비면 확정 창을 열지 않고 빠진 칸을 보여 준다 (2026-11-06 대표님) */
     case 'ct-seal': {
       if(!CT.doc) return true;
+      if(ct빈쓰기중(CT.doc)){ toast('빈 양식은 저장하지 않습니다 - ‘이 서류 인쇄’로 인쇄하거나 PDF 로 남겨 주세요'); return true; }
       const 빠짐 = ct필수(CT.doc).filter(([p]) => ct필수빠짐().has(p));
       if(빠짐.length){ CT.req = true; if(CT.mode !== 'edit'){ CT.mode = 'edit'; } render();
         toast(`필수 항목 ${빠짐.length}칸이 비어 있어 확정할 수 없습니다 - ${빠짐.slice(0, 3).map(([, l]) => l).join(' · ')}${빠짐.length > 3 ? ' 등' : ''}`);

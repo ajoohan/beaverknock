@@ -1678,6 +1678,8 @@ ok(js.includes("if((CT.lay === 'form' && CT.mode !== 'edit') || CT.mode === 'sca
 
 /* ── 작성 중 계약서에 체결문자 적용 (2026-11-18 파트너) ── */
 ok(js.includes('function ct문자적용(e){') && js.includes("data-act=\"ct-sms-pick\"") && js.includes("case 'ct-sms-use':") && js.includes("if(!(+D.down > 0) && +N.down > 0)"), '작성 중인 계약서에 체결문자 적용 - 금액 · 날짜 · 계약금은 비어 있을 때만');
+/* 2026-12-08 파트너 '저장한 계약체결 문자를 계약서 작성 때 목록에서 고르는 기능이 안 보임' - 이름을 메뉴와 맞추고, 서식 입력 방식에도 단추, 바로 열어도 목록이 뜨게 */
+ok(js.includes('>계약체결 문자 적용</button>') && js.includes("${배치 === 'form' ? ct문자적용단추() : ''}") && js.includes("(S.modal && S.modal.type === 'ct-sms-pick')) render();") && js.includes("${!CS.loaded ? 뼈대('lines', 4)"), '계약체결 문자 적용 - 계약서에 직접 입력 방식에도 단추 · 기록을 다 받은 뒤 목록을 다시 그림');
 
 /* ── 2026-11-18 점검 ── */
 { const v = C.부속값({ fee: 100000, names: { fee: '관리비 정산', rent: '', x: 'y' }, dirs: { fee: '+', rent: '-', bad: '+' } });

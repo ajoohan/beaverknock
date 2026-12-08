@@ -14692,6 +14692,7 @@ const PHELP = [
   { g:'계약서', id:'ct-new', ct:true, t:'새 계약서 쓰기', steps:[
     ['종류 고르기', '계약 › 계약서 작성에서 종류와 거래유형을 고르고 ‘계약서 만들기’를 누릅니다.'],
     ['서류로 먼저 채우기', '‘서류로 채우기’ 탭에 등기부 · 건축물대장 · 토지이용계획을 올리면 계약서와 확인·설명서 칸이 함께 채워집니다. 휴대폰은 ‘사진 찍기’로 바로 올립니다.'],
+    ['계약체결 문자 적용', '보낸 계약체결 문자가 있으면 ‘계약체결 문자 적용’을 눌러 목록에서 고릅니다. 금액 · 날짜가 작성 중인 계약서에 채워집니다. PC 는 왼쪽 ‘기능’ 칸(계약서에 직접 입력할 때는 서류 위 단추 줄), 휴대폰은 입력 칸 맨 위에 있습니다.'],
     ['입력하고 확인', '‘입력’ 탭에서 남은 칸을 채웁니다. PC 는 오른쪽에 미리보기가 늘 보이고, 금액은 한글로도 보여 줍니다.'],
     ['인쇄', '계좌번호 · 서명 칸은 비워서 인쇄됩니다. 주민등록번호는 적어서 인쇄할 수 있고, 저장되는 것은 생년월일(앞 여섯 자리)뿐입니다 - 뒷자리는 저장하지 않아 저장 · 확정하면 지워집니다.'] ] },
   { g:'계약서', id:'ct-special', ct:true, t:'특약 넣고 순서 바꾸기', steps:[
@@ -15446,6 +15447,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.8.5', 날:'2026-12-08', 줄:[ '계약서 작성 (파트너) - 보낸 계약체결 문자를 목록에서 골라 적용하는 단추 이름을 ‘계약체결 문자 적용’으로 바꾸고, ‘계약서에 직접 입력’ 방식에서도 서류 위 단추 줄에 보이게 했습니다', '계약서를 바로 열었을 때 보낸 기록이 있는데도 ‘기록이 없습니다’로 보이던 것을 고쳤습니다 · 도움말 ‘새 계약서 쓰기’에 쓰는 법을 적었습니다' ] },
   { v:'26.12.8.4', 날:'2026-12-08', 줄:[ '계약서 특약 (파트너) - 주택(아파트) 기본 특약을 새 문구로 바꿨습니다: 매매 8개(시설 상태 · 수리 책임 · 하자담보 · 근저당 말소 · 새 권리 설정·임대차 금지 · 세금·공과금 정산 · 기타 · 첨부서류), 임대차 13개(시설 상태 · 수선 책임 · 시설물 사용·설치 동의 · 원상회복 · 대출·보증보험 협조 · 보증금 반환 방법 · 선순위 설정 금지 · 퇴거 고지 · 중도해지 중개보수 · 작성일·체결일 · 임대차 신고 안내 · 기타 · 첨부서류). 이미 만든 계약서의 특약은 그대로입니다',
     '추가특약사항 - 주택 매매에 가압류·압류 말소 · 잔금 전 인테리어 공사 · 두고 가는 물건 · 임차인 퇴거(미승계) · 임차인 승계 · 초과 손해 배상 · 현장 미확인, 주택 임대차에 신축 첫 입주 하자보수 · 보증보험 거절 시 해제 · 선순위 근저당 확인 · 반려동물 허용 · 반려동물 금지 · 실내 흡연 금지 · 입주 전 수리 약정 · 현장 미확인을 한 항목씩 넣었습니다. 이미 추가특약 목록이 있는 사무소에는 새 항목만 한 번 더해집니다(전에 있던 항목은 그대로)',
     '추가특약 단추 - 내 목록이 비어 있을 때 ‘+ 추가N’ 단추가 다른 문구를 넣던 것을 고쳤습니다' ] },
@@ -19960,11 +19962,13 @@ function cs문자(t = cs지금(), v = CS.vals, none = CS.none){
 function csLoad(){
   if(CS.loading || !세션있음()) return;
   CS.loading = true;
+  /* 계약서 작성 화면의 '계약체결 문자 적용' 창이 떠 있을 때도 다시 그린다 - 대시보드를 거치지 않고 계약서를 바로 열면 기록이 있어도 '없습니다'로 남았다(2026-12-08 파트너) */
+  const 다시 = () => { if(S.route === '#/partner/contracts/sms' || (S.modal && S.modal.type === 'ct-sms-pick')) render(); };
   ctPost({ what:'sms' }).then(({ ok, j }) => {
     CS.loading = false; CS.loaded = true;
     if(ok){ CS.tpls = j.tpls || []; CS.log = j.log || []; CS.need = j.need || ''; CS.err = ''; } else CS.err = j.error || '문자 틀을 불러오지 못했습니다';
-    if(S.route === '#/partner/contracts/sms') render();
-  }).catch(() => { CS.loading = false; CS.loaded = true; CS.err = '네트워크 문제로 문자 틀을 불러오지 못했습니다'; if(S.route === '#/partner/contracts/sms') render(); });
+    다시();
+  }).catch(() => { CS.loading = false; CS.loaded = true; CS.err = '네트워크 문제로 문자 틀을 불러오지 못했습니다'; 다시(); });
 }
 /* 되돌리기 5초를 기다리는 보낸 기록 지우기 - 그 사이 창을 닫거나 새로고침하면 바로 보낸다(keepalive) (2026-11-08 리뷰).
    apiFetch 는 열쇠가 곧 끝나면 갱신부터 기다린다 - 창이 닫히는 동안에는 그 사이에 끊겨 요청이 아예 안 나갔다.
@@ -21423,7 +21427,7 @@ function ctDeskShell(doc, side, 신고면){
           <b>${CT.full ? '전체화면' : '미리보기'}</b><span class="ctx-vn">${!잠김 && CT.mode !== 'extra' && !F.explain ? '인쇄되는 모양 그대로 · 서류의 칸을 눌러 바로 적어도 됩니다' : ct빈쓰기중(doc) && CT.mode === 'extra' ? '빈 양식 · 밑줄 칸을 눌러 바로 적습니다' : '인쇄되는 모양 그대로 · 고치면 바로 바뀝니다'}</span>
           <span class="ctx-tools">
             ${ct글꼴칸(doc, 잠김)}
-            <span class="eqb" style="gap:6px">${F.lease && CT.id ? `<button class="btn tool sm" data-act="ct-renew-this">갱신계약 쓰기</button>` : ''}
+            <span class="eqb" style="gap:6px">${배치 === 'form' ? ct문자적용단추() : ''}${F.lease && CT.id ? `<button class="btn tool sm" data-act="ct-renew-this">갱신계약 쓰기</button>` : ''}
             ${F.explain || ct빈쓰기중(doc) ? '' : `<button class="btn tool sm" data-act="ct-explain">확인·설명서 만들기</button>`}
             ${F.explain || !CT.id ? '' : `<button class="btn tool sm" data-act="ct-copy-this">복사해서 새로</button>`}
             ${잠김 || F.explain || ct빈쓰기중(doc) ? '' : `<button class="btn tool sm" data-act="ct-share">초안 링크</button>`}
@@ -22520,18 +22524,19 @@ function ctScanBanner(){
 }
 function ct문자적용단추(){
   if(ctSealed() || (CT_FORMS[(CT.doc || {}).form] || {}).explain) return '';
-  return `<button class="btn tool sm" data-act="ct-sms-pick">체결문자 적용</button>`;
+  return `<button class="btn tool sm" data-act="ct-sms-pick" title="보낸 계약체결 문자를 목록에서 골라 금액 · 날짜를 이 계약서에 채웁니다">계약체결 문자 적용</button>`;
 }
 function ct문자고르기HTML(){
   if(!CS.loaded && !CS.loading) setTimeout(csLoad);
   const 줄 = (CS.log || []).slice(0, 30);
   return `<div class="modal" data-act="modal-bg"><div class="box" data-stop role="dialog" aria-modal="true" aria-labelledby="mdT" tabindex="-1" style="max-width:520px">
-    <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em">체결문자 적용</h2>
+    <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em">계약체결 문자 적용</h2>
     <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:var(--n500)">보낸 계약체결 문자를 고르면 금액 · 날짜를 이 계약서에 채웁니다. 이미 적은 소재지는 그대로 두고, 계약금은 비어 있을 때만 채웁니다.</p>
-    ${CS.loading && !CS.loaded ? 뼈대('lines', 4)
+    ${!CS.loaded ? 뼈대('lines', 4)
+      : CS.err && !줄.length ? `<p class="sub">${esc(CS.err)} - 창을 닫고 다시 눌러 주세요.</p>`
       : 줄.length ? `<ul class="cs-log" style="max-height:52vh;overflow:auto">${줄.map(e => `<li><span class="cs-log-t"><b>${esc(e.vals && e.vals.목적물 ? String(e.vals.목적물).slice(0, 40) : '(목적물 없음)')}</b><small>${esc(e.tpl || '')} · ${esc(String(e.at || '').slice(0, 16).replace('T', ' '))}</small></span>
           <button type="button" class="btn sec sm" data-act="ct-sms-use" data-v="${esc(e.id)}">이것으로 채우기</button></li>`).join('')}</ul>`
-      : '<p class="sub">보낸 계약체결 문자 기록이 없습니다. ‘계약체결 문자’ 메뉴에서 문자를 보내면 여기에 나옵니다.</p>'}
+      : '<p class="sub">보낸 계약체결 문자 기록이 없습니다. ‘계약체결 문자’ 메뉴에서 칸을 채운 뒤 복사 · 문자 · 공유 중 하나를 누르면 보낸 기록으로 남아 여기에 나옵니다.</p>'}
     <div class="eqb" style="display:flex;gap:8px;margin-top:12px;width:100%"><button class="btn sec" data-act="modal-close">닫기</button></div></div></div>`;
 }
 function ct문자적용(e){

@@ -15446,6 +15446,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.8.3', 날:'2026-12-08', 줄:[ '파기 관리 보관 기간 기준 - 계약은 매매 · 임대차 모두 잔금일부터 5년(갱신계약이 있으면 새 잔금일), 계약 없이 의뢰만 한 손님은 접수일(장부에 올린 날)부터 3년 · 의뢰가 계약으로 이어진 거래완료 물건은 거래완료일부터 5년 · 저절로 지우지 않고 대표가 확인한 뒤 [모두 파기]는 그대로' ] },
   { v:'26.12.8.2', 날:'2026-12-08', 줄:[ '매물 등록 · 매물장부 (파트너) - 관리비에 ‘확인설명서 포함 비목’ 체크가 생겼습니다(전기료 · 수도료 · 가스사용료 · 난방비 · 인터넷 사용료 · TV 수신료 · 그 밖의 비목). 항목별 금액은 지금 그대로 적고, 관리비에 포함되는 비목만 체크하면 매물장부 ‘적은 내용’에 같이 보입니다' ] },
   { v:'26.12.7.8', 날:'2026-12-07', 줄:[ '계약현황 - 올린 계약서(공동중개 · 전자계약)만 있는 사무소도 계약현황 표에 그 줄이 보입니다(작성한 계약서가 없으면 ‘올린 계약이 없습니다’ 가 뜨던 것)', '부속서류 빈 양식 · 올린 계약서의 부속서류 쓰기 - 적은 글은 저장하지 않으므로 임시저장 · 확정본으로 저장 · 초안 링크 · 확인설명서 만들기 단추를 뺐습니다(누르면 계약서가 목록에 한 줄 새로 생기던 것)' ] },
   { v:'26.12.7.7', 날:'2026-12-07', 줄:[ '계약서 올리기 (파트너) - 공동중개(다른 사무소 작성)뿐 아니라 전자계약으로 쓴 계약서도 올려 계약서 목록 아래 ‘올린 계약서’ · 계약현황 표 · 달력에 보입니다(구분: 공동중개 · 전자계약)', '올린 계약서의 ‘부속서류 쓰기’ - 그 계약의 소재지 · 금액 · 날짜가 들어간 잔금정산서 · 영수증을 열고 나머지는 밑줄 칸에 바로 적습니다' ] },
@@ -16580,8 +16581,8 @@ const dz잔금물음 = rows => !rows.length ? '' : `<section class="dz-card dz-s
     ${rows.map(r => `<div class="dz-settle-r"><button type="button" class="dz-settle-t" data-act="ct-open" data-v="${esc(r.id)}">${esc(r.title || '소재지 미입력')}</button>
       <span class="dz-settle-b"><button type="button" class="btn pri sm" data-act="settle-done" data-v="${esc(r.id)}">완료</button><button type="button" class="btn sec sm" data-act="settle-later" data-v="${esc(r.id)}">아직 (1시간 뒤)</button></span></div>`).join('')}
   </section>`;
-/* 파기 관리 (2026-11-30 한실장 결정 '모두 파기') - 거래가 끝난 날부터 5년(매매 = 잔금일, 임대차 = 만기일 · 갱신하면 새 만기일),
-   계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 3년. 저절로 지우지 않는다 - 기간이 지난 건을 대표에게 보이고,
+/* 파기 관리 (2026-11-30 한실장 결정 '모두 파기') - 잔금일부터 5년(매매 · 임대차 모두 · 갱신하면 새 잔금일, 2026-12-08 결정),
+   계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 접수일부터 3년 · 의뢰가 계약으로 이어진 거래완료 물건은 5년. 저절로 지우지 않는다 - 기간이 지난 건을 대표에게 보이고,
    확인한 뒤 [모두 파기] 를 누르면 그 건의 자료가 전부 지워진다(서버 _contract.js 계약파기 · feed.js purgeRun 이 기간을 다시 센다).
    일부를 남겨 두는 선택지는 두지 않는다(결정 3번). 직원에게는 보이지 않는다(서버도 대표만) */
 const PRG = { rows: null, busy: false, err: false, at: 0, run: '' };
@@ -16594,8 +16595,8 @@ function prgLoad(){
 }
 const pg날 = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `${d.slice(0, 4)}. ${+d.slice(5, 7)}. ${+d.slice(8)}.` : '';
 function pg설명(x){
-  if(x.kind === 'listing') return `${x.done ? '거래완료 물건' : '계약 없이 의뢰만'} · 목록에서 나간 날 ${pg날(x.끝)} · ${x.done ? 5 : 3}년 지남 · ${[x.memo ? '의뢰인 정보' : '', x.pics ? `사진 ${x.pics}장` : ''].filter(Boolean).join(' · ')}`;
-  return `${x.lease ? '임대차 · 만기' : '매매 · 잔금'} ${pg날(x.끝)} · 5년 지남 · 계약서 ${x.n}장${x.sealed ? `(확정본 ${x.sealed})` : ''}${x.room ? ' · 대화방' : ''}`;
+  if(x.kind === 'listing') return `${x.done ? '거래완료 물건 · 거래완료일' : '계약 없이 의뢰만 · 접수일'} ${pg날(x.끝)} · ${x.done ? 5 : 3}년 지남 · ${[x.memo ? '의뢰인 정보' : '', x.pics ? `사진 ${x.pics}장` : ''].filter(Boolean).join(' · ')}`;
+  return `${x.lease ? '임대차' : '매매'} · 잔금일 ${pg날(x.끝)} · 5년 지남 · 계약서 ${x.n}장${x.sealed ? `(확정본 ${x.sealed})` : ''}${x.room ? ' · 대화방' : ''}`;
 }
 function dz파기관리(){
   if(직원() || !세션있음()) return '';
@@ -16603,7 +16604,7 @@ function dz파기관리(){
   const L = PRG.rows || [];
   if(!L.length) return '';
   return `<section class="dz-card dz-settle dz-purge" aria-label="파기 관리">
-    <div class="dz-chh"><b class="dz-ct">${dzIco('doc', 17)} 파기 관리 - 보관 기간이 지난 자료 <span class="num">${L.length}</span>건</b><span class="dz-settle-s">거래가 끝난 날부터 5년(계약 없이 의뢰만 한 손님은 3년)이 지났습니다 · 저절로 지우지 않습니다</span></div>
+    <div class="dz-chh"><b class="dz-ct">${dzIco('doc', 17)} 파기 관리 - 보관 기간이 지난 자료 <span class="num">${L.length}</span>건</b><span class="dz-settle-s">잔금일부터 5년(계약 없이 의뢰만 한 손님은 접수일부터 3년)이 지났습니다 · 저절로 지우지 않습니다</span></div>
     ${L.map(x => { const k = `${x.kind}|${x.id}`;
       return `<div class="dz-settle-r"><span><button type="button" class="dz-settle-t" ${x.kind === 'contract' ? `data-act="ct-open" data-v="${esc(x.id)}"` : 'data-go="#/partner/listings"'}>${esc(x.title || (x.kind === 'listing' ? '이름 없는 물건' : '소재지 미입력'))}</button><span class="dz-purge-m">${esc(pg설명(x))}</span></span>
       <span class="dz-settle-b"><button type="button" class="btn sec sm" data-act="purge-run" data-v="${esc(k)}"${PRG.run ? ' disabled' : ''}>${PRG.run === k ? '파기하는 중…' : '모두 파기'}</button></span></div>`; }).join('')}

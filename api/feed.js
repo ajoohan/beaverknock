@@ -1687,7 +1687,8 @@ async function saveListingMemo(res, agent, b) {
 }
 /* ── 파기 관리 · 의뢰 (2026-11-30 한실장 결정 '모두 파기') ──
    계약 없이 의뢰만 한 손님 = 매물장부의 의뢰인 비공개 정보(lmemo - 소유자 · 의뢰인 · 연락처 · 메모)와 물건 사진.
-   목록에서 나간 날(closed_at - 거래완료 · 보관함 · 휴지통 · 내림)부터 3년. 거래완료(done)는 계약이 있었던 건이라 5년.
+   의뢰를 받은 날(접수일 = 물건을 장부에 올린 날 created_at)부터 3년 (2026-12-08 한실장 결정, 12-07 파트너 Q2).
+   거래완료(done) = 의뢰가 계약으로 이어진 건 - 계약과 같이 5년, 거래완료 처리한 날(closed_at)부터.
    목록에 있는(active) 물건은 아직 의뢰 중이라 세지 않는다. 지울 것(메모 · 사진)이 없으면 띄우지 않는다.
    물건 줄은 이미 보낸 제안이 가리키므로 닫힌 채로 남긴다 - 줄에는 개인정보가 없다(의뢰인 정보는 lmemo 에만 둔다) */
 const 한국날짜 = v => { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? new Date(t + 9 * 3600e3).toISOString().slice(0, 10) : ''; };
@@ -1698,16 +1699,16 @@ export function 의뢰파기묶음(rows, memos, 오늘 = 한국오늘()) {
     if (!L || !LUUID.test(String(L.id)) || !['done', 'arch', 'trash', 'closed'].includes(L.status)) continue;
     const 메모 = !!M[L.id], 사진 = 물건사진경로(L).length;
     if (!메모 && !사진) continue;
-    const 끝 = 한국날짜(L.closed_at || L.updated_at);
+    const 완료 = L.status === 'done', 끝 = 한국날짜(완료 ? (L.closed_at || L.updated_at) : (L.created_at || L.closed_at || L.updated_at));
     if (!끝) continue;
-    const 기한 = 년더하기(끝, L.status === 'done' ? 파기년.계약 : 파기년.의뢰);
+    const 기한 = 년더하기(끝, 완료 ? 파기년.계약 : 파기년.의뢰);
     if (!(오늘 > 기한)) continue;
     out.push({ kind: 'listing', id: L.id, title: L.name || '', done: L.status === 'done', 끝, 기한, memo: 메모, pics: 사진 });
   }
   return out.sort((a, b) => (a.기한 > b.기한) - (a.기한 < b.기한));
 }
 async function 의뢰목록(agent) {
-  const r = await fetch(sbUrl('bk_listing', `select=id,name,status,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&limit=5000`), { headers: sbHeaders() });
+  const r = await fetch(sbUrl('bk_listing', `select=id,name,status,created_at,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&limit=5000`), { headers: sbHeaders() });
   if (!r.ok) { const t = await r.text().catch(() => ''); return 칸없음(t) || noTable(t) ? { rows: [], need: '0039' } : { error: true }; }
   return { rows: await r.json().catch(() => []) };
 }

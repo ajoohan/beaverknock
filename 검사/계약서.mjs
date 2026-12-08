@@ -1309,6 +1309,12 @@ return ct부동산글;`)((d, k) => ({ property: k === 0 ? (d.property || {}) : (
     ok(js.includes("((ct기본추가(CT.doc)[+v] || [])[1] || '')") && !js.includes("((ctSpecialSet(CT.doc)[+v] || [])[1] || '')"), '‘+ 추가N’ 단추는 걸러낸 목록의 번호로 넣는다(다른 문구가 들어가던 것)');
     ok(js.includes("handle('adsp-import', '', null, 열쇠 + '_1208', 새것)") && js.includes("name: CT_보완특약.has(것[i][0]) ? 것[i][0] : `추가${i + 1}`") && js.includes("if(!보완) localStorage.setItem(자동열쇠 + '_1208', '1');"),
        '이미 추가특약 목록이 있는 사무소에는 새 항목만 한 번 더한다 - 같은 제목 · 같은 문구는 건너뜀');
+    /* 2026-12-08 파트너 '작성: (사무소 이름) 줄은 어디에도 들어가면 안 된다' - 받은 자료의 작성자 줄 · 사무소 이름이 화면 · 서버 · 변경 목록에 없다.
+       이 검사 파일에도 그 이름이 통째로 남지 않게 나눠 적는다 */
+    const 작성자 = new RegExp(['e', 'E', '이'].map(앞 => 앞 + '스타' + '필드').join('|') + '|작성\\s*:\\s*\\S*공인중개사사무소');
+    const 서버글 = fs.readdirSync(new URL('.', 길.api('x'))).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL(길.api(f)), 'utf8')).join('\n');
+    ok(!작성자.test(js) && !작성자.test(html) && !작성자.test(서버글) && !작성자.test(JSON.stringify([M.CT_기본특약, M.CT_HOME_SALE_SPECIALS, M.CT_SPECIALS])) && 서버글.length > 100000,
+       '특약 자료의 작성자 줄(작성: ○○공인중개사사무소)과 그 사무소 이름은 화면 · 서버 · 변경 목록 어디에도 없다');
   }
   ok(!주택임대.specials.some(t => /^\d+\./.test(t)), '기본 특약 문구에 번호를 박지 않는다 - 번호는 그릴 때 매긴다');
   const 상가임대 = M.ctNewDoc('shop-lease', null, { cat: 'shop' });

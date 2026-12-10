@@ -1149,8 +1149,9 @@ async function saveScope(res, agent, b) {
   const 지역도 = Array.isArray(b.regions);
   const patch = {
     ...(지역도 ? { scope_regions: cleanList(b.regions, 60), scope_set: true } : {}),
-    scope_kinds:    cleanList(b.kinds, 8).filter(k => SCOPE_KINDS.includes(k)),
-    scope_excluded: cleanList(b.excluded, 20),
+    /* 유형 · 제외도 보낸 것만 바꾼다 - 알림 탭은 알림 켜고 끄기만 보낸다(12-10 코드리뷰). 안 보낸 칸을 빈 값으로 덮으면 유형이 전부 풀려 손님이 0건이 된다 */
+    ...(Array.isArray(b.kinds) ? { scope_kinds: cleanList(b.kinds, 8).filter(k => SCOPE_KINDS.includes(k)) } : {}),
+    ...(Array.isArray(b.excluded) ? { scope_excluded: cleanList(b.excluded, 20) } : {}),
     notify_paused:  b.paused === true,
     scope_at:       new Date().toISOString(),
   };

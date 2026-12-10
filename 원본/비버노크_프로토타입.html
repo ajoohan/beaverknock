@@ -5096,6 +5096,8 @@ const SCOPE_DEFAULT = {
 };
 /* 자신 없는 대분류만 고르면 된다. 세세한 요구 하나하나를 묻던 것은
    중개사가 답하기도 어렵고, 답해도 걸러지는 것이 거의 없었다. */
+/* 활동 지역을 정해 저장했는가 - 서버가 알려준 값이 있으면 그것으로, 없으면(0017 전) 화면 값으로 */
+function 지역정함(){ return S.scopeSrv ? (S.scopeSrv.set && S.scopeSrv.n > 0) : (!!S.scope.regionsSet && S.scope.regions.length > 0); }
 const EXCLUDE_KINDS = ['주거','상가','공장','창고','오피스텔','지식산업센터','토지'];
 /* 취급 유형 - 큰 갈래와 건물 종류를 함께 고른다.
    건물 종류만 골랐어도 그 갈래의 손님은 받는다 - 지식산업센터를 다루면
@@ -6259,7 +6261,9 @@ function scopeFromServer(j){
   if(!j || !j.scope) return;
   const sv = j.scope;
   S.scopeStored = !!sv.stored;
-  if(!sv.stored) return;              /* 0017 전이면 예전처럼 화면 기본값으로 둔다 */
+  if(!sv.stored) return;
+  /* 서버에 저장된 '정함' - 화면에서 칩을 누르기만 한 것(저장 전)과 나눈다. 안내 · 제안 시작 검사는 이것을 본다(2026-12-10 코드리뷰) */
+  S.scopeSrv = { set: !!sv.set, n: (sv.regions || []).length };              /* 0017 전이면 예전처럼 화면 기본값으로 둔다 */
   /* 아직 한 번도 정하지 않았으면 저장된 빈 값을 씌우지 않는다. 0017 의 기본값은
      빈 배열이라, 그대로 씌우면 취급 유형이 전부 해제된 것처럼 보인다 -
      사용자는 자기가 푼 적이 없는데 다 풀려 있는 화면을 보게 된다. */
@@ -9731,7 +9735,7 @@ V['#/partner/demands'] = () => {
       <span style="display:block;margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--n700)">
         물건을 올리시면 그 물건에 맞는 손님만 보여드립니다. 맞는 손님에게만 제안하실 수 있습니다.</span></span>
       <a class="btn pri sm" data-go="#/partner/listing/new" style="flex:none">물건 올리기</a></div>` : ''}
-    ${!S.feedErr && !S.feedByListing && (!S.scope.regionsSet || !S.scope.regions.length) ? `<div class="card pad" style="border-color:var(--warnline);background:var(--warnbg);box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    ${!S.feedErr && !S.feedByListing && !지역정함() ? `<div class="card pad" style="border-color:var(--warnline);background:var(--warnbg);box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <span style="min-width:0"><b style="display:block;font-size:14.5px">활동 지역을 아직 정하지 않으셨습니다</b>
       <span style="display:block;margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--n700)">
         어디까지 가실 수 있는지 정해두셔야 맞는 손님만 보여드립니다. 정하기 전에는 제안을 보내실 수 없습니다.</span></span>
@@ -9771,7 +9775,7 @@ V['#/partner/demands'] = () => {
         </div>
       </div>`).join('')}
     </div>
-    ${!list.length && !S.feedErr && S.feedAt && (S.feedByListing ? S.feedListings : S.scope.regionsSet)
+    ${!list.length && !S.feedErr && S.feedAt && (S.feedByListing ? S.feedListings : 지역정함())
       ? (f !== '전체' ? 빈자리(`‘${esc(f)}’ 조건은 아직 없습니다`, '다른 유형을 고르거나 전체를 보세요.', `<button class="btn sec md" data-act="dfilter" data-v="전체">전체 보기</button>`)
         : 빈자리('아직 맞는 손님 조건이 없습니다', S.feedByListing ? '물건을 더 올리면 맞는 손님이 늘어납니다.' : '활동 지역·유형을 넓히면 더 많은 손님 조건이 보입니다.',
           S.feedByListing ? `<a class="btn pri md" data-go="#/partner/listing/new">물건 올리기</a>` : `<a class="btn pri md" data-go="#/partner/settings">활동 설정 열기</a>`))
@@ -10006,7 +10010,7 @@ V['#/partner/proposals'] = () => {
           <button class="btn ${p.askAt ? 'pri' : 'sec'} sm" data-act="qk-full" data-v="${esc(p.demandId)}">정식 제안 보내기</button></div>` : ''}
         ${p.status==='selected'&&p.cphone? `<div style="margin-top:10px;background:var(--okbg);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <span style="font-size:13px;font-weight:700;color:var(--ok)">손님 연락처</span>
-          <span class="num" style="font-size:16px;font-weight:700;color:var(--ok)">${esc(p.cphone)}</span>${p.cpref ? `<span class="cn-pref-t">손님 희망: ${esc(p.cpref)}</span>` : ''}
+          <span class="num" style="font-size:16px;font-weight:700;color:var(--ok)">${esc(fmtPhone(p.cphone))}</span>${p.cpref ? `<span class="cn-pref-t">손님 희망: ${esc(p.cpref)}</span>` : ''}
           <span style="font-size:13.5px;line-height:1.55;color:var(--n700)">${esc(p.cust||'손님')}님이 연결에 동의하셨습니다 · 이 상담에만 사용해 주세요</span></div>`:''}
         ${p.reason? `<p style="margin:10px 0 0;background:var(--n50);padding:12px 16px;font-size:14.5px;line-height:1.6;color:var(--n700)">${esc(p.reason)}</p>`:''}
         ${['sent','viewed','selected'].includes(p.status) && !p.demo ? `<details class="pg-dt"${PG.map['p:' + p.id] ? ' open' : ''}><summary>진행 기록${PG.map['p:' + p.id] ? ` · ${esc(PG.map['p:' + p.id].st)}` : ''}</summary>${pg칸HTML('p:' + p.id, p.via ? 'w' : 'p')}</details>` : ''}
@@ -15027,11 +15031,13 @@ function 공지알림(){
   const h = location.hash || '#/';
   if(h === '#/login' || h === '#/agree' || h === '#/notice' || h.startsWith('#/ops')) return;
   const n = NOTICES.find(x => x.알림까지 && ct오늘() <= x.알림까지); if(!n) return;
-  const 표 = n.id + '|' + S.user.id; let 본 = ''; try{ 본 = localStorage.getItem('bk.notice.seen') || ''; }catch(e){ return; }
-  if(본 === 표) return;
+  /* 본 기록은 계정별로 여러 개 남긴다 - 하나만 두면 한 기기에서 계정을 바꿀 때마다 같은 공지가 다시 떴다(12-10 시험). 예전 꼴(문자열 하나)도 읽는다 */
+  const 표 = n.id + '|' + S.user.id; let 본 = [];
+  try{ const r = localStorage.getItem('bk.notice.seen') || ''; 본 = r.startsWith('[') ? JSON.parse(r) : (r ? [r] : []); if(!Array.isArray(본)) 본 = []; }catch(e){ 본 = []; }
+  if(본.includes(표)) return;
   공지물음 = true;
   setTimeout(() => { if(S.modal || !S.user){ 공지물음 = false; return; }
-    try{ localStorage.setItem('bk.notice.seen', 표); }catch(e){}
+    try{ localStorage.setItem('bk.notice.seen', JSON.stringify([표, ...본.filter(x => x !== 표)].slice(0, 20))); }catch(e){}
     확인창(n.제목, n.줄.join(' '), { 예:'자세히 보기', 아니오:'확인' }).then(ok => { if(ok) go('#/notice'); }); }, 800);
 }
 
@@ -15450,6 +15456,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.10.5', 날:'2026-12-10', 줄:[ '활동 지역 (파트너) - 지역 칩을 누르기만 하고 저장하지 않으면 ‘아직 정하지 않으셨습니다’ 안내가 그대로 보이고, 제안 시작 검사도 저장된 지역을 기준으로 합니다', '사무소 설정 › 알림 (파트너) - ‘새 손님 알림 저장’은 알림 켜고 끄기만 저장하고 화면을 옮기지 않습니다 · 저장하지 않은 지역 · 유형이 함께 저장되지 않습니다', '손님 조건 목록 (파트너) - 지역이 비어 있을 때 안내가 두 개 겹쳐 보이던 것을 하나로 정리했습니다', '보낸 제안 (파트너) - 연결된 손님 휴대전화를 010-0000-0000 꼴로 보여 줍니다', '공지 - 한 기기에서 계정을 바꿔 로그인해도 이미 본 공지가 다시 뜨지 않습니다' ] },
   { v:'26.12.10.4', 날:'2026-12-10', 줄:[ '사무소 설정 › 알림 (파트너) - 활동 지역을 아직 정하지 않은 채 ‘새 손님 알림 저장’을 눌러도 보이지 않는 기본 지역(하남시)이 활동 지역으로 정해지지 않게 고쳤습니다', '손님 조건 목록 (파트너) - 활동 지역이 비어 있으면 ‘활동 지역을 아직 정하지 않으셨습니다’ 안내가 다시 보입니다', '제안 보내기 (파트너) - 주소 검색이 안 될 때 ‘적은 주소 그대로 쓰기’ 단추가 늘 보입니다(검색 칸을 고쳐 적은 뒤에도 바로 누를 수 있습니다)' ] },
   { v:'26.12.10.3', 날:'2026-12-10', 줄:[ '연결 완료 화면 (손님) - 중개사 휴대전화 번호를 010-0000-0000 꼴로 끊어 보여 줍니다', '시험 환경 - 시험 주소의 로그인 화면에서 쓸 수 없는 카카오 · 네이버 · Google 단추를 숨겼습니다 · 운영 화면은 그대로입니다' ] },
   { v:'26.12.10.2', 날:'2026-12-10', 줄:[ '활동 지역 (파트너) - 기본으로 켜져 보이는 지역(하남시)을 손대지 않고 저장해도 그 지역이 그대로 저장되게 고쳤습니다 · 전에는 빈 목록으로 저장돼 손님 조건이 하나도 보이지 않았습니다', '제안 보내기 (파트너) - 주소 검색이 되지 않거나 결과가 없을 때 ‘적은 주소 그대로 쓰기’ 단추로 적은 주소를 소재지로 쓸 수 있게 했습니다 · 전에는 직접 적을 칸이 없어 제안을 보낼 수 없었습니다' ] },
@@ -25803,7 +25810,7 @@ function handle(a,v,el){
     case 'start-propose': { const dm=S.demands.find(x=>x.id===v);
       /* 활동 지역을 정하지 않은 채로는 제안을 보낼 수 없다. 어디까지 가실 수 있는지
          모르는 상태로 손님에게 제안이 나가면 헛걸음이 그대로 손님 몫이 된다. */
-      if(!S.scope.regionsSet || !S.scope.regions.length){
+      if(!지역정함()){
         toast('활동 지역을 먼저 정해주세요');
         S.form.scopeFocus = true; go('#/partner/settings'); return true;
       }
@@ -25960,12 +25967,13 @@ function handle(a,v,el){
     case 'scope-save': {
       if(S.scopeSaving) return true;
       S.scopeSaving = true; render();
-      apiFetch('/api/feed', {method:'POST', body: JSON.stringify({
+      /* 알림 탭의 저장은 알림 켜고 끄기만 보낸다 - 지역 · 유형은 그 화면에 없다. 누르기만 하고 저장하지 않은 지역이나 보이지 않는 기본값(하남시)이 함께 저장되지 않게(12-10 코드리뷰) */
+      const 알림만 = v === 'notify';
+      apiFetch('/api/feed', {method:'POST', body: JSON.stringify(알림만 ? { what:'scope-save', paused: !!S.scope.paused } : {
         what:'scope-save',
         kinds: scopeKinds(S.scope),
         /* 화면에 고른 것으로 보이는 지역을 그대로 저장한다. 기본값 하남시가 켜져 보이는데 손대지 않고 저장하면 빈 목록이 저장돼 손님이 0건이었다(2026-12-10 한 바퀴 시험) */
-        /* 알림 탭의 저장은 지역 화면을 보지 않고 누른다 - 아직 정하지 않았으면 지역을 보내지 않는다(서버가 지역 · 정함 표시를 그대로 둔다). 보내면 보이지 않는 기본값 하남시가 확정된다(12-10 코드리뷰) */
-        regions: v === 'notify' && !S.scope.regionsSet ? undefined : S.scope.regions,
+        regions: S.scope.regions,
         excluded: S.scope.excluded,
         paused: !!S.scope.paused,
       })})
@@ -25974,6 +25982,7 @@ function handle(a,v,el){
           if(!(r.ok && j.ok)){ render(); return toast(j.error || '저장하지 못했습니다'); }
           scopeFromServer(j);
           S.feedAt = 0;                     /* 다음에 목록을 열 때 새로 받는다 */
+          if(알림만){ render(); return toast('알림 설정을 저장했습니다'); }   /* 알림만 바꿨으면 제자리에 둔다 */
           toast('저장했습니다 · 새 조건부터 적용됩니다');
           go('#/partner/demands');
         }))

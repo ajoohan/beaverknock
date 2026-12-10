@@ -1145,11 +1145,12 @@ const cleanList = (v, max) => (Array.isArray(v) ? v : [])
   .map(x => String(x || '').trim()).filter(Boolean).slice(0, max);
 
 async function saveScope(res, agent, b) {
+  /* 지역을 안 보냈으면(알림 탭에서 지역을 정하기 전에 저장) 지역과 '정함' 표시는 건드리지 않는다(2026-12-10 코드리뷰) */
+  const 지역도 = Array.isArray(b.regions);
   const patch = {
-    scope_regions:  cleanList(b.regions, 60),
+    ...(지역도 ? { scope_regions: cleanList(b.regions, 60), scope_set: true } : {}),
     scope_kinds:    cleanList(b.kinds, 8).filter(k => SCOPE_KINDS.includes(k)),
     scope_excluded: cleanList(b.excluded, 20),
-    scope_set:      true,
     notify_paused:  b.paused === true,
     scope_at:       new Date().toISOString(),
   };

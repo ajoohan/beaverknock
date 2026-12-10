@@ -1197,7 +1197,7 @@ export async function reportDueCron(req, res) {
     for (let i = 0; i < 모든코드.length; i += 100) Object.assign(맵, (await 공유찾기(모든코드.slice(i, i + 100)).catch(() => null)) || {});
     for (const a of 사무소들) {
       const 설정 = 알림설정(a.alert);
-      const 오늘것 = 공유합치기(외부들(a.ext), 맵).stored.flatMap(e => 외부일정(e).filter(v => !설정.off.includes(v.k)).map(v => ({ ...v, 남음: 날차(오늘, v.날), title: `${e.title} (공동중개)` })))
+      const 오늘것 = 공유합치기(외부들(a.ext), 맵).stored.flatMap(e => 외부일정(e).filter(v => !설정.off.includes(v.k)).map(v => ({ ...v, 남음: 날차(오늘, v.날), title: `${e.title} (${e.ec ? '전자계약' : '공동중개'})` })))
         .filter(v => (알림날[v.k] || []).includes(v.남음));
       if (!오늘것.length) continue;
       if (!사람별.has(a.id)) 사람별.set(a.id, { a, 설정, uid: a.user_id, 목록: [] });
@@ -1384,8 +1384,9 @@ async function del(res, agent, b) {
 }
 
 /* ════════ 파기 관리 (2026-11-30 한실장 결정 '모두 파기') ════════
-   ① 보관 기간 - 거래가 끝난 날부터 5년. 매매 = 잔금일, 임대차 = 만기일(갱신하면 새 만기일 - 같은 건 안에서 가장 늦은 날).
-      계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 3년 - feed.js 파기할의뢰.
+   ① 보관 기간 - 잔금일부터 5년(매매 · 임대차 모두. 갱신계약이 있으면 같은 건 안에서 가장 늦은 잔금일).
+      2026-12-08 한실장 결정(12-07 파트너 Q2): 임대차도 만기일이 아니라 잔금일. 비었으면 계약일 → 만든 날.
+      계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 접수일부터 3년 - feed.js 의뢰파기묶음.
    ② 저절로 지우지 않는다. 기간이 지나면 대시보드 '파기 관리' 에 띄우고, 대표가 확인한 뒤 [모두 파기] 를 누르면 그 건의 자료가 전부 지워진다.
    ③ '남기고 파기 → 보관 고객' 은 없다. ④ '확정본은 자동 삭제하지 않는다' 그대로 - 지우는 것은 사람이 누를 때뿐이다(예약 실행은 이것을 부르지 않는다).
    한 건 = prev_id(고친 판 · 갱신계약)와 확인·설명서의 contractId 로 이어진 계약서 묶음 전부.
@@ -1393,10 +1394,10 @@ async function del(res, agent, b) {
 export const 파기년 = { 계약: 5, 의뢰: 3 };
 export const 년더하기 = (d, n) => 달빼기(d, -12 * n);
 const 만든날 = c => 날만(String((c && c.created_at) || '').slice(0, 10));
-/* 거래가 끝난 날 - 임대차는 만기일, 매매(그 밖)는 잔금일. 비었으면 잔금일 → 계약일 → 만든 날 차례로 */
+/* 보관 기간을 세는 날 - 잔금일(매매 · 임대차 모두, 2026-12-08). 비었으면 계약일 → 만든 날 차례로 */
 export function 끝난날(c) {
-  const t = (c && c.track) || {}, 잔 = 날만(t.balanceDate) || 날만(c.bd);
-  return (임대차양식.includes(c.form) ? 날만(c.ex) : '') || 잔 || 날만(c.cd) || 만든날(c);
+  const t = (c && c.track) || {};
+  return 날만(t.balanceDate) || 날만(c.bd) || 날만(c.cd) || 만든날(c);
 }
 /* 기간이 지난 건(5년이 꽉 찬 다음 날부터). rows = { id, created_at, form, title, status, prev_id, ci, cd, bd, ex, track } */
 export function 파기묶음(rows, 오늘 = 한국오늘()) {
@@ -1534,7 +1535,7 @@ export async function icsFeed(req, res) {
   for (const e of 의무일정(설정)) if (e.날 >= 부터) 일들.push({ uid: `duty-${사.id}-${e.k}-${e.날}`, 날: e.날, 끝: '', 제목: `${e.이름} · 우리 사무소`, 설명: e.메모 });
   const { 외부들, 외부일정 } = await import('./_ext.js');
   for (const e of await 외부최신(사.ext)) for (const v of 외부일정(e)) if (v.날 >= 부터)
-    일들.push({ uid: `x${e.id}-${v.k}-${v.날}`, 날: v.날, 끝: '', 제목: `${v.이름} · ${e.title} (공동중개)`, 설명: `${e.office ? e.office + ' 작성 · ' : ''}다른 사무소가 쓴 계약서` });
+    일들.push({ uid: `x${e.id}-${v.k}-${v.날}`, 날: v.날, 끝: '', 제목: `${v.이름} · ${e.title} (${e.ec ? '전자계약' : '공동중개'})`, 설명: `${e.office ? e.office + ' 작성 · ' : ''}${e.ec ? '전자계약으로 쓴 계약서' : '다른 사무소가 쓴 계약서'}` });
   일들.sort((p, q) => (p.날 > q.날) - (p.날 < q.날));
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', 'inline; filename="beaverknock.ics"');

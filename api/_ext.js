@@ -36,6 +36,8 @@ export function 외부하나(e) {
   return { id: e.id, title, kind: 외부거래.includes(e.kind) ? e.kind : '기타', office: 글(e.office, 40), price: 금액(e.price),
     cd: 날('cd'), md: 날('md'), bd: 날('bd'), memo: 글(e.memo, 200), state: ['done', 'cancel'].includes(e.state) ? e.state : '',
     ...(f ? { file: f } : {}), at: String(e.at || '').slice(0, 19),
+    /* ec - 전자계약으로 쓴 계약서(2026-12-07 파트너 '전자계약 한 경우도 올리면 목록에'). 없으면 공동중개(다른 사무소 작성) */
+    ...(e.ec === true ? { ec: true } : {}),
     /* link - 상대 사무소 계약서의 공유 코드. 그 계약의 날짜 · 금액을 따라간다. ack - 내가 마지막으로 확인한 값(그것과 달라지면 주황) */
     ...(공유코드꼴.test(String(e.link || '')) ? { link: String(e.link), ack: 확인값(e.ack) } : {}),
     /* chg - 처음 적은 뒤 고친 날짜 칸(상대 사무소가 일정을 바꿔 알려온 것). 계약현황 표에 주황으로 */
@@ -51,7 +53,7 @@ export const 외부경로 = (agentId, f) => `ext/${agentId}/${f.id}.${f.ext}`;
 export function 외부일정(e) {
   if (!e || e.state === 'cancel') return [];
   const out = [];
-  if (e.cd) out.push({ k: 'contract', 이름: '계약일', 날: e.cd, 메모: '공동중개 계약입니다' });
+  if (e.cd) out.push({ k: 'contract', 이름: '계약일', 날: e.cd, 메모: e.ec ? '전자계약입니다' : '공동중개 계약입니다' });
   if (e.md) out.push({ k: 'mid', 이름: '중도금', 날: e.md, 메모: '중도금 입금을 확인하세요' });
   if (e.bd) out.push({ k: 'balance', 이름: '잔금', 날: e.bd, 메모: e.state === 'done' ? '잔금 마침' : '잔금 준비를 확인하세요' });
   return out;

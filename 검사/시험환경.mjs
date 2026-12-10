@@ -13,7 +13,7 @@ function 열기(host, 시험URL = '', 시험KEY = ''){
   let 붙음 = null;
   const document = { body: { appendChild: el => { 붙음 = el; } }, getElementById: () => null,
     createElement: () => ({ style: {} }), addEventListener: () => {} };
-  const 코드 = 몸.replace("const SB_TEST_URL = '';", `const SB_TEST_URL = '${시험URL}';`).replace("const SB_TEST_KEY = '';", `const SB_TEST_KEY = '${시험KEY}';`);
+  const 코드 = 몸.replace(/const SB_TEST_URL = '[^']*';/, `const SB_TEST_URL = '${시험URL}';`).replace(/const SB_TEST_KEY = '[^']*';/, `const SB_TEST_KEY = '${시험KEY}';`);
   const r = new Function('location', 'document', 코드 + '; return { BK_시험, SB_URL, SB_KEY, LIVE_OAUTH };')({ hostname: host }, document);
   return { ...r, 띠: 붙음 };
 }
@@ -30,6 +30,12 @@ for (const h of ['test.beaverknock.co.kr', 'beaverknock-git-test-plustonic.verce
   ok(빈.SB_URL === 운영 && 빈.띠 && /저장하지 마세요/.test(빈.띠.textContent), `${h} 인데 시험 값이 비면 → 저장하지 말라는 띠`);
 }
 ok(!/SB_TEST_KEY = 'sb_secret/.test(js), '시험 열쇠 자리에 비밀 열쇠(sb_secret)를 넣지 않았다');
+/* 2026-12-10 시험 Supabase(beaverknock-test) 연결 */
+ok(/const SB_TEST_URL = 'https:\/\/omrudsdxlqidknnqyvzz\.supabase\.co';/.test(js) && /const SB_TEST_KEY = 'sb_publishable_[A-Za-z0-9_-]+';/.test(js), '시험 Supabase 주소 · 공개 열쇠가 들어 있다(공개 열쇠만)');
+{ const v = (await import('node:fs')).readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
+  ok(/connect-src[^"]*https:\/\/gmbtsucasfwqskfvugzo\.supabase\.co[^"]*https:\/\/omrudsdxlqidknnqyvzz\.supabase\.co/.test(v), '보안 설정(CSP)이 시험 Supabase 주소로 연결을 허용한다'); }
+{ const r = 열기('beaverknock-git-test-beaver-knock.vercel.app', 'https://omrudsdxlqidknnqyvzz.supabase.co', 'sb_publishable_x');
+  ok(r.BK_시험 && r.SB_URL === 'https://omrudsdxlqidknnqyvzz.supabase.co', '실제 시험 미리보기 주소(…-git-test-beaver-knock.vercel.app) → 시험 DB'); }
 
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

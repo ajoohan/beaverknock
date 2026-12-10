@@ -3354,6 +3354,12 @@ body.mo .ct-font button{min-height:40px;padding:0 14px;font-size:14.5px}
 .ctdoc th.w{width:90px;text-align:center}
 .ctdoc .sm{font-size:9pt;color:#444}
 .ctdoc .ct-blank{display:inline-block;border-bottom:1px solid #555;height:1em;vertical-align:bottom}
+/* 빈 양식에 바로 쓰기 (2026-12-07 파트너) - 밑줄 칸을 눌러 적는다. 적은 칸은 글 높이만큼 */
+.ctdoc .ct-blank.ct-fill{height:auto;min-height:1em;max-width:100%;white-space:pre-wrap;word-break:break-all}
+.ctdoc .ct-blank.ct-free{height:auto;min-height:1.25em;max-width:100%;padding:0 2px;border-bottom:1px dashed #8E92DA;border-radius:2px;cursor:text;white-space:pre-wrap;word-break:break-all;transition:background-color .15s}
+.ctdoc .ct-blank.ct-free:hover{background:rgba(106,70,224,.07)}
+.ctdoc .ct-blank.ct-free:focus{background:#F1ECFF;border-bottom:1.5px solid #6A46E0}
+.ctdoc .ct-blank.ct-free:focus-visible{outline:2px solid rgba(106,70,224,.55);outline-offset:1px}
 /* 미리보기에서 바로 적는 칸 (2026-11-06) - 화면에서만. 인쇄는 ct책상HTML 을 쓰지 않아 이 칸이 없다 */
 .ctdoc .ct-ed{display:inline-block;min-height:1.25em;max-width:100%;padding:0 2px;border-bottom:1px dashed #8E92DA;border-radius:2px;cursor:text;vertical-align:bottom;white-space:pre-wrap;word-break:break-all;transition:background-color .15s}
 .ctdoc .ct-ed:hover{background:rgba(106,70,224,.07)}
@@ -4796,7 +4802,13 @@ const FEE_TYPE  = ['임대인이 직접부과','관리규약에 따라 부과','
 const FEE_ROWS = [['common','공용 관리비'],['util','전기료 · 수도료 · 가스사용료 · 난방비'],['net','인터넷 · TV 사용료'],['etc','기타 관리비']];
 const 관리비직접 = '임대인이 직접부과';
 const 관리비줄폼 = f => FEE_ROWS.map(([k]) => ({ k, amt: +String(f['lfr_' + k] || '').replace(/[^0-9]/g, '') || 0, real: !!f['lfrr_' + k] })).filter(x => x.amt > 0 || x.real);
-const 관리비글 = rows => (rows || []).map(x => { const 이름 = (FEE_ROWS.find(([k]) => k === x.k) || [, ''])[1]; return x.real ? `${이름} 실비` : `${이름} ${comma(x.amt)}원`; }).join(' · ');
+/* 확인설명서 ⑥ 관리비 '포함 비목' 체크 (2026-12-08 한실장 결정 - 파트너 12-07 Q3) - 항목별 금액은 그대로 두고 체크만 더한다.
+   DB 칸을 늘리지 않고 fee_rows 안에 { k:'inc', v:[비목] } 한 줄로 담는다. 서버 api/feed.js 관리비줄 · 관리비포함비목 과 같아야 한다 */
+const FEE_INC = ['전기료','수도료','가스사용료','난방비','인터넷 사용료','TV 수신료','그 밖의 비목'];
+const 관리비금액줄 = rows => (rows || []).filter(x => x && FEE_ROWS.some(([k]) => k === x.k));
+const 관리비포함 = rows => { const x = (rows || []).find(r => r && r.k === 'inc'); return x && Array.isArray(x.v) ? FEE_INC.filter(n => x.v.includes(n)) : []; };
+const 관리비포함줄 = v => { const 고름 = FEE_INC.filter(n => (v || []).includes(n)); return 고름.length ? [{ k: 'inc', v: 고름 }] : []; };
+const 관리비글 = rows => 관리비금액줄(rows).map(x => { const 이름 = (FEE_ROWS.find(([k]) => k === x.k) || [, ''])[1]; return x.real ? `${이름} 실비` : `${이름} ${comma(x.amt)}원`; }).join(' · ');
 /* 시설 체크 6묶음 (파트너 C1 시안 2단계 8번) - 손님 조건 대조는 '갖춰진 조건'(musts)이 맡고, 이것은 보여 주기용 */
 const FACS = [['냉방', ['벽걸이에어컨','스탠드에어컨','천장에어컨']], ['방 · 거실', ['침대','책상','옷장','붙박이장','신발장','소파','TV']],
   ['욕실', ['샤워부스','욕조','비데','세탁기','건조기']], ['주방', ['식탁','냉장고','싱크대','식기세척기','가스레인지','인덕션','전자레인지','가스오븐']],
@@ -9261,7 +9273,7 @@ V['#/matched'] = () => {
       <p class="num mt-price">${esc(값)}</p>
       <p class="sub mt-spec">${esc(줄)}</p>
       ${(() => { const 명 = [+L.floors ? `총 ${L.floors}층` : '', L.parking ? `주차 ${L.parking}` : '', L.approved ? `사용승인 ${L.approved}` : ''].filter(Boolean).join(' · ');
-        const 관 = (L.fee_rows || []).length ? 관리비글(L.fee_rows) : (L.fee_items || '');
+        const 관 = 관리비글(L.fee_rows) || (L.fee_items || '');
         return (명 ? `<p class="sub mt-spec">${esc(명)}</p>` : '') + (+L.fee && 관 ? `<p class="sub mt-spec">관리비 ${esc(관)}${L.fee_basis ? ` (${esc(L.fee_basis)})` : ''}</p>` : ''); })()}
       ${L.one_line ? `<p class="mt-one">${esc(L.one_line)}</p>` : ''}
       ${(L.facs || []).length ? `<p class="sub mt-spec">시설 ${esc(L.facs.slice(0, 12).join(' · '))}${L.facs.length > 12 ? ' 외' : ''}</p>` : ''}
@@ -11264,6 +11276,7 @@ function 곳더하기(pl){
    서버 api/feed.js 노출기준 과 같은 목록. 소유자(집주인) 파트너에게는 예전 이름 '내 물건'으로 보인다 */
 const MG = { tab:'list', f:'', q:'', e:{}, busy:'' };
 function 토지냐(L){ return (L.htype || '') === '토지'; }
+const 아파트면적필수 = L => (L.htype || '') === '아파트' && L.landCat !== undefined;
 function 물건기준(L){
   /* 서버 api/feed.js 노출기준 과 같다(2026-11-17 명시사항 확대). 주차 · 관리비 세부는 0043 칸이 있을 때만(feeRows 가 undefined 면 옛 표) */
   const 주거 = L.kind === 'home', 글 = v => !!String(v ?? '').trim(), 새칸 = L.feeRows !== undefined, 원룸 = /원룸/.test(String(L.htype || ''));
@@ -11278,12 +11291,14 @@ function 물건기준(L){
   const 목록 = [['종류', 글(L.kind)], ['매물 구분', 글(L.htype)], ['거래유형', 글(L.deal)], ['소재지', 글(L.dong)],
     ...(호필요(L.htype) ? [['동 · 호', 글(L.ho) && (!동필요(L.htype) || 글(L.bdong))]] : []),
     ['금액', +L.dep > 0], ['면적', +L.area > 0], [주거 ? '공급면적' : '계약면적', +L.areaSup > 0],
+    /* 아파트는 토지면적 · 대지면적(대지권)도 필수 (2026-12-07 파트너). 0048 칸이 있을 때만. 서버 노출기준 과 같다 */
+    ...(아파트면적필수(L) ? [['토지면적', +L.landArea > 0], ['대지면적', +L.siteArea > 0]] : []),
     ['층', 주거 ? 글(L.band) || 글(L.floorNo) : 글(L.floorNo)], ['총 층수', +L.floors > 0], ['방향', !주거 || (글(L.dir) && 글(L.dirBase))],
     ...(주거 ? [['방 · 욕실 수', (원룸 || +L.rooms > 0) && +L.baths > 0]] : []),
     ['사용승인일', 글(L.approved)], ['입주 가능일', 글(L.moveIn)],
     ...(새칸 ? [['주차 가능 여부 · 대수', 주차됨(L.parking)]] : []),
     ['관리비 기준', 글(L.feeBasis)], ['관리비 부과 방식', 글(L.feeType)],
-    ...(새칸 && (임대차(L.deal) || +L.fee >= 100000 && L.feeType === 관리비직접) ? [['관리비 세부 항목', (L.feeRows || []).length > 0 || !(+L.fee > 0) && 글(L.feeItems)]] : []),
+    ...(새칸 && (임대차(L.deal) || +L.fee >= 100000 && L.feeType === 관리비직접) ? [['관리비 세부 항목', 관리비금액줄(L.feeRows).length > 0 || !(+L.fee > 0) && 글(L.feeItems)]] : []),
     ['상세 설명', 글(L.note)],
     ['소유자 확인', L.ownerOk === true]];
   return { 목록, 다: 목록.length, 찬: 목록.filter(x => x[1]).length, 빠짐: 목록.filter(x => !x[1]).map(x => x[0]) };
@@ -11323,7 +11338,7 @@ function 물건폼(L){
   const 입주 = String(L.moveIn || '').split(' · ').map(s => s.trim()).filter(Boolean), 고름 = ['즉시', '협의'];
   const 날 = 입주.find(x => !고름.includes(x));
   return { laddr: L.road || '', lkind: L.kind, lname: L.name, ldong: L.dong, ldeal: L.deal || '월세', ldep: L.dep ? String(L.dep) : '', lrent: L.rent ? String(L.rent) : '', lfee: L.fee ? String(L.fee) : '',
-    lfeeBasis: L.feeBasis, lfeeType: L.feeType, lfeeItems: L.feeItems, larea: L.area ? String(L.area) : '', lareaSup: L.areaSup ? String(L.areaSup) : '',
+    lfeeBasis: L.feeBasis, lfeeType: L.feeType, lfeeItems: L.feeItems, lfeeInc: 관리비포함(L.feeRows), larea: L.area ? String(L.area) : '', lareaSup: L.areaSup ? String(L.areaSup) : '',
     lrooms: L.rooms ? String(L.rooms) : '', lbaths: L.baths ? String(L.baths) : '', lband: L.band || '', lfloorNo: L.floorNo, lduplex: L.duplex ? '복층' : '단층',
     ldir: L.dir, ldirBase: L.dirBase, lmoveIn: [...입주.filter(x => 고름.includes(x)), ...(날 ? ['날짜 지정'] : [])], lmoveWhen: 날 || '',
     lhtype: L.htype, lbdong: L.bdong, lho: L.ho, lnote: L.note, lapproved: L.approved || '', lmusts: [...(L.musts || [])], lmustsFree: L.mustsFree,
@@ -11331,7 +11346,7 @@ function 물건폼(L){
     lfloors: +L.floors ? String(L.floors) : '', lfacs: [...(L.facs || [])],
     llandCat: L.landCat || '', lzoning: L.zoning || '', llandArea: +L.landArea ? String(L.landArea) : 토지냐(L) && +L.area ? String(L.area) : '',   /* 0048 전 토지는 면적(area)에만 적혀 있다 - 비워 두면 저장 때 면적이 0 이 됐다(12-03 코드리뷰) */
     lsiteArea: +L.siteArea ? String(L.siteArea) : '', lgrossArea: +L.grossArea ? String(L.grossArea) : '',
-    ...Object.fromEntries((L.feeRows || []).flatMap(x => [['lfr_' + x.k, x.amt ? String(x.amt) : ''], ['lfrr_' + x.k, !!x.real]])) };
+    ...Object.fromEntries(관리비금액줄(L.feeRows).flatMap(x => [['lfr_' + x.k, x.amt ? String(x.amt) : ''], ['lfrr_' + x.k, !!x.real]])) };
 }
 V["#/partner/listings"] = () => {
   if(!LM.loaded && !LM.loading && 세션있음()) setTimeout(lmLoad);
@@ -11464,7 +11479,7 @@ function 물건내용HTML(L){
          줄('연면적', 면(L.grossArea)), 줄('지목 · 용도지역', [L.landCat, L.zoning].filter(Boolean).join(' · ')),
          줄('층', [floorTag(L), +L.floors ? `총 ${L.floors}층` : '', L.duplex ? '복층' : ''].filter(Boolean).join(' / ')),
          ...(주거 ? [줄('방 · 욕실', [L.rooms ? `방 ${L.rooms}` : '', L.baths ? `욕실 ${L.baths}` : ''].filter(Boolean).join(' · ')), 줄('방향', L.dir ? `${L.dir}${L.dirBase ? ` (${L.dirBase})` : ''}` : '')] : []),
-         줄('사용승인일', L.approved), 줄('주차', L.parking), 줄('관리비', 관리비), 줄('관리비 항목', L.feeItems)]),
+         줄('사용승인일', L.approved), 줄('주차', L.parking), 줄('관리비', 관리비), 줄('관리비 항목', L.feeItems), 줄('확인설명서 포함 비목', 관리비포함(L.feeRows).join(' · '))]),
     줄('입주 가능', L.moveIn),
     ...(주거 ? [줄('갖춰진 조건', [...(L.musts || []), L.mustsFree].filter(Boolean).join(' · '), true), 줄('시설', (L.facs || []).join(' · '), true)] : []),
     줄('매물특징', L.oneLine, true), 줄('상세 설명', L.note, true)];
@@ -11800,6 +11815,9 @@ V["#/partner/listing/new"] = () => {
             <div class="unit"><input class="inp num" data-in="lfr_${k}" inputmode="numeric" value="${esc(comma(g('lfr_' + k)))}" placeholder="${f['lfrr_' + k] ? '실비' : '0'}" ${f['lfrr_' + k] ? 'disabled' : ''} aria-label="${이름} 금액"><span>원</span></div>
             <button type="button" class="chip${f['lfrr_' + k] ? ' on' : ''}" data-act="lfreal" data-v="${k}" aria-pressed="${!!f['lfrr_' + k]}">실비</button></div>`).join('')}</div>
           <span data-fee-sum style="display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--ind)">${관리비줄폼(f).length ? `항목 합계 월 ${comma(관리비줄폼(f).reduce((a, x) => a + x.amt, 0))}원 - 저장하면 관리비 칸에 들어갑니다` : ''}</span></div>
+        <!-- 확인설명서 포함 비목 (2026-12-08 한실장 결정) - 항목별 금액은 그대로, 확인 · 설명서 ⑥ 관리비의 '포함 비목' 체크만 더한다 -->
+        <div style="margin-top:12px"><span class="lab">확인설명서 포함 비목 <span class="opt">관리비에 포함되는 것만 체크 - 확인 · 설명서 관리비 칸의 ‘포함 비목’과 같습니다</span></span>
+          ${chipsHTML(FEE_INC, f.lfeeInc || [], 'lfeeInc', true)}</div>
         <div style="margin-top:12px"><span class="lab">그 밖에 적을 것 <span class="opt">항목표에 없는 포함 · 별도 사항</span></span>
           <input class="inp" data-in="lfeeItems" value="${esc(g('lfeeItems'))}" placeholder="예) 청소비 포함 / 주차비 별도"></div>
       </div>
@@ -11813,10 +11831,11 @@ V["#/partner/listing/new"] = () => {
           <div class="unit"><input class="inp num" data-in="lareaSup" inputmode="decimal" value="${esc(g('lareaSup'))}" placeholder="0"><span>㎡</span></div>
           <span data-py="lareaSup" style="display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:var(--n500)">${pyTag(g('lareaSup'))}</span></div>
       </div>
-      <!-- 토지면적 · 대지면적 · 연면적 따로 (2026-11-30 파트너 '아파트도 토지면적 · 대지면적을 적어야 함') - 노출 기준에는 넣지 않는다(선택) -->
+      <!-- 토지면적 · 대지면적 · 연면적 따로 (2026-11-30 파트너 '아파트도 토지면적 · 대지면적을 적어야 함').
+           아파트는 둘 다 노출 기준(필수) - 2026-12-07 파트너 '꼭 채워야 함'. 다른 구분은 선택 -->
       <div class="grid2 mo1">
-        ${면칸('llandArea', '토지면적', '건물이 앉은 땅 전체')}
-        ${면칸('lsiteArea', '대지면적', '공동주택은 대지권 면적')}
+        ${면칸('llandArea', g('lhtype') === '아파트' ? '토지면적 <span class="req">*</span>' : '토지면적', '건물이 앉은 땅 전체')}
+        ${면칸('lsiteArea', g('lhtype') === '아파트' ? '대지면적 <span class="req">*</span>' : '대지면적', '공동주택은 대지권 면적')}
         ${면칸('lgrossArea', '연면적', '건물 각 층 바닥면적 합계')}
       </div>
       ${지목칸(false)}
@@ -14673,6 +14692,7 @@ const PHELP = [
   { g:'계약서', id:'ct-new', ct:true, t:'새 계약서 쓰기', steps:[
     ['종류 고르기', '계약 › 계약서 작성에서 종류와 거래유형을 고르고 ‘계약서 만들기’를 누릅니다.'],
     ['서류로 먼저 채우기', '‘서류로 채우기’ 탭에 등기부 · 건축물대장 · 토지이용계획을 올리면 계약서와 확인·설명서 칸이 함께 채워집니다. 휴대폰은 ‘사진 찍기’로 바로 올립니다.'],
+    ['계약체결 문자 적용', '보낸 계약체결 문자가 있으면 ‘계약체결 문자 적용’을 눌러 목록에서 고릅니다. 금액 · 날짜가 작성 중인 계약서에 채워집니다. PC 는 왼쪽 ‘기능’ 칸(계약서에 직접 입력할 때는 서류 위 단추 줄), 휴대폰은 입력 칸 맨 위에 있습니다.'],
     ['입력하고 확인', '‘입력’ 탭에서 남은 칸을 채웁니다. PC 는 오른쪽에 미리보기가 늘 보이고, 금액은 한글로도 보여 줍니다.'],
     ['인쇄', '계좌번호 · 서명 칸은 비워서 인쇄됩니다. 주민등록번호는 적어서 인쇄할 수 있고, 저장되는 것은 생년월일(앞 여섯 자리)뿐입니다 - 뒷자리는 저장하지 않아 저장 · 확정하면 지워집니다.'] ] },
   { g:'계약서', id:'ct-special', ct:true, t:'특약 넣고 순서 바꾸기', steps:[
@@ -14703,10 +14723,11 @@ const PHELP = [
     ['지워지는 것', '작성 중 계약서는 휴지통에 넣은 지 30일이 지나면 지워집니다. 확정본은 저절로 지워지지 않습니다.'],
     ['자동 보관', '목록 위 ‘완료 · 취소 건은 3개월 뒤 자동으로 보관함으로’를 켜 두면 알아서 내려갑니다.'],
     ['영구 삭제', '휴지통의 계약서를 바로 지우는 ‘영구 삭제’는 대표만 할 수 있습니다. 확정본도 휴지통에 넣은 뒤 지울 수 있습니다.'] ] },
-  { g:'정리', id:'ext', ct:true, t:'다른 사무소가 쓴 계약서 올리기', steps:[
-    ['목록 아래에서', '계약서 목록 아래 ‘다른 사무소가 쓴 계약서’에서 ‘+ 다른 사무소 계약서 올리기’를 누릅니다.'],
-    ['적고 파일 올리기', '소재지 · 거래 · 작성한 사무소 · 계약일 · 중도금일 · 잔금일을 적고, 계약서 파일(PDF · 사진)을 올립니다.'],
-    ['일정도 같이', '날짜는 대시보드 달력 · 다가오는 일정 · 아침 알림 · 달력 구독에 같이 들어갑니다.'] ] },
+  { g:'정리', id:'ext', ct:true, t:'공동중개 · 전자계약 계약서 올리기', steps:[
+    ['목록 아래에서', '계약서 목록 아래 ‘올린 계약서’에서 ‘+ 계약서 올리기 (공동중개 · 전자계약)’를 누릅니다.'],
+    ['적고 파일 올리기', '구분(공동중개 · 전자계약) · 소재지 · 거래 · 금액 · 계약일 · 중도금일 · 잔금일을 적고, 계약서 파일(PDF · 사진)을 올립니다. 계약현황 표에도 한 줄로 보입니다.'],
+    ['일정도 같이', '날짜는 대시보드 달력 · 다가오는 일정 · 아침 알림 · 달력 구독에 같이 들어갑니다.'],
+    ['부속서류 쓰기', '올린 계약서 줄의 ‘부속서류 쓰기’를 누르면 그 계약의 소재지 · 금액 · 날짜가 들어간 잔금정산서 · 영수증이 열립니다. 나머지는 서류의 밑줄 칸에 바로 적습니다.'] ] },
 ];
 /* 지금 사람에게 보일 안내 - 계약서 안내는 계약서 권한이 있을 때만, 직원 관리는 대표만, 대화방은 손님 대화 권한 */
 const PHELP보임 = () => PHELP.filter(a => !(a.ct && 계약막힘()) && !(a.boss && (직원() || ownerSide())) && !(a.room && !권한('room')));
@@ -15426,6 +15447,22 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.10.1', 날:'2026-12-10', 줄:[ '시험 환경 - 시험 주소(test 브랜치 미리보기)에서 쓸 시험용 DB 를 연결했습니다 · 운영 주소는 그대로 운영 DB 를 씁니다' ] },
+  { v:'26.12.8.5', 날:'2026-12-08', 줄:[ '계약서 작성 (파트너) - 보낸 계약체결 문자를 목록에서 골라 적용하는 단추 이름을 ‘계약체결 문자 적용’으로 바꾸고, ‘계약서에 직접 입력’ 방식에서도 서류 위 단추 줄에 보이게 했습니다', '계약서를 바로 열었을 때 보낸 기록이 있는데도 ‘기록이 없습니다’로 보이던 것을 고쳤습니다 · 도움말 ‘새 계약서 쓰기’에 쓰는 법을 적었습니다' ] },
+  { v:'26.12.8.4', 날:'2026-12-08', 줄:[ '계약서 특약 (파트너) - 주택(아파트) 기본 특약을 새 문구로 바꿨습니다: 매매 8개(시설 상태 · 수리 책임 · 하자담보 · 근저당 말소 · 새 권리 설정·임대차 금지 · 세금·공과금 정산 · 기타 · 첨부서류), 임대차 13개(시설 상태 · 수선 책임 · 시설물 사용·설치 동의 · 원상회복 · 대출·보증보험 협조 · 보증금 반환 방법 · 선순위 설정 금지 · 퇴거 고지 · 중도해지 중개보수 · 작성일·체결일 · 임대차 신고 안내 · 기타 · 첨부서류). 이미 만든 계약서의 특약은 그대로입니다',
+    '추가특약사항 - 주택 매매에 가압류·압류 말소 · 잔금 전 인테리어 공사 · 두고 가는 물건 · 임차인 퇴거(미승계) · 임차인 승계 · 초과 손해 배상 · 현장 미확인, 주택 임대차에 신축 첫 입주 하자보수 · 보증보험 거절 시 해제 · 선순위 근저당 확인 · 반려동물 허용 · 반려동물 금지 · 실내 흡연 금지 · 입주 전 수리 약정 · 현장 미확인을 한 항목씩 넣었습니다. 이미 추가특약 목록이 있는 사무소에는 새 항목만 한 번 더해집니다(전에 있던 항목은 그대로)',
+    '추가특약 단추 - 내 목록이 비어 있을 때 ‘+ 추가N’ 단추가 다른 문구를 넣던 것을 고쳤습니다' ] },
+  { v:'26.12.8.3', 날:'2026-12-08', 줄:[ '파기 관리 보관 기간 기준 - 계약은 매매 · 임대차 모두 잔금일부터 5년(갱신계약이 있으면 새 잔금일), 계약 없이 의뢰만 한 손님은 접수일(장부에 올린 날)부터 3년 · 의뢰가 계약으로 이어진 거래완료 물건은 거래완료일부터 5년 · 저절로 지우지 않고 대표가 확인한 뒤 [모두 파기]는 그대로' ] },
+  { v:'26.12.8.2', 날:'2026-12-08', 줄:[ '매물 등록 · 매물장부 (파트너) - 관리비에 ‘확인설명서 포함 비목’ 체크가 생겼습니다(전기료 · 수도료 · 가스사용료 · 난방비 · 인터넷 사용료 · TV 수신료 · 그 밖의 비목). 항목별 금액은 지금 그대로 적고, 관리비에 포함되는 비목만 체크하면 매물장부 ‘적은 내용’에 같이 보입니다' ] },
+  { v:'26.12.7.8', 날:'2026-12-07', 줄:[ '계약현황 - 올린 계약서(공동중개 · 전자계약)만 있는 사무소도 계약현황 표에 그 줄이 보입니다(작성한 계약서가 없으면 ‘올린 계약이 없습니다’ 가 뜨던 것)', '부속서류 빈 양식 · 올린 계약서의 부속서류 쓰기 - 적은 글은 저장하지 않으므로 임시저장 · 확정본으로 저장 · 초안 링크 · 확인설명서 만들기 단추를 뺐습니다(누르면 계약서가 목록에 한 줄 새로 생기던 것)' ] },
+  { v:'26.12.7.7', 날:'2026-12-07', 줄:[ '계약서 올리기 (파트너) - 공동중개(다른 사무소 작성)뿐 아니라 전자계약으로 쓴 계약서도 올려 계약서 목록 아래 ‘올린 계약서’ · 계약현황 표 · 달력에 보입니다(구분: 공동중개 · 전자계약)', '올린 계약서의 ‘부속서류 쓰기’ - 그 계약의 소재지 · 금액 · 날짜가 들어간 잔금정산서 · 영수증을 열고 나머지는 밑줄 칸에 바로 적습니다' ] },
+  { v:'26.12.7.6', 날:'2026-12-07', 줄:[ '부속서류 빈 양식에 쓰기 (파트너) - 영수증 · 잔금정산서 · 물품인계 확인서 · 위임장 · 개인정보 동의서의 밑줄 칸을 눌러 바로 적고 인쇄합니다(적은 글은 저장하지 않음) · 중도금 영수증을 골라도 계약금으로 열리던 것 · 빈 양식 화면에서는 공제증서 출력 단추를 뺌' ] },
+  { v:'26.12.7.5', 날:'2026-12-07', 줄:[ '매물장부 - 아파트는 토지면적과 대지면적(대지권)을 채워야 노출할 수 있습니다(파트너 요청). 등록 화면의 두 칸에 * 표시가 붙습니다' ] },
+  { v:'26.12.7.4', 날:'2026-12-07', 줄:[ 'Slack 아침 보고의 세로 줄을 접히지 않는 인용 줄로 바꿨습니다 - 긴 내용도 자세히 보기를 누르지 않고 다 보입니다' ] },
+  { v:'26.12.7.3', 날:'2026-12-07', 줄:[ 'Slack 아침 보고를 읽기 쉽게 - 단락마다 세로 줄과 구분선, 단락 안은 작은 제목으로 묶고 항목은 한 줄에 하나, 진행해야 할 것은 맡은 사람별로' ] },
+  { v:'26.12.7.2', 날:'2026-12-07', 줄:[ 'Slack 아침 보고의 어제 요약에 오늘 아침 점검 결과를 한 줄로 싣습니다 - 정상인 날도 몇 개 항목이 모두 정상인지 보입니다' ] },
+  { v:'26.12.7.1', 날:'2026-12-07', 줄:[ 'Slack 아침 보고를 매일 오전 9시 AI.프로젝트 매니저가 올립니다 - 어제 요약 · 진행해야 할 것 · 권고 조치 세 단락. 아침 자동 점검도 9시로 옮겼습니다(건수만 싣고 개인정보는 싣지 않습니다)' ] },
+  { v:'26.12.6.1', 날:'2026-12-06', 줄:[ '아침 자동 점검 결과를 더는 메일로 보내지 않습니다. 점검은 그대로 돌고, 결과는 운영 화면 › 시스템과 Slack 어제 요약(확인할 것)에만 남습니다' ] },
   { v:'26.12.5.2', 날:'2026-12-05', 줄:[ '시험 환경 준비 - 시험 주소(test.beaverknock.co.kr · test 브랜치 주소)에서만 시험 DB 를 쓰고 왼쪽 아래에 시험 띠를 띄웁니다. 운영 주소는 바뀌지 않습니다' ] },
   { v:'26.12.5.1', 날:'2026-12-05', 줄:[ '로그인하지 않고 1:1 문의 화면을 열면 로그인한 손님 메뉴(대시보드 · 매물지도 …)가 보이던 것을 다른 공개 화면처럼 이용 안내 · 자주 묻는 질문 · 파트너 안내 메뉴로 바꿨습니다' ] },
   { v:'26.12.3.4', 날:'2026-12-03', 줄:[ '매일 아침 8시 50분 점검 뒤에 어제 요약(바뀐 것 · 숫자 · 확인할 것)을 #프로젝트_비버노크 Slack 에 한 번 올립니다 - 건수만 싣고 개인정보는 싣지 않습니다' ] },
@@ -16550,8 +16587,8 @@ const dz잔금물음 = rows => !rows.length ? '' : `<section class="dz-card dz-s
     ${rows.map(r => `<div class="dz-settle-r"><button type="button" class="dz-settle-t" data-act="ct-open" data-v="${esc(r.id)}">${esc(r.title || '소재지 미입력')}</button>
       <span class="dz-settle-b"><button type="button" class="btn pri sm" data-act="settle-done" data-v="${esc(r.id)}">완료</button><button type="button" class="btn sec sm" data-act="settle-later" data-v="${esc(r.id)}">아직 (1시간 뒤)</button></span></div>`).join('')}
   </section>`;
-/* 파기 관리 (2026-11-30 한실장 결정 '모두 파기') - 거래가 끝난 날부터 5년(매매 = 잔금일, 임대차 = 만기일 · 갱신하면 새 만기일),
-   계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 3년. 저절로 지우지 않는다 - 기간이 지난 건을 대표에게 보이고,
+/* 파기 관리 (2026-11-30 한실장 결정 '모두 파기') - 잔금일부터 5년(매매 · 임대차 모두 · 갱신하면 새 잔금일, 2026-12-08 결정),
+   계약 없이 의뢰만 한 손님(매물장부 의뢰인)은 접수일부터 3년 · 의뢰가 계약으로 이어진 거래완료 물건은 5년. 저절로 지우지 않는다 - 기간이 지난 건을 대표에게 보이고,
    확인한 뒤 [모두 파기] 를 누르면 그 건의 자료가 전부 지워진다(서버 _contract.js 계약파기 · feed.js purgeRun 이 기간을 다시 센다).
    일부를 남겨 두는 선택지는 두지 않는다(결정 3번). 직원에게는 보이지 않는다(서버도 대표만) */
 const PRG = { rows: null, busy: false, err: false, at: 0, run: '' };
@@ -16564,8 +16601,8 @@ function prgLoad(){
 }
 const pg날 = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `${d.slice(0, 4)}. ${+d.slice(5, 7)}. ${+d.slice(8)}.` : '';
 function pg설명(x){
-  if(x.kind === 'listing') return `${x.done ? '거래완료 물건' : '계약 없이 의뢰만'} · 목록에서 나간 날 ${pg날(x.끝)} · ${x.done ? 5 : 3}년 지남 · ${[x.memo ? '의뢰인 정보' : '', x.pics ? `사진 ${x.pics}장` : ''].filter(Boolean).join(' · ')}`;
-  return `${x.lease ? '임대차 · 만기' : '매매 · 잔금'} ${pg날(x.끝)} · 5년 지남 · 계약서 ${x.n}장${x.sealed ? `(확정본 ${x.sealed})` : ''}${x.room ? ' · 대화방' : ''}`;
+  if(x.kind === 'listing') return `${x.done ? '거래완료 물건 · 거래완료일' : '계약 없이 의뢰만 · 접수일'} ${pg날(x.끝)} · ${x.done ? 5 : 3}년 지남 · ${[x.memo ? '의뢰인 정보' : '', x.pics ? `사진 ${x.pics}장` : ''].filter(Boolean).join(' · ')}`;
+  return `${x.lease ? '임대차' : '매매'} · 잔금일 ${pg날(x.끝)} · 5년 지남 · 계약서 ${x.n}장${x.sealed ? `(확정본 ${x.sealed})` : ''}${x.room ? ' · 대화방' : ''}`;
 }
 function dz파기관리(){
   if(직원() || !세션있음()) return '';
@@ -16573,7 +16610,7 @@ function dz파기관리(){
   const L = PRG.rows || [];
   if(!L.length) return '';
   return `<section class="dz-card dz-settle dz-purge" aria-label="파기 관리">
-    <div class="dz-chh"><b class="dz-ct">${dzIco('doc', 17)} 파기 관리 - 보관 기간이 지난 자료 <span class="num">${L.length}</span>건</b><span class="dz-settle-s">거래가 끝난 날부터 5년(계약 없이 의뢰만 한 손님은 3년)이 지났습니다 · 저절로 지우지 않습니다</span></div>
+    <div class="dz-chh"><b class="dz-ct">${dzIco('doc', 17)} 파기 관리 - 보관 기간이 지난 자료 <span class="num">${L.length}</span>건</b><span class="dz-settle-s">잔금일부터 5년(계약 없이 의뢰만 한 손님은 접수일부터 3년)이 지났습니다 · 저절로 지우지 않습니다</span></div>
     ${L.map(x => { const k = `${x.kind}|${x.id}`;
       return `<div class="dz-settle-r"><span><button type="button" class="dz-settle-t" ${x.kind === 'contract' ? `data-act="ct-open" data-v="${esc(x.id)}"` : 'data-go="#/partner/listings"'}>${esc(x.title || (x.kind === 'listing' ? '이름 없는 물건' : '소재지 미입력'))}</button><span class="dz-purge-m">${esc(pg설명(x))}</span></span>
       <span class="dz-settle-b"><button type="button" class="btn sec sm" data-act="purge-run" data-v="${esc(k)}"${PRG.run ? ' disabled' : ''}>${PRG.run === k ? '파기하는 중…' : '모두 파기'}</button></span></div>`; }).join('')}
@@ -16978,14 +17015,21 @@ const CT_SALE_CLAUSES = [
 ];
 
 /* 특약 문구 모음 - 중개사가 골라 넣고 고쳐 쓴다. 빈칸 (    ) 은 손으로 적어도 된다 */
+/* 2026-12-08 파트너 '주택(아파트) 중개특약 보완' - 선택 특약은 추가특약으로 한 항목씩(설명 ※ 줄은 넣지 않는다). 이름은 CT_보완특약 과 같게 */
 const CT_HOME_SPECIALS = [
+  ['신축 첫 입주 하자보수', '임차인은 임대인의 하자보수 신청과 보수 공사에 출입 허용 등으로 협조한다.'],
+  ['보증보험 거절 시 해제', '보증기관의 심사 결과 임차인에게 책임 없는 사유로 보증보험 가입이 거절된 경우, 임차인은 잔금 지급 전까지 이 계약을 해제할 수 있으며, 임대인은 받은 계약금을 임차인에게 반환한다.'],
+  ['선순위 근저당 확인', '임차인은 등기사항증명서상 선순위 근저당권(채권최고액 금 (          )원)이 설정되어 있음을 확인하고 계약을 체결한다.'],
+  ['반려동물 허용', '임대인은 임차인이 반려동물(종류: (     ), (   )마리)을 기르는 것에 동의한다. 임차인은 반려동물로 인한 시설물 훼손, 오염, 냄새 등을 퇴거 시 원상회복하며, 소음 등으로 다른 세대에 끼친 손해는 임차인이 책임진다.'],
+  ['반려동물 금지', '임차인은 임대인의 동의 없이 반려동물을 기르지 아니한다. 이를 위반하여 생긴 시설물 훼손 등은 임차인이 원상회복한다.'],
+  ['실내 흡연 금지', '임차인은 목적물 실내(베란다·화장실 포함)에서 흡연하지 아니한다. 이를 위반한 경우 도배 교체, 탈취, 특수 청소 등 원상회복에 드는 비용은 임차인이 부담한다.'],
+  ['입주 전 수리 약정', '임대인은 잔금일 전까지 (도배, 장판 교체, (     ) 수리 등)을 임대인의 비용으로 마친다. 잔금일까지 마치지 못한 경우 임차인은 입주 후 직접 시공하고, 그 비용은 금 (          )원(또는 임대인이 미리 받은 견적 금액)을 한도로 임대인에게 청구할 수 있다.'],
+  ['현장 미확인(임차인)', '임차인은 중개사의 현장 확인 권유에도 불구하고 본인의 의사로 목적물을 직접 확인하지 않고 계약을 체결하며, 현장을 확인하지 않아 생기는 시설 상태 등에 관한 사항은 임차인이 책임진다.'],
   ['담보 설정 금지', '임대인은 잔금 지급일 다음 날까지 임차주택에 저당권 등 담보권을 설정하지 않는다. 이를 어기면 임차인은 계약을 해제할 수 있고, 임대인은 계약금의 배액과 손해를 배상한다.'],
   ['선순위 채권 말소', '임대인은 잔금 지급과 동시에 등기사항증명서상 채권최고액 금 (          )원의 근저당권을 말소한다.'],
   ['전세자금대출 협조', '임대인은 임차인의 전세자금대출에 필요한 서류 제공 등에 협조한다. 임대인의 사유 없이 대출이 거절되면 이 계약은 없던 것으로 하고 임대인은 받은 계약금을 돌려준다.'],
   ['보증보험 협조', '임대인은 임차인이 전세보증금반환보증에 가입하는 데 필요한 절차에 협조한다.'],
   ['현 시설 상태', '임차인은 임차주택을 직접 보고 현 시설 상태에서 계약하며, 확인한 하자는 별지 사진으로 남긴다.'],
-  ['반려동물', '임차인은 반려동물을 (     )마리까지 기를 수 있다. 반려동물로 생긴 파손은 계약 종료 때 임차인이 원상회복한다.'],
-  ['흡연 금지', '임차인과 동거인은 임차주택 안에서 흡연하지 않는다.'],
   ['못 자국 등', '벽걸이 TV·액자 설치를 위한 못 자국 등 통상의 생활 흔적은 원상회복 대상에 포함하지 않는다.'],
   ['보증금 반환일', '임대인은 계약이 끝나는 날 임차인의 이사와 동시에 보증금을 반환한다.'],
   ['체납 세금 확인', '임대인은 계약일 현재 미납 국세·지방세가 없음을 확인한다. 사실과 다르면 임차인은 계약을 해제하고 계약금의 반환을 청구할 수 있다.'],
@@ -17015,6 +17059,20 @@ const CT_SALE_SPECIALS = [
   ['포함되는 시설', '매매대금에는 (붙박이장·시스템 에어컨·조명 등) 이 포함된다.'],
   ['관리비 정산', '잔금일 기준으로 관리비와 공과금을 정산하며, 선수관리비는 매수인이 매도인에게 지급한다.'],
 ];
+/* 주택(아파트) 매매 추가특약 (2026-12-08 파트너 선택 특약) - 앞 일곱이 파트너 문구, 뒤 넷은 예전 목록에서 기본 특약과 겹치지 않던 것 */
+const CT_HOME_SALE_SPECIALS = [
+  ['가압류·압류 말소', '매도인은 등기부상 가압류(채권자 (     ), 청구금액 금 (          )원)에 대하여 (중도금 또는 잔금) 지급과 동시에 채권자에게 변제하고, 채권자의 가압류 해제(취하) 신청 서류를 갖추어 말소등기가 이루어지도록 하며, 말소가 완료될 때까지 책임진다.'],
+  ['잔금 전 인테리어 공사', '가. 매도인은 매수인이 (   )월 (   )일부터 잔금일 전까지 본 목적물에서 인테리어 공사를 하는 것을 허락한다. 매수인은 인테리어 공사 목적으로만 사용하며, 잔금 지급 전에는 이삿짐 반입이나 전입신고를 하지 아니한다. 잔금일은 공사 여부와 관계없이 계약서에 정한 날로 한다. 나. 인테리어 공사가 착수되면 매도인은 기본 특약 2번(수리 책임)과 3번(하자담보) 조항의 책임을 지지 아니한다. 다만, 공사 착수 전에 매수인이 매도인에게 알린 중대한 하자는 매도인이 책임진다. 다. 공사로 인하여 본 목적물, 공용부분 또는 다른 세대에 생긴 손해(아래층 누수 등)는 매수인이 책임진다. 라. 매수인의 채무불이행으로 계약이 해제되는 경우, 매수인은 자기 비용으로 원상회복하며, 공사한 부분에 대한 비용을 매도인에게 청구하지 아니한다. 다만, 매도인이 원상회복을 요구하지 않는 부분은 그대로 둘 수 있다. 마. 계약이 해제되거나 잔금이 지급되지 않은 경우, 매수인은 반입한 물건을 (   )일 이내에 반출하며, 기한 내 반출하지 않은 물건은 매수인이 소유권을 포기한 것으로 보아 매도인이 임의로 처분하더라도 매수인은 민·형사상 이의를 제기하지 아니한다. 바. 공사대금은 매수인이 전액 부담하며, 매수인은 공사 착수 전 공사업체로부터 유치권 포기 각서를 받아 매도인에게 교부한다. 공사업체 등 제3자의 유치권 행사나 대금 청구로 매도인에게 생긴 손해는 매수인이 모두 배상한다.'],
+  ['두고 가는 물건', '매도인은 ((     ), (     )) 등을 현 상태로 두고 가며, 이에 대하여 매수인에게 별도의 대가를 청구하지 아니한다.'],
+  ['임차인 퇴거(미승계)', '현 임차인(보증금 금 (          )원, 월차임 금 (          )원, 계약기간 (     )년 (   )월 (   )일까지)의 임대차는 매수인이 승계하지 아니하며, 매도인은 잔금일까지 임차인을 퇴거시키고 목적물을 인도한다. 매수인은 임차인이 계약갱신요구권을 행사하지 않고 (     )년 (   )월 (   )일까지 퇴거하기로 한 확인서를 확인하였다. 매도인이 잔금일까지 임차인을 퇴거시키지 못하는 경우, 매수인은 다음 중 하나를 골라 잔금일까지 매도인에게 문자 등으로 알린다. ① 계약 해제: 매도인은 받은 계약금을 반환하고 그와 같은 금액을 손해배상으로 지급한다. ② 계약 유지: 잔금일은 임차인이 퇴거하는 날로 미루고, 매도인은 원래 잔금일 다음 날부터 퇴거하는 날까지 하루 금 (          )원의 지연배상금을 미뤄진 잔금일에 잔금과 별도로 매수인에게 지급한다. 매수인이 ②를 고른 뒤에도 원래 잔금일부터 (   )일이 지나도록 임차인이 퇴거하지 않으면, 매수인은 ①에 따라 계약을 해제할 수 있다.'],
+  ['임차인 승계', '매수인은 현 임차인(보증금 금 (          )원, 월차임 금 (          )원, 계약기간 (     )년 (   )월 (   )일까지)의 임대차를 승계하며, 임대차보증금은 잔금에서 공제한다. 월차임은 잔금일을 기준으로 정산하며, 매수인은 현 임대차 조건과 계약갱신요구권 행사 여부를 확인하였다.'],
+  ['초과 손해 배상', '매도인 또는 매수인의 채무불이행으로 이 계약이 해제되는 경우, 위반한 당사자는 상대방에게 계약금 상당액을 손해배상으로 지급하며, 상대방에게 실제로 생긴 손해가 이를 넘는 때에는 그 초과 손해도 배상한다.'],
+  ['현장 미확인(매수인)', '매수인은 중개사의 현장 확인 권유에도 불구하고 본인의 의사로 목적물을 직접 확인하지 않고 계약을 체결하며, 현장을 확인하지 않아 생기는 시설 상태 등에 관한 사항은 매수인이 책임진다.'],
+  ...CT_SALE_SPECIALS.filter(x => ['대출 승계', '토지거래허가', '자금조달계획서', '포함되는 시설'].includes(x[0])),
+];
+/* 이미 추가특약 목록을 가진 사무소에도 한 번 더해 줄 새 항목(2026-12-08) - 제목이 그대로 추가특약 이름이 된다 */
+const CT_보완특약 = new Set(['가압류·압류 말소', '잔금 전 인테리어 공사', '두고 가는 물건', '임차인 퇴거(미승계)', '임차인 승계', '초과 손해 배상', '현장 미확인(매수인)', '현장 미확인(임차인)',
+  '신축 첫 입주 하자보수', '보증보험 거절 시 해제', '선순위 근저당 확인', '반려동물 허용', '반려동물 금지', '실내 흡연 금지', '입주 전 수리 약정']);
 
 /* ── 새 양식들의 조항 (2026-10-30 대표님 '계약서 종류 전체 목록') ──
    부동산 임대차(주거·상가 아닌 것 - 토지·직접입력)는 민법의 임대차 규정을, 전대차는 민법 제629조·제630조를 따른다. */
@@ -17181,6 +17239,7 @@ const ct계좌줄인가 = s => /^\S{1,8} 계좌 :/.test(String(s || '').trim());
 function ctSpecialSet(doc){
   const F = CT_FORMS[doc.form] || CT_FORMS['home-lease'];
   if(doc.form === 'lease'){ const g = ct군(doc); return g === 'home' ? CT_HOME_SPECIALS : g === 'shop' ? CT_SHOP_SPECIALS : CT_GEN_SPECIALS; }
+  if(doc.form === 'sale' && ct군(doc) === 'home') return CT_HOME_SALE_SPECIALS;
   return F.specials;
 }
 /* 내 특약 문구함 (2026-10-30 대표님) - 자주 쓰는 특약을 묶음별로 저장해 두고 불러 쓴다(bk_agent.settings.phrases).
@@ -17205,33 +17264,37 @@ function ct묶음문구(list, g, sub){
    없으면 아래 비버노크 기본(주택 매매 · 주택 임대차)을 넣는다. 상가 · 토지 기본 특약은 아직 받지 않았다 - 그 계약서는 빈 특약으로 시작한다.
    번호는 그릴 때 매기므로 문구에 번호를 적지 않는다 */
 const CT_신고특약 = "주택 임대차계약 신고는 계약일로부터 30일 이내에 관할 주민센터를 방문하거나 국토교통부 부동산거래관리시스템을 통해 계약 당사자인 임대인과 임차인이 '주택 임대차 계약 신고서'에 공동으로 서명 또는 날인하여 신고해야 한다(「부동산 거래신고 등에 관한 법률 시행규칙」 제6조의2제2항).";
+/* 2026-12-08 파트너 '주택(아파트) 중개특약 보완' - 매매 8 · 임대차 13(순서 그대로). 빈칸은 ( ) 로, 설명(※) 줄은 넣지 않는다 */
 const CT_기본특약 = {
   sale: [
-    '현 시설 상태에서의 매매계약이며, 매수인은 현장답사 및 등기사항증명서를 확인하고 계약을 체결한다.',
-    '본 목적물의 중대한 하자(균열·누수·구조적 결함 등)에 대하여는 관련 법규(민법 제580조, 제575조, 제582조)에 따른다. 다만 노후로 인한 경미한 하자(도배·문고리·싱크대 등)는 제외한다.',
-    '잔금 시까지의 각종 세금 및 공과금은 매도인이 부담한다.',
-    '매도인은 등기사항증명서상 설정되어 있는 근저당권(채권최고액 금 (          )원)을 잔금 시까지 전액 상환하고 말소하여야 한다.',
-    '매도인은 등기사항증명서상 새로운 설정행위를 하지 않으며, 잔금일에 소유권 이전에 제한이 없는 상태로 매수인에게 인도한다.',
-    '첨부서류: 중개대상물 확인·설명서, 공제증서',
-    '이 특약에 적지 않은 사항은 민법의 계약에 관한 규정과 부동산 매매 일반 관례에 따른다.',
+    '본 계약은 현 시설 상태에서의 매매계약이며, 매수인은 등기사항증명서를 확인하고 현장을 방문한 후 계약을 체결한다. 현 시설 상태의 기준은 매수인이 현장을 방문한 날(    월    일)로 하며, 그 상태는 첨부한 시설물 점검표에 따른다. #첨부: 시설물 점검표',
+    '시설물 점검표에 매도인의 설명에 따라 적은 내용이 사실과 다른 것으로 확인되거나, 점검일 이후 잔금일까지 시설물이 고장 나거나 훼손된 경우, 매도인은 자기 비용으로 이를 수리하여 점검표에 적힌 상태로 인도한다. 시간상의 이유 등으로 매도인이 잔금일까지 수리하지 못한 경우, 매도인과 매수인이 각각 받은 수리업체 견적 중 낮은 금액을 기준으로 한 수리비 상당액을 잔금일에 잔금과 별도로 매수인에게 지급한다.',
+    '본 목적물의 중대한 하자(구조 안전에 영향을 주는 균열, 누수, 허가 없는 구조변경 등)에 대하여는 관련 법규(민법 제580조, 제575조 제1항, 제582조)에 따른다. 다만, 계약 당시 이미 존재하던 하자에 한하며, 시설물 점검표에 고장 또는 불량으로 기재된 부분과 노후로 인한 경미한 하자(도배, 문고리, 싱크대 등)는 제외한다.',
+    '매도인은 등기부상 설정되어 있는 근저당권(채권최고액 금 (          )원)을 잔금 지급과 동시에 전액 상환하고 말소등기를 신청하며, 말소가 완료될 때까지 책임진다.',
+    '매도인은 계약일 이후 잔금일까지 근저당권 설정 등 새로운 권리 설정이나 임대차 계약 체결을 하지 아니한다. 다만, 매수인의 요청이나 동의에 따른 임대차 계약은 예외로 한다.',
+    '잔금일까지 발생한 각종 세금과 관리비, 전기·가스·수도 요금 등 공과금은 그 명목을 불문하고 매도인이 부담하여 잔금일 기준으로 정산하며, 잔금일 이후에 부과되더라도 잔금일까지의 기간에 해당하는 것은 매도인이 부담한다. 다만, 재산세 등 보유세는 과세기준일인 6월 1일 현재 소유자가 부담하고, 선수관리비는 매수인이 매도인에게 지급한다.',
+    '본 특약에 기재되지 않은 사항은 민법 등 관련 법령과 부동산매매 일반 관례에 따르며, 본 특약이 계약서 본문과 다를 경우 본 특약을 우선한다.',
+    '첨부서류: 중개대상물 확인설명서, 공제증서, 시설물 점검표, 등기사항증명서, 건축물대장, 토지이용계획확인서',
   ],
   lease: [
-    '현 시설물 상태의 임대차계약이며, 등기사항증명서를 확인하고 계약한다.',
-    '계약의 종료 또는 해지로 목적물을 반환할 때 임차인은 원상회복의 책임을 진다. 다만 단순한 시간의 경과로 생긴 건물 노후화나 자연 마모는 원상회복의 책임을 지지 않는다.',
-    '임대인은 임차인의 보증보험 가입에 적극 협조한다.',
-    '임차인이 보증금 대출을 받는 경우, 보증금을 반환할 때 임대인은 임차인의 보증금 대출 상환계좌로 직접 입금하며, 임차인은 이에 협조한다.',
-    '임대인은 이 임대차계약에 앞서는 어떠한 설정행위도 하지 않는다.',
-    '임차인은 세대 안에 설치된 모든 시설물의 유지·보수에 성실히 임하며, 벽면이나 시설물을 파손하는 설치가 필요하면 임대인의 동의를 구한다.',
-    '만기 2개월 전까지 재계약 여부를 임대인에게 알리고, 퇴실을 결정하면 후속 임차인을 맞출 수 있도록 최대한 협조한다.',
-    '임차인의 요청으로 임대차계약을 중도 해지하면 중개보수는 전액 임차인이 부담한다. 다만 차임 상승으로 늘어난 중개보수는 임대인이 부담한다.',
-    '그 밖의 사항은 주택임대차보호법 및 부동산 일반 관례에 따른다.',
+    '본 계약은 현 시설 상태에서의 임대차계약이며, 임차인은 등기사항증명서를 확인하고 현장을 방문한 후 계약을 체결한다. 현 시설 상태의 기준은 임차인이 현장을 방문한 날로 하며, 그 상태는 첨부한 시설물 점검표에 따른다. #첨부: 시설물 점검표',
+    '임대차 기간 중 노후나 자연적으로 생긴 고장으로서 주거 사용에 지장을 주는 주요 수선(보일러 본체, 배관, 누수, 전기 배선 등)은 임대인이 부담하고, 소모품 교체나 간단한 수선(전구, 수전 패킹, 샤워기, 배수구 막힘, 방충망 등)과 임차인의 과실로 생긴 고장은 임차인이 부담한다. 임차인은 수선이 필요한 고장을 발견하면 지체 없이 임대인에게 알린다.',
+    '임차인은 시설물을 선량한 관리자의 주의로 깨끗이 사용하며, 벽면 등에 파손이 생기는 설치(벽걸이 TV 등)가 필요한 경우에는 임대인의 동의를 받는다.',
+    '계약이 종료되거나 해지되어 목적물을 반환하는 경우, 임차인은 첨부한 시설물 점검표의 상태를 기준으로 원상회복한다. 다만, 시간이 지나 생긴 노후화나 자연마모(도배·장판의 변색, 가구를 놓았던 자국 등)는 원상회복하지 아니하며, 3번 조항에 따라 임대인의 동의를 받아 설치한 부분은 그 동의할 때 정한 바에 따른다.',
+    '임대인은 임차인의 보증금 대출 및 보증보험 가입에 협조한다(필요한 서류 교부, 대출기관의 확인 절차 등).',
+    '임차인이 보증금 대출을 받은 경우, 보증금을 반환할 때 임대인은 대출 잔액을 임차인의 대출 상환계좌로 직접 입금하며, 나머지 금액은 임차인에게 직접 지급하거나 대출기관을 통하여 지급할 수 있다. 임차인은 보증금 반환일 전까지 대출기관, 상환계좌, 대출 잔액을 임대인에게 알려야 한다.',
+    '임대인은 계약일부터 임차인이 전입신고를 마친 다음 날까지 근저당권 설정 등 임차인보다 앞서는 권리를 새로 설정하지 아니한다(계약 당시 이미 설정되어 있는 권리는 제외한다). 이를 위반한 경우 임차인은 계약을 해제할 수 있으며, 이때 임대인은 이미 받은 금액 전액을 즉시 반환하고 계약금 상당액을 손해배상으로 지급하되, 임차인에게 실제로 생긴 손해가 이를 넘는 때에는 그 초과 손해도 배상한다. 임차인은 해제하는 대신 임대인에게 (   )일 이내에 해당 권리를 말소할 것을 요구할 수 있으며, 임차인이 위반 사실을 잔금 지급 이후에 알게 된 경우에도 같다.',
+    '임차인은 계약 만료 시 퇴거하려는 경우 만기 2개월 전까지 임대인에게 알리고, 다음 임차인을 맞출 수 있도록 최대한 협조한다.',
+    '임차인의 요청으로 계약기간 중 임대차계약을 해지하는 경우 중개보수는 임차인이 부담하되, 보증금 또는 차임의 증액으로 늘어난 중개보수는 임대인이 부담한다. 다만, 묵시적 갱신 또는 계약갱신요구권 행사로 갱신된 기간 중의 해지는 그러하지 아니하다.',
     '계약서 작성일:                    / 계약 체결일:',
     CT_신고특약,
+    '본 특약에 기재되지 않은 사항은 주택임대차보호법 등 관련 법령과 부동산 임대차 일반 관례에 따르며, 본 특약이 계약서 본문과 다를 경우 본 특약을 우선한다.',
+    '첨부서류: 중개대상물 확인설명서, 공제증서, 시설물 점검표, 등기사항증명서, 건축물대장, 토지이용계획확인서',
   ],
 };
 /* 특약 끝 줄 (2026-11-10 파트너 자료 대조) - '그 밖의 사항은…' · 계약서 작성일 · 신고 안내 · 첨부서류 줄은 늘 맨 끝에 둔다.
    새로 넣는 특약(기본 다시 넣기 · 고르기 · 내 특약 · 서류로 채운 승계 특약)은 이 끝 줄들 앞에 끼운다 - 전에는 맨 뒤에 붙어 '그 밖의 사항' 아래로 갔다 */
-const CT_특약끝 = /^(그 밖의 사항은|이 특약에 적지 않은 사항은|첨부서류|계약서\s*작성일|주택 임대차계약 신고는)/;
+const CT_특약끝 = /^(그 밖의 사항은|이 특약에 적지 않은 사항은|본 특약에 기재되지 않은 사항은|첨부서류|계약서\s*작성일|주택 임대차계약 신고는)/;
 function ct특약넣기(doc, ...글){
   const 목록 = doc.specials || (doc.specials = []);
   let 끝 = 목록.length; while(끝 > 0 && CT_특약끝.test(String(목록[끝 - 1] || '').trim())) 끝--;
@@ -18034,6 +18097,9 @@ function ct방새로(id){
 }
 async function ctSave(silent){
   if(!CT.doc || CT.saving) return false;
+  /* 빈 양식에 쓰기 · 올린 계약서의 부속서류 쓰기(CT.빈쓰기)는 저장하지 않는다 (2026-12-07 화면 점검) - 임시저장을 누르면 계약서가 목록에 한 줄 새로 생겼고
+     (올린 계약서면 같은 소재지의 매매계약서가 겹쳤다), 밑줄 칸에 적은 글은 그 계약서에 들지도 않았다. 인쇄 · PDF 로 남긴다 */
+  if(CT.빈쓰기 && CT.빈쓰기 === CT.doc){ if(!silent) toast('빈 양식은 저장하지 않습니다 - ‘이 서류 인쇄’로 인쇄하거나 PDF 로 남겨 주세요'); return false; }
   if(CT.row && CT.row.status === 'sealed') return false;
   CT.saving = true; render();
   /* 보낸 뒤에도 계속 적을 수 있다 - 보낼 때의 판 번호를 적어 두고, 답이 왔을 때 그 사이 고친 게 있으면
@@ -18072,7 +18138,7 @@ const ct면적 = (v, w=70) => v ? `${esc(String(v))} ㎡` : `${빈칸(w)} ㎡`;
    PC 책상 미리보기에서만 켠다(ct책상HTML). 인쇄 · 초안 링크 · 휴대폰 미리보기는 그대로 종이 모양.
    칸마다 data-cte="종류:경로" - 종류 ct(글) · ct$(금액, 숫자만) · ctd(날짜, '2026년 3월 5일'·'2026-03-05'·'20260305' 다 읽는다)
    · ctc(조항 번호) · cts(특약 번호). 적으면 같은 경로의 왼쪽 칸 값도 바로 바꾼다 */
-let CT편집칸 = false;
+let CT편집칸 = false, CT빈칸적기 = false;
 function ct칸(path, v, w = 120, t = 'text', o = {}){
   if(!CT편집칸) return t === 'area' ? ct면적(v, w) : t === 'date' ? ct날짜(v) : t === 'money' ? (금액글(v) || `금 ${빈칸(140)}원정`)
     : t === 'long' ? (String(v || '').trim() ? esc(String(v)).replace(/\n/g, '<br>') : 빈칸(300)) : ct값(v, w);
@@ -18100,8 +18166,11 @@ function ct날짜읽기(s){
 /* 책상 미리보기 - 계약서 본문이면 바로 적는 칸을 켠다 */
 function ct책상HTML(doc){
   const F = CT_FORMS[doc.form] || {};
+  CT빈칸적기 = true;   /* '빈 양식에 쓰기'로 연 부속 서류만 밑줄 칸을 적는 칸으로(ct빈값입힘) - 계약 건의 부속 서류는 종이 그대로 */
+  try{
   CT편집칸 = !ctSealed() && CT.mode !== 'extra';
   try{ return ct보기HTML(doc); } finally { CT편집칸 = false; }
+  } finally { CT빈칸적기 = false; }
 }
 
 /* ── 필수 항목 (2026-11-06 대표님 '필수 사항을 적지 않으면 확정본 저장이 안 되게 · 어디가 빠졌는지 안내') ──
@@ -19894,11 +19963,13 @@ function cs문자(t = cs지금(), v = CS.vals, none = CS.none){
 function csLoad(){
   if(CS.loading || !세션있음()) return;
   CS.loading = true;
+  /* 계약서 작성 화면의 '계약체결 문자 적용' 창이 떠 있을 때도 다시 그린다 - 대시보드를 거치지 않고 계약서를 바로 열면 기록이 있어도 '없습니다'로 남았다(2026-12-08 파트너) */
+  const 다시 = () => { if(S.route === '#/partner/contracts/sms' || (S.modal && S.modal.type === 'ct-sms-pick')) render(); };
   ctPost({ what:'sms' }).then(({ ok, j }) => {
     CS.loading = false; CS.loaded = true;
     if(ok){ CS.tpls = j.tpls || []; CS.log = j.log || []; CS.need = j.need || ''; CS.err = ''; } else CS.err = j.error || '문자 틀을 불러오지 못했습니다';
-    if(S.route === '#/partner/contracts/sms') render();
-  }).catch(() => { CS.loading = false; CS.loaded = true; CS.err = '네트워크 문제로 문자 틀을 불러오지 못했습니다'; if(S.route === '#/partner/contracts/sms') render(); });
+    다시();
+  }).catch(() => { CS.loading = false; CS.loaded = true; CS.err = '네트워크 문제로 문자 틀을 불러오지 못했습니다'; 다시(); });
 }
 /* 되돌리기 5초를 기다리는 보낸 기록 지우기 - 그 사이 창을 닫거나 새로고침하면 바로 보낸다(keepalive) (2026-11-08 리뷰).
    apiFetch 는 열쇠가 곧 끝나면 갱신부터 기다린다 - 창이 닫히는 동안에는 그 사이에 끊겨 요청이 아예 안 나갔다.
@@ -20372,13 +20443,13 @@ function ct현황표(rows, 외부 = []){
         ${t.permit ? (r.cd ? `<td><span>${날(r.cd)}</span><small>계약일과 같음</small></td>` : '<td class="mute">-</td>') : t.signDate ? `<td><span>${날(t.signDate)}</span><small>계약금 일부</small></td>` : '<td class="mute">미정</td>'}
         ${칸날(r.cd, 원(r.down))}${+r.mid ? 칸날(t.midDate || r.md, 원(중), !!(t.midDate && r.md && t.midDate !== r.md)) : '<td class="mute">-</td>'}${칸날(t.balanceDate || r.bd, 원(잔), !!(t.balanceDate && r.bd && t.balanceDate !== r.bd))}</tr>`; }).join('')}
     ${외부.map(e => `<tr data-act="ext-edit" data-v="${esc(e.id)}" tabindex="0">
-        <td>${e.state ? `<span class="badge ${e.state === 'done' ? 'b-ok' : 'b-warn'}">${e.state === 'done' ? '완료' : '취소'}</span>` : '<span class="badge b-mute">진행</span>'}<small class="ct-tag">공동중개</small></td>
-        <td><b>${esc(e.kind)}</b><small>다른 사무소 작성${e.file ? ' · 파일 있음' : ''}</small></td>
+        <td>${e.state ? `<span class="badge ${e.state === 'done' ? 'b-ok' : 'b-warn'}">${e.state === 'done' ? '완료' : '취소'}</span>` : '<span class="badge b-mute">진행</span>'}<small class="ct-tag">${e.ec ? '전자계약' : '공동중개'}</small></td>
+        <td><b>${esc(e.kind)}</b><small>${e.ec ? '전자계약 · 올린 계약서' : '다른 사무소 작성'}${e.file ? ' · 파일 있음' : ''}</small></td>
         <td class="obj">${esc(e.title)}</td><td colspan="2"><small>작성 사무소</small><b>${esc(e.office || '-')}</b>${e.memo ? `<small>${esc(e.memo)}</small>` : ''}</td>
         <td class="mute">-</td><td class="mute">-</td><td class="mute">-</td><td class="mute">-</td>
         ${칸날(e.cd, e.price ? won(e.price) + ((e.chg || []).includes('price') ? ' · 금액 바뀜' : '') : '', (e.chg || []).includes('cd'))}${칸날(e.md, '', (e.chg || []).includes('md'))}${칸날(e.bd, '', (e.chg || []).includes('bd'))}</tr>`).join('')}
     </tbody></table></div>
-    <p class="sub ct-tbl-note">상태는 표에서 바로 바꿉니다 · ‘고치기’로 날짜 · 금액 · 당사자를 바로 고칩니다(확정본은 날짜만) · ‘공동중개’ 줄은 다른 사무소가 쓴 계약서로, 누르면 날짜 · 금액을 고칩니다 · 처음 정한 날짜에서 바뀐 칸은 주황색 · 밑줄 이름은 누르면 그 손님 대화방 · 이름 아래는 연락처 · 30일 안에 다가오는 날짜는 보라색 · 계약체결일은 계약서의 ‘일정 · 체크’에서 적습니다.</p>`;
+    <p class="sub ct-tbl-note">상태는 표에서 바로 바꿉니다 · ‘고치기’로 날짜 · 금액 · 당사자를 바로 고칩니다(확정본은 날짜만) · ‘공동중개’ · ‘전자계약’ 줄은 올린 계약서로, 누르면 날짜 · 금액을 고칩니다 · 처음 정한 날짜에서 바뀐 칸은 주황색 · 밑줄 이름은 누르면 그 손님 대화방 · 이름 아래는 연락처 · 30일 안에 다가오는 날짜는 보라색 · 계약체결일은 계약서의 ‘일정 · 체크’에서 적습니다.</p>`;
 }
 /* 줄 단추 - 복사 · 내리기 · 휴지통 · 되돌리기 · 영구 삭제(휴지통의 계약서, 대표만 - 2026-11-19 확정본도 대표가 직접 지운다. 저절로 지워지지는 않는다). PC 는 마우스를 올리면, 휴대폰은 줄 아래에 */
 function ct행단추(r){
@@ -20430,7 +20501,7 @@ function ctListPageHTML(모두){
   if(CT.view == null){ try{ CT.view = localStorage.getItem('bk.ctView') === 'table' ? 'table' : ''; }catch(_){ CT.view = ''; } }
   /* 계약현황의 '갱신' 탭 (2026-11-12 파트너 기획 D14) - 계약현황에서는 목록에 신규 계약만, 갱신 계약은 갱신 탭에 따로. 계약서 목록 화면은 그대로 */
   if(!CT.현황 && CT.bin === 'renew') CT.bin = '';
-  const 현황 = !!CT.현황, 갱신탭 = 현황 && CT.bin === 'renew';
+  const 현황 = !!CT.현황, 갱신탭 = 현황 && CT.bin === 'renew';   /* 올린 계약서만 있어도 현황 표를 그린다(2026-12-07 화면 점검 - 우리 계약서가 0건이면 표 대신 "올린 계약이 없습니다" 가 떴다) */
   const 칸 = ['arch', 'trash'].includes(CT.bin) ? CT.bin : '';
   const 같이 = !칸 && CT.qall && String(CT.q || '').trim();   /* '보관함도 찾기' (2026-11-17 파트너 D14) - 찾는 말이 있을 때만 보관함 계약서도 섞는다 */
   const 뒤판 = ct앞판모음(모두, false), 앞판임 = r => !ct보관칸(r) && 뒤판.has(r.id);
@@ -20457,7 +20528,7 @@ function ctListPageHTML(모두){
     <div class="ct-lay${일정 ? '' : ' one'}">
       <div class="ct-main">${칸줄}${자동칸}${칸말}${칸 ? '' : ct요약HTML(새판)}${전체.length ? ct찾기줄() : ''}
         ${전체.length && !isMo() ? `<div class="ct-chips ct-viewsw" role="group" aria-label="보는 방식">${[['', '목록'], ['table', '계약현황 표']].map(([k, t]) => `<button type="button" class="chip${(CT.view || '') === k ? ' on' : ''}" aria-pressed="${(CT.view || '') === k}" data-act="ct-view" data-v="${k}">${t}</button>`).join('')}</div>` : ''}
-        ${CT.view === 'table' && !isMo() && 전체.length ? (전체.length > 새판.length ? `<p class="sub ct-tbl-old" style="margin:0 0 8px;font-size:12.5px">확정 후 수정 중인 계약은 한 줄로 보여 드립니다(새 판을 확정하기 전에는 앞 확정본) - ${전체.length - 새판.length}건은 목록 보기에서 함께 보입니다</p>` : '') + ct현황표(ctFilter(새판).filter(r => !(CT_FORMS[r.form] || {}).explain), 현황 && !칸 && !갱신탭 ? ct외부줄들() : []) : ctRowsHTML(전체, ctFilter(전체), false)}
+        ${CT.view === 'table' && !isMo() && (전체.length || (현황 && !칸 && !갱신탭 && ct외부줄들().length)) ? (전체.length > 새판.length ? `<p class="sub ct-tbl-old" style="margin:0 0 8px;font-size:12.5px">확정 후 수정 중인 계약은 한 줄로 보여 드립니다(새 판을 확정하기 전에는 앞 확정본) - ${전체.length - 새판.length}건은 목록 보기에서 함께 보입니다</p>` : '') + ct현황표(ctFilter(새판).filter(r => !(CT_FORMS[r.form] || {}).explain), 현황 && !칸 && !갱신탭 ? ct외부줄들() : []) : ctRowsHTML(전체, ctFilter(전체), false)}
         ${칸 ? '' : ctExtHTML()}</div>
       ${일정 ? `<aside class="ct-aside">${일정}</aside>` : ''}
     </div>`;
@@ -20491,14 +20562,14 @@ function ctExtLoad(){
   if(CT.extLoading || !세션있음()) return;
   CT.extLoading = true;
   ctPost({ what:'contract-ext' }).then(({ ok, j }) => { CT.extLoading = false; CT.extLoaded = true;
-    if(ok){ CT.ext = j.list || []; CT.extErr = ''; } else CT.extErr = j.error || '다른 사무소 계약서를 불러오지 못했습니다'; render();
+    if(ok){ CT.ext = j.list || []; CT.extErr = ''; } else CT.extErr = j.error || '올린 계약서를 불러오지 못했습니다'; render();
   }).catch(() => { CT.extLoading = false; CT.extLoaded = true; CT.extErr = '네트워크 문제로 불러오지 못했습니다'; render(); });
 }
 /* 일정 - 서버 _ext.js 외부일정과 같게. 취소한 건은 뺀다 */
 function ct외부일정(e){
   if(!e || e.state === 'cancel') return [];
   const out = [];
-  if(e.cd) out.push({ k: 'contract', 이름: '계약일', 날: e.cd, 메모: '공동중개 계약입니다' });
+  if(e.cd) out.push({ k: 'contract', 이름: '계약일', 날: e.cd, 메모: e.ec ? '전자계약입니다' : '공동중개 계약입니다' });
   if(e.md) out.push({ k: 'mid', 이름: '중도금', 날: e.md, 메모: '중도금 입금을 확인하세요' });
   if(e.bd) out.push({ k: 'balance', 이름: '잔금', 날: e.bd, 메모: e.state === 'done' ? '잔금 마침' : '잔금 준비를 확인하세요' });
   return out;
@@ -20506,7 +20577,7 @@ function ct외부일정(e){
 function ct외부일정들(){
   if(typeof 세션있음 !== 'function' || !세션있음() || 계약막힘()) return [];
   if(!CT.extLoaded && !CT.extLoading) setTimeout(ctExtLoad);
-  return (CT.ext || []).flatMap(x => ct외부일정(x).map(v => ({ ...v, r: { id: '', title: `${x.title} (공동중개)` }, ext: x.id })));
+  return (CT.ext || []).flatMap(x => ct외부일정(x).map(v => ({ ...v, r: { id: '', title: `${x.title} (${x.ec ? '전자계약' : '공동중개'})` }, ext: x.id })));
 }
 const ct점날 = d => String(d || '').replace(/-/g, '.');
 function ctExtHTML(){
@@ -20514,14 +20585,14 @@ function ctExtHTML(){
   if(!CT.extLoaded && !CT.extLoading) setTimeout(ctExtLoad);
   const L = CT.ext || [], 편집 = 권한('ct_edit'), q = String(CT.q || '').trim();
   const 보일 = q ? L.filter(e => [e.title, e.office, e.kind, e.memo].join(' ').includes(q)) : L;
-  return `<div class="card pad ct-sec ct-ext"><h2>다른 사무소가 쓴 계약서 <span class="sub" style="font-weight:500;font-size:13.5px">공동중개 · ${L.length}건 · 일정이 달력 · 알림에 같이 들어갑니다</span></h2>
-    ${CT.extNeed ? '<p class="ct-note">다른 사무소 계약서 올리기는 준비 중입니다 - 곧 열립니다. 파일 없이 일정만 적어 두는 것은 지금도 됩니다.</p>' : CT.extErr ? `<p class="ct-note">${esc(CT.extErr)}</p>` : ''}
+  return `<div class="card pad ct-sec ct-ext"><h2>올린 계약서 <span class="sub" style="font-weight:500;font-size:13.5px">공동중개 · 전자계약 · ${L.length}건 · 계약현황 표와 달력 · 알림에 같이 들어갑니다</span></h2>
+    ${CT.extNeed ? '<p class="ct-note">계약서 파일 올리기는 준비 중입니다 - 곧 열립니다. 파일 없이 일정만 적어 두는 것은 지금도 됩니다.</p>' : CT.extErr ? `<p class="ct-note">${esc(CT.extErr)}</p>` : ''}
     ${보일.length ? `<ul class="ct-extl">${보일.map(e => `<li><div class="ct-extm"><b>${esc(e.title)}${e.state ? ` <i class="ct-extst ${e.state}">${e.state === 'done' ? '완료' : '취소'}</i>` : ''}</b>
-        <span>${esc([e.kind, e.office ? e.office + ' 작성' : '', e.price ? won(e.price) + '원' : ''].filter(Boolean).join(' · '))}</span>
+        <span>${esc([e.ec ? '전자계약' : '공동중개', e.kind, e.office ? e.office + ' 작성' : '', e.price ? won(e.price) + '원' : ''].filter(Boolean).join(' · '))}</span>
         <small>${esc([e.cd ? '계약 ' + ct점날(e.cd) : '', e.md ? '중도금 ' + ct점날(e.md) : '', e.bd ? '잔금 ' + ct점날(e.bd) : ''].filter(Boolean).join(' · ') || '날짜 없음')}${e.memo ? ` · ${esc(e.memo)}` : ''}</small></div>
-      <div class="ct-exta eqb">${e.file ? `<button type="button" class="btn sec sm" data-act="ext-file" data-v="${esc(e.id)}">파일 보기</button>` : ''}${편집 ? `<button type="button" class="btn tool sm" data-act="ext-edit" data-v="${esc(e.id)}">고치기</button><button type="button" class="btn tool sm" data-act="ext-del" data-v="${esc(e.id)}">${CT.extDel === e.id ? '한 번 더 누르면 지웁니다' : '지우기'}</button>` : ''}</div></li>`).join('')}</ul>`
-      : `<p class="sub" style="margin:0;line-height:1.6">${q && L.length ? '찾는 말에 맞는 계약서가 없습니다.' : '상대 사무소가 작성한 계약서를 올려 두면 여기 모이고, 계약일 · 중도금 · 잔금 일정을 같이 챙깁니다.'}</p>`}
-    ${편집 ? `<button type="button" class="btn tool sm" data-act="ext-new" style="align-self:flex-start">+ 다른 사무소 계약서 올리기</button>` : ''}
+      <div class="ct-exta eqb">${e.file ? `<button type="button" class="btn sec sm" data-act="ext-file" data-v="${esc(e.id)}">파일 보기</button>` : ''}<button type="button" class="btn tool sm" data-act="ext-extra" data-v="${esc(e.id)}" title="이 계약의 소재지 · 금액 · 날짜를 넣은 잔금정산서 · 영수증을 엽니다">부속서류 쓰기</button>${편집 ? `<button type="button" class="btn tool sm" data-act="ext-edit" data-v="${esc(e.id)}">고치기</button><button type="button" class="btn tool sm" data-act="ext-del" data-v="${esc(e.id)}">${CT.extDel === e.id ? '한 번 더 누르면 지웁니다' : '지우기'}</button>` : ''}</div></li>`).join('')}</ul>`
+      : `<p class="sub" style="margin:0;line-height:1.6">${q && L.length ? '찾는 말에 맞는 계약서가 없습니다.' : '다른 사무소가 쓴 계약서(공동중개)나 전자계약으로 쓴 계약서를 올려 두면 여기와 계약현황 표에 보이고, 계약일 · 중도금 · 잔금 일정을 같이 챙깁니다. 올린 뒤 ‘부속서류 쓰기’로 그 계약의 잔금정산서 · 영수증을 씁니다.'}</p>`}
+    ${편집 ? `<button type="button" class="btn tool sm" data-act="ext-new" style="align-self:flex-start">+ 계약서 올리기 (공동중개 · 전자계약)</button>` : ''}
   </div>`;
 }
 function ctExt창HTML(){
@@ -20532,9 +20603,10 @@ function ctExt창HTML(){
   const 파일 = E.newFile ? `<b>${esc(E.newFile.name)}</b> <span class="sub">${fu크기(E.newFile.size)} · 저장하면 올라갑니다</span>`
     : E.file ? `<b>${esc(E.file.name)}.${esc(E.file.ext)}</b> <span class="sub">${fu크기(E.file.size)}</span>` : '<span class="sub">아직 없음 - PDF · 사진 · 한글 · 워드</span>';
   return `<div class="modal" data-act="modal-bg"><div class="box ext-box" data-stop role="dialog" aria-modal="true" aria-labelledby="mdT" tabindex="-1">
-    <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em">${E.id ? '다른 사무소 계약서 고치기' : '다른 사무소 계약서 올리기'}</h2>
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--n500)">공동중개로 상대 사무소가 쓴 계약서를 올려 두면 목록에서 찾고, 계약일 · 중도금 · 잔금 일정을 같이 챙깁니다.</p>
+    <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em">${E.id ? '올린 계약서 고치기' : '계약서 올리기'}</h2>
+    <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--n500)">공동중개로 상대 사무소가 쓴 계약서나 전자계약으로 쓴 계약서를 올려 두면 계약서 목록 · 계약현황에서 찾고, 계약일 · 중도금 · 잔금 일정을 같이 챙깁니다.</p>
     <div class="ext-grid">
+      <div class="ct-f wide"><span class="lab">구분</span><div class="ct-chips">${[['', '공동중개 (다른 사무소 작성)'], ['1', '전자계약']].map(([v, t]) => `<button type="button" class="chip${!!E.ec === !!v ? ' on' : ''}" aria-pressed="${!!E.ec === !!v}" data-act="ext-chip" data-v="ec|${v}">${t}</button>`).join('')}</div></div>
       ${칸('title', '소재지 (물건 이름)', { req: true, wide: true, ph: '예: 잠실엘스 101동 1203호', max: 80 })}
       ${칸('office', '작성한 사무소', { ph: '예: 행복공인중개사사무소', max: 40 })}
       ${칸('price', '금액 (원)', { num: true, ph: '매매대금 또는 보증금' })}
@@ -20618,7 +20690,7 @@ async function ct보관(id, doc, 조용히){
 function ct공유카드(){
   const 코드 = ct트랙().xcode || '', 못 = 직원() && !권한('ct_edit');
   return `<div class="card pad ct-sec"><h2>공동중개 상대 사무소와 날짜 · 금액 공유 <span class="sub" style="font-weight:500;font-size:13.5px">선택</span></h2>
-    <p class="sub" style="margin:0;line-height:1.7">공유 코드를 상대 사무소에 알려 주면, 상대가 자기 ‘다른 사무소 계약서’에 코드를 넣어 이 계약의 <b style="color:var(--n900)">계약일 · 중도금일 · 잔금일 · 보증금(대금)</b>만 함께 봅니다. 당사자 · 소재지 · 연락처 · 특약은 보이지 않고, 여기서 끄면 바로 끊깁니다. 날짜가 바뀌면 상대 화면에 주황으로 표시됩니다.</p>
+    <p class="sub" style="margin:0;line-height:1.7">공유 코드를 상대 사무소에 알려 주면, 상대가 자기 ‘올린 계약서’(계약서 올리기)에 코드를 넣어 이 계약의 <b style="color:var(--n900)">계약일 · 중도금일 · 잔금일 · 보증금(대금)</b>만 함께 봅니다. 당사자 · 소재지 · 연락처 · 특약은 보이지 않고, 여기서 끄면 바로 끊깁니다. 날짜가 바뀌면 상대 화면에 주황으로 표시됩니다.</p>
     ${코드 ? `<div class="ct-xshare"><b class="num ct-xcode" aria-label="공유 코드">${esc(코드)}</b>
         <span class="eqb"><button type="button" class="btn sec sm" data-act="ct-xcopy">코드 복사</button><button type="button" class="btn tool sm" data-act="ct-xshare" data-v="off" ${못 ? 'disabled' : ''}>공유 끄기</button></span></div>`
       : `<button type="button" class="btn sec sm" data-act="ct-xshare" data-v="on" style="align-self:flex-start" ${못 ? 'disabled' : ''}>공유 코드 만들기</button>`}</div>`;
@@ -20655,7 +20727,7 @@ async function ctExtSave(){
   if(!String(E.title || '').trim()) return toast('소재지(물건 이름)를 적어 주세요');
   CT.extBusy = true; render();
   try{
-    const item = { id: E.id, title: E.title, office: E.office, kind: E.kind, price: E.price, cd: E.cd, md: E.md, bd: E.bd, memo: E.memo, state: E.state || '', ...(E.link ? { link: E.link } : {}) };
+    const item = { id: E.id, title: E.title, office: E.office, kind: E.kind, price: E.price, cd: E.cd, md: E.md, bd: E.bd, memo: E.memo, state: E.state || '', ...(E.ec ? { ec: true } : {}), ...(E.link ? { link: E.link } : {}) };
     let 파일 = {};
     if(E.newFile){ const fl = await rm사진줄이기(E.newFile);
       if(fl.size > 3 * 1024 * 1024){ CT.extBusy = false; render(); return toast('파일이 3MB 를 넘습니다 - PDF 로 줄이거나 나눠 올려 주세요'); }
@@ -20666,6 +20738,21 @@ async function ctExtSave(){
     if(!ok){ render(); return toast(j.need === 'files' ? '파일 올리기는 준비 중입니다 - 파일을 빼고 저장해 주세요' : (j.error || '저장하지 못했습니다')); }
     CT.ext = j.list || CT.ext; S.modal = null; CT.extEdit = null; render(); toast('저장했습니다');
   }catch(_){ CT.extBusy = false; render(); toast('파일을 열지 못했습니다'); }
+}
+/* 올린 계약서로 부속서류 쓰기 (2026-12-07 파트너 '전자계약을 계약목록에 올리고 나면 정산서 같은 것이 빈 양식에 반영되게') -
+   올린 계약서에는 소재지 · 거래 · 금액 · 계약일 · 중도금일 · 잔금일만 있다. 그 값을 넣은 빈 양식(잔금정산서부터)을 열고, 당사자 · 계약금 등은 서류의 밑줄 칸에 바로 적는다.
+   계약서를 새로 만들지 않는다(목록에 줄이 겹치지 않게) - 적은 글은 저장하지 않고 인쇄 · PDF 로 남긴다 */
+function ct외부부속(e){
+  const 임대 = ['전세', '월세', '연세', '단기임대'].includes(e.kind), form = 임대 ? 'home-lease' : 'sale';
+  CT.pick = null; CT.prevId = null; CT.id = null; CT.row = null; CT.track = {}; CT.fromProposal = null;
+  const d = CT.doc = ctNewDoc(form, null, 임대 ? { deal: { 전세:'jeonse', 월세:'monthly', 연세:'yearly' }[e.kind] } : {});
+  d.specials = []; d.property = { ...(d.property || {}), road: String(e.title || '') };
+  d.deal = { ...(d.deal || {}), [임대 ? 'deposit' : 'price']: +e.price || 0, midDate: e.md || '', balanceDate: e.bd || '' };
+  d.contractDate = e.cd || '';
+  CT.filled = new Set(); CT.scan = null; CT.scanWarn = [];
+  CT.빈쓰기 = d; CT.빈값 = {}; CT.빈출처 = String(e.title || '');
+  CT.dirty = true; CT.mode = 'extra'; CT.extraTab = 'st'; CT.extraRc = 'bal'; go('#/partner/contract/new');
+  toast('올린 계약서의 소재지 · 금액 · 날짜를 넣었습니다 - 나머지는 서류의 밑줄 칸에 바로 적습니다');
 }
 async function ctExtDel(id){
   const { ok, j } = await ctPost({ what:'contract-ext-del', id }).catch(() => ({ ok:false, j:{ error:'네트워크 문제로 지우지 못했습니다' } }));
@@ -20773,8 +20860,8 @@ V['#/partner/contract'] = (id) => {
     !F.explain && CT.mode !== 'extra' ? `<button class="btn sec sm" data-act="ct-extra">부속 서류</button>` : '',
     F.lease && CT.id ? `<button class="btn sec sm" data-act="ct-renew-this">갱신계약<span class="ct-long"> 쓰기</span></button>` : '',
     `<button class="btn sec sm" data-act="ct-print">인쇄</button>`,
-    잠김 || F.explain ? '' : `<button class="btn sec sm" data-act="ct-share">초안 링크</button>`,
-    F.explain ? '' : `<button class="btn sec sm" data-act="ct-explain">확인·설명서<span class="ct-long"> 만들기</span></button>`
+    잠김 || F.explain || ct빈쓰기중(CT.doc) ? '' : `<button class="btn sec sm" data-act="ct-share">초안 링크</button>`,   /* 빈 양식은 저장하지 않으니 초안 링크 · 확인설명서 만들기도 뺀다(2026-12-07) */
+    F.explain || ct빈쓰기중(CT.doc) ? '' : `<button class="btn sec sm" data-act="ct-explain">확인·설명서<span class="ct-long"> 만들기</span></button>`
   ].filter(Boolean);
   const bar = `
     <div class="ct-bar noprint">
@@ -20789,7 +20876,7 @@ V['#/partner/contract'] = (id) => {
         </div>
         <div class="ct-mb2">
         ${잠김 ? `<button class="btn sec sm" data-act="ct-revise">고쳐서 새 판 만들기</button>`
-          : `<button class="btn sec sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':CT.dirty||!CT.id?'<span class="dirty-dot" aria-hidden="true"></span>임시저장':'임시저장됨'}</button>
+          : ct빈쓰기중(CT.doc) ? '' : `<button class="btn sec sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':CT.dirty||!CT.id?'<span class="dirty-dot" aria-hidden="true"></span>임시저장':'임시저장됨'}</button>
           ${권한('ct_seal') ? `<button class="btn pri sm" data-act="ct-seal" ${CT.saving?'disabled':''}>확정본으로 저장</button>` : '<span class="sub" style="font-size:13px">확정은 대표님 권한입니다</span>'}`}
         </div>
       </div>
@@ -20845,7 +20932,7 @@ V['#/partner/contract'] = (id) => {
     ${bar}
     <h1 class="t" style="font-size:20px">부속 서류</h1>
     ${ctExtraHTML(doc)}
-    <div class="ct-sheet-wrap"><div class="ct-sheet">${ct보기HTML(doc)}</div></div>
+    <div class="ct-sheet-wrap"><div class="ct-sheet">${ct책상HTML(doc)}</div></div>
   </div>
 </div>`;
   if(CT.mode === 'report' && ct신고(doc)) return `
@@ -21304,6 +21391,7 @@ function ctDeskShell(doc, side, 신고면){
   const 상태 = 잠김
     ? `<span class="ctx-st ok">확정본 · ${esc(String(CT.row.sealed_at||'').slice(0,16).replace('T',' '))} 확정 · 지문 ${esc(String(CT.row.sha256||'').slice(0,12))}…</span>`
     : CT.saving ? `<span class="ctx-st">임시저장 중…</span>`
+    : ct빈쓰기중(doc) ? `<span class="ctx-st">빈 양식 · 적은 글은 저장하지 않습니다 - 인쇄 · PDF 로 남기세요</span>`
     : CT.dirty || !CT.id ? `<span class="ctx-st warn">임시저장하지 않은 고침이 있습니다</span>` : `<span class="ctx-st">임시저장됨${CT.autoAt ? ` · 자동 ${esc(CT.autoAt)}` : ''}</span>`;
   /* 확정 후 수정 (파트너 리뷰) - 확정본은 그대로 두고 고친 판을 잇는다. 판끼리 오가는 단추가 곧 수정 이력이다 */
   const 다음판 = 잠김 && (CT.list || []).filter(r => r.prev_id === CT.id && ct살아있음(r) && !ct갱신판인가(r)).sort((a, b) => (b.status === 'sealed') - (a.status === 'sealed'))[0];
@@ -21330,20 +21418,20 @@ function ctDeskShell(doc, side, 신고면){
           ${상태}
           <div class="ctx-btns">${잠김
             ? `<button class="btn pri sm" data-act="ct-revise">고쳐서 새 판 만들기</button>`
-            : `${배치 === 'info' ? `<button class="btn ${!F.explain && !ct필수빠짐(doc).size ? 'pri' : 'sec'} sm" data-act="ct-lay" data-v="form">서식에서 확인</button>` : 배치 === 'form' ? `<button class="btn sec sm" data-act="ct-lay" data-v="info">칸 입력으로</button>` : ''}<button class="btn tool sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':'임시저장'}</button>
+            : ct빈쓰기중(doc) ? '' : `${배치 === 'info' ? `<button class="btn ${!F.explain && !ct필수빠짐(doc).size ? 'pri' : 'sec'} sm" data-act="ct-lay" data-v="form">서식에서 확인</button>` : 배치 === 'form' ? `<button class="btn sec sm" data-act="ct-lay" data-v="info">칸 입력으로</button>` : ''}<button class="btn tool sm" data-act="ct-save" ${CT.saving?'disabled':''}>${CT.saving?'저장 중…':'임시저장'}</button>
                ${권한('ct_seal') ? `<button class="btn pri sm" data-act="ct-seal" ${CT.saving?'disabled':''}>확정본으로 저장</button>` : '<span class="sub" style="font-size:13px">확정은 대표님 권한입니다</span>'}`}</div>
         </div>
       </section>
       <section class="ctx-view${CT.full ? ' ctx-full' : ''}" aria-label="미리보기"${CT.full ? ' role="dialog" aria-modal="true"' : ''}>
         ${ct문서탭(doc, 탭)}
         <div class="ctx-vh">
-          <b>${CT.full ? '전체화면' : '미리보기'}</b><span class="ctx-vn">${!잠김 && CT.mode !== 'extra' && !F.explain ? '인쇄되는 모양 그대로 · 서류의 칸을 눌러 바로 적어도 됩니다' : '인쇄되는 모양 그대로 · 고치면 바로 바뀝니다'}</span>
+          <b>${CT.full ? '전체화면' : '미리보기'}</b><span class="ctx-vn">${!잠김 && CT.mode !== 'extra' && !F.explain ? '인쇄되는 모양 그대로 · 서류의 칸을 눌러 바로 적어도 됩니다' : ct빈쓰기중(doc) && CT.mode === 'extra' ? '빈 양식 · 밑줄 칸을 눌러 바로 적습니다' : '인쇄되는 모양 그대로 · 고치면 바로 바뀝니다'}</span>
           <span class="ctx-tools">
             ${ct글꼴칸(doc, 잠김)}
-            <span class="eqb" style="gap:6px">${F.lease && CT.id ? `<button class="btn tool sm" data-act="ct-renew-this">갱신계약 쓰기</button>` : ''}
-            ${F.explain ? '' : `<button class="btn tool sm" data-act="ct-explain">확인·설명서 만들기</button>`}
+            <span class="eqb" style="gap:6px">${배치 === 'form' ? ct문자적용단추() : ''}${F.lease && CT.id ? `<button class="btn tool sm" data-act="ct-renew-this">갱신계약 쓰기</button>` : ''}
+            ${F.explain || ct빈쓰기중(doc) ? '' : `<button class="btn tool sm" data-act="ct-explain">확인·설명서 만들기</button>`}
             ${F.explain || !CT.id ? '' : `<button class="btn tool sm" data-act="ct-copy-this">복사해서 새로</button>`}
-            ${잠김 || F.explain ? '' : `<button class="btn tool sm" data-act="ct-share">초안 링크</button>`}
+            ${잠김 || F.explain || ct빈쓰기중(doc) ? '' : `<button class="btn tool sm" data-act="ct-share">초안 링크</button>`}
             <button class="btn tool sm" data-act="ct-print">인쇄</button>
             <button class="btn tool sm" data-act="ct-cloud">저장·보내기</button>
 </span>
@@ -21673,7 +21761,15 @@ const ct기본추가 = doc => { const 기본 = ct기본특약(doc).length > 0; r
 function ct추가자동(doc){
   const P = CT.phr; if(!doc || !P || !P.loaded || P.need || P.err || CT.addImp || ctSealed()) return;
   const g = ct특약묶음(doc) + '@' + ct군(doc), 열쇠 = `bk_adsp_${(S.agent && S.agent.id) || ''}_${g}`; CT.addImpTried = CT.addImpTried || {};
-  if(CT.addImpTried[g] || ct추가목록(doc).length || !ct기본추가(doc).length) return;
+  if(CT.addImpTried[g] || !ct기본추가(doc).length) return;
+  /* 보완분 (2026-12-08 파트너 선택 특약) - 이미 목록이 있는 사무소에는 새 항목만 한 번 더한다(같은 제목 · 같은 문구가 있으면 건너뜀) */
+  if(ct추가목록(doc).length){
+    CT.addImpTried[g] = true;
+    const 있음 = new Set(), 이름 = new Set(); for(const p of P.list || []){ 있음.add(String(p.t || '').trim()); 이름.add(String(p.name || '').trim()); }
+    const 새것 = ct기본추가(doc).filter(x => CT_보완특약.has(x[0]) && !있음.has(x[1]) && !이름.has(x[0]));
+    if(!새것.length) return; try{ if(localStorage.getItem(열쇠 + '_1208')) return; }catch(_){ }
+    setTimeout(() => handle('adsp-import', '', null, 열쇠 + '_1208', 새것)); return;
+  }
   CT.addImpTried[g] = true; try{ if(localStorage.getItem(열쇠) || localStorage.getItem('bk_adsp_' + ct특약묶음(doc))) return; }catch(_){ }
   setTimeout(() => handle('adsp-import', '', null, 열쇠));
 }
@@ -21806,8 +21902,46 @@ function ct보기HTML(doc){
   const F = CT_FORMS[doc.form] || {};
   if(CT.mode !== 'extra' || F.explain) return ctDocHTML(doc);
   const 탭 = CT.extraTab || 'rc';
-  return 탭 === 'st' ? ctSettleDocHTML(doc) : 탭 === 'hd' ? ctHandDocHTML(doc) : 탭 === 'pw' ? ctProxyDocHTML(doc)
+  const html = 탭 === 'st' ? ctSettleDocHTML(doc) : 탭 === 'hd' ? ctHandDocHTML(doc) : 탭 === 'pw' ? ctProxyDocHTML(doc)
     : (탭 === 'rt' || (탭 === 'rc' && CT.extraRc === 'ret')) && F.lease ? ctReturnDocHTML(doc) : 탭 === 'pi' ? ctPrivacyDocHTML(doc) : ctReceiptDocHTML(doc);
+  return ct빈쓰기중(doc) ? ct빈값입힘(html, ct빈탭키()) : html;
+}
+/* ── 빈 양식에 바로 쓰기 (2026-12-07 파트너 '빈 양식에 쓰기로 들어가면 아무것도 써지지 않음') ──
+   고르기 화면의 '빈 양식에 쓰기'로 연 부속 서류는 계약서가 없다 - 서류의 밑줄 칸(.ct-blank)을 눌러 바로 적는다.
+   적은 글은 이 창의 메모리(CT.빈값[서류][칸])에만 두고 서버에 보내지 않는다(주민등록번호 · 계좌번호를 적는 칸이 있다) - 인쇄 · PDF 로 남긴다.
+   칸 이름은 '묶음(영수인 등)|줄 제목|그 칸 안 순서' - 품목 줄을 넣고 빼도 다른 칸의 글이 밀리지 않는다 */
+const ct빈쓰기중 = doc => !!CT.빈쓰기 && !!doc && CT.빈쓰기 === doc;
+/* 올린 계약서로 연 빈 양식은 총액만 안다 - 계약금을 적기 전에는 잔금 · 최종 지급액을 셈하지 않고 적는 칸으로 둔다 */
+const ct빈잔금모름 = doc => ct빈쓰기중(doc) && !(+((doc.deal || {}).down)) && ctTotal(doc.deal || {}) > 0;
+const ct빈탭키 = () => { const 탭 = CT.extraTab || 'rc'; return 탭 === 'rc' ? 'rc:' + (CT.extraRc || 'down') : 탭; };
+function ct빈값입힘(html, 탭키){
+  if(typeof document === 'undefined') return html;
+  const box = document.createElement('div'); box.innerHTML = html;
+  const 값 = (CT.빈값 || {})[탭키] || {}, 본 = {}, 묶음 = new Map(), 글 = el => String((el && el.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  box.querySelectorAll('table').forEach(tb => { let 묶 = '', 남 = 0;
+    for(const tr of tb.rows){ const g = tr.querySelector('th[rowspan]');
+      if(g){ 묶 = 글(g); 남 = (+g.rowSpan || 1) - 1; 묶음.set(tr, 묶); } else if(남 > 0){ 남--; 묶음.set(tr, 묶); } else 묶음.set(tr, ''); } });
+  box.querySelectorAll('.ct-blank').forEach(el => {
+    const 칸 = el.closest('td,th'), 곳 = 칸 || el.closest('p,h1,h2') || box;
+    let 이름 = '';
+    if(칸){ const tr = 칸.parentElement; let th = 칸.previousElementSibling; while(th && th.tagName !== 'TH') th = th.previousElementSibling;
+      이름 = (묶음.get(tr) || '') + '|' + (th && !th.hasAttribute('rowspan') ? 글(th) : tr.cells[0] !== 칸 ? 글(tr.cells[0]) : ''); }
+    else 이름 = '글|' + (곳.className || '');
+    let k = 이름 + '|' + [...곳.querySelectorAll('.ct-blank')].indexOf(el);
+    본[k] = (본[k] || 0) + 1; if(본[k] > 1) k += '~' + 본[k];
+    el.setAttribute('data-ctf', k);
+    if(값[k]){ el.textContent = 값[k]; el.classList.add('ct-fill'); }
+    if(CT빈칸적기){ el.classList.add('ct-free'); el.setAttribute('contenteditable', 'plaintext-only'); el.setAttribute('spellcheck', 'false'); }
+  });
+  return box.innerHTML;
+}
+if(typeof document !== 'undefined'){
+  document.addEventListener('input', e => { const el = e.target && e.target.closest && e.target.closest('.ctdoc [data-ctf][contenteditable]'); if(!el || !CT.빈쓰기) return;
+    const 글 = (el.innerText || '').replace(/\u00a0/g, ' ').replace(/\n+/g, ' ').slice(0, 200), 판 = CT.빈값 = CT.빈값 || {}, 탭키 = ct빈탭키(), 칸 = 판[탭키] = 판[탭키] || {};
+    if(글.trim()) 칸[el.dataset.ctf] = 글; else delete 칸[el.dataset.ctf]; });
+  /* 한 줄 칸 - Enter 는 줄바꿈 대신 칸 나가기 */
+  document.addEventListener('keydown', e => { const el = e.target && e.target.closest && e.target.closest('.ctdoc [data-ctf][contenteditable]');
+    if(el && e.key === 'Enter' && !e.isComposing){ e.preventDefault(); el.blur(); } });
 }
 /* 개인정보 수집·이용 동의서 (파트너 리뷰 - 계약서 화면 '개인정보 동의서' 탭) - 비버노크가 쓴 문구.
    법정 고지 항목(목적·항목·보유 기간·거부권과 불이익)을 다 적는다 */
@@ -21898,14 +22032,14 @@ const ct영수칸 = (label, x) => `
     <tr><th>연락처</th><td>${ct값(x.phone, 110)}</td><th>성명</th><td class="sign">${ct값(x.name, 90)} <span class="ct-seal">(서명 또는 날인)</span></td></tr>`;
 /* 영수증 고른 돈 - 없는 중도금을 골라 두었으면 계약금으로 */
 const ct영수더 = (D, k) => { const m = /^mx([0-2])$/.exec(k || ''); return m ? ct중도더(D)[+m[1]] || null : null; };
-const ct영수고름 = D => { const k = CT.extraRc || 'down'; if(CT.빈 && k !== 'ret') return k; return k === 'ret' || (k === 'mid' && !+D.mid) || (k === 'mid2' && !ct중도2(D)) || (/^mx/.test(k) && !ct영수더(D, k)) ? 'down' : k; };
+const ct영수고름 = D => { const k = CT.extraRc || 'down'; if((CT.빈 || ct빈쓰기중(CT.doc)) && k !== 'ret') return k; return k === 'ret' || (k === 'mid' && !+D.mid) || (k === 'mid2' && !ct중도2(D)) || (/^mx/.test(k) && !ct영수더(D, k)) ? 'down' : k; };
 function ctReceiptDocHTML(doc){
   const F = CT_FORMS[doc.form] || {}, D = doc.deal || {}, t = CT.track || {};
   const [aKey, aKo] = F.a || ['', ''], [bKey, bKo] = F.b || ['', ''], 사람 = doc.parties || {};
   const 무엇 = ct영수고름(D);
   const 더 = ct영수더(D, 무엇);
   const 항목 = 더 ? `${+무엇.slice(2) + 3}차 중도금` : { down:'계약금', mid: ct중도2(D) ? '1차 중도금' : '중도금', mid2:'2차 중도금', bal:'잔금' }[무엇];
-  const 금액 = 더 ? 더.amt : 무엇 === 'down' ? D.down : 무엇 === 'mid' ? D.mid : 무엇 === 'mid2' ? D.mid2 : ctBalance(D);
+  const 금액 = 더 ? 더.amt : 무엇 === 'down' ? D.down : 무엇 === 'mid' ? D.mid : 무엇 === 'mid2' ? D.mid2 : ct빈잔금모름(doc) ? 0 : ctBalance(D);
   const 날 = 더 ? 더.date : 무엇 === 'down' ? doc.contractDate : 무엇 === 'mid' ? (t.midDate || D.midDate) : 무엇 === 'mid2' ? D.mid2Date : (t.balanceDate || D.balanceDate);
   const 동사 = F.verb || (F.lease ? '임대차' : '매매');
   return `${ct부속머리(doc)}
@@ -21941,7 +22075,7 @@ function ctSettleDocHTML(doc){
   const F = ct양식(doc) || {}, D = doc.deal || {};
   const S0 = ct정산(doc), [aKey, aKo] = F.a || ['', ''], [bKey, bKo] = F.b || ['', ''], 사람 = doc.parties || {};
   const 총 = F.lease ? '보증금' : (F.pay && F.pay.price) || '매매대금';
-  const 원 = n => `${comma(String(Math.round(+n || 0)))}원`;
+  const 원 = n => ct빈쓰기중(doc) && !Math.round(+n || 0) ? `${빈칸(90)} 원` : `${comma(String(Math.round(+n || 0)))}원`;
   const x = ct부속();
   return `${ct부속머리(doc)}
     <h1>잔 금 정 산 서</h1>
@@ -21955,7 +22089,7 @@ function ctSettleDocHTML(doc){
       <tr><th class="w">계약금</th><td class="r">${원(D.down)}</td><td class="sm">${doc.renewOf ? '기존 보증금으로 갈음' : `${ct날짜(doc.contractDate)} 지급`}</td></tr>
       ${+D.mid ? `<tr><th class="w">${ct중도2(D) ? '1차 중도금' : '중도금'}</th><td class="r">${원(D.mid)}</td><td class="sm">${ct날짜((CT.track || {}).midDate || D.midDate)} 지급</td></tr>` : ''}
       ${ct중도2(D) ? `<tr><th class="w">2차 중도금</th><td class="r">${원(D.mid2)}</td><td class="sm">${ct날짜(D.mid2Date)} 지급</td></tr>` : ''}${ct중도더(D).map((x, i) => `<tr><th class="w">${i + 3}차 중도금</th><td class="r">${원(x.amt)}</td><td class="sm">${ct날짜(x.date)} 지급</td></tr>`).join('')}
-      <tr><th class="w">잔금</th><td class="r"><b>${원(S0.잔금)}</b></td><td></td></tr>
+      <tr><th class="w">잔금</th><td class="r"><b>${원(ct빈잔금모름(doc) ? 0 : S0.잔금)}</b></td><td></td></tr>
     </table>
     <h2>[관리비 등 정산]</h2>
     <table class="ct-settle">
@@ -21963,7 +22097,7 @@ function ctSettleDocHTML(doc){
         : `<tr><th class="w">${빈칸(90)}</th><td class="r">${빈칸(90)}</td><td></td></tr>`}
     </table>
     <table class="ct-settle mt">
-      <tr><th class="w">최종 지급액</th><td class="r"><b>${원(S0.금액)}</b></td><td class="sm">지급 방향: ${esc(S0.보내는)} → ${esc(S0.받는)}${S0.금액 > 0 ? ` · 금 ${esc(한글금액(S0.금액))}원정` : ''}</td></tr>
+      <tr><th class="w">최종 지급액</th><td class="r"><b>${원(ct빈잔금모름(doc) ? 0 : S0.금액)}</b></td><td class="sm">지급 방향: ${esc(S0.보내는)} → ${esc(S0.받는)}${S0.금액 > 0 && !ct빈잔금모름(doc) ? ` · 금 ${esc(한글금액(S0.금액))}원정` : ''}</td></tr>
     </table>
     ${x.attach ? `<h2>[물품 인계]</h2>${ctHandTable()}` : ''}
     <p class="ct-close">위와 같이 정산하였음을 확인합니다.</p>
@@ -21999,7 +22133,10 @@ function ctExtraHTML(doc){
   const 금액칸 = (k, l, ph) => `<label class="ct-f w4"><span class="lab">${l}</span><input class="inp" inputmode="numeric" data-in="cte:${k}" value="${+x[k] ? comma(String(x[k])) : ''}" placeholder="${ph || '없으면 비움'}"></label>`;
   const 방향칩 = (k, 기본 = '+') => { const d = (x.dirs || {})[k] || 기본; return `<span class="ct-dir"><button type="button" class="chip${d === '+' ? ' on' : ''}" data-act="cte-dir" data-v="${k}|+">더 냄</button><button type="button" class="chip${d === '-' ? ' on' : ''}" data-act="cte-dir" data-v="${k}|-">뺌</button></span>`; };
   const S0 = ct정산(doc);
-  const 안내 = !CT.id ? '<p class="ct-note">계약서를 먼저 저장하면 여기 적은 값이 남습니다. 지금은 인쇄만 됩니다.</p>'
+  const 빈 = ct빈쓰기중(doc);   /* '빈 양식에 쓰기'로 연 서류 - 서류의 밑줄 칸에 바로 적는다 */
+  const 안내 = 빈 && CT.빈출처 ? `<p class="ct-note">올린 계약서 「${esc(CT.빈출처)}」의 소재지 · 금액 · 날짜를 넣은 양식입니다 - 나머지는 서류의 밑줄 칸을 눌러 바로 적고 ‘이 서류 인쇄’로 뽑습니다. 서류에 적은 글은 저장하지 않으니 인쇄하거나 PDF 로 남겨 주세요.</p>`
+    : 빈 ? '<p class="ct-note">빈 양식입니다 - 서류의 밑줄 칸을 눌러 바로 적고 ‘이 서류 인쇄’로 뽑습니다. 서류에 적은 글은 저장하지 않으니 인쇄하거나 PDF 로 남겨 주세요.</p>'
+    : !CT.id ? '<p class="ct-note">계약서를 먼저 저장하면 여기 적은 값이 남습니다. 지금은 인쇄만 됩니다.</p>'
     : CT.need32 ? '<p class="ct-note">부속 서류 값 저장은 준비 중입니다 - 지금은 인쇄만 됩니다.</p>' : '';
   const 탭줄 = `<div class="ct-chips cte-tabs" role="tablist">${[['rc','영수증'],['st','잔금정산서'],['hd','물품인계 확인서'],['pw','위임장'], ['pi','개인정보 동의서']].map(([k, t]) =>
     `<button type="button" role="tab" class="chip${탭 === k ? ' on' : ''}" aria-selected="${탭 === k}" data-act="cte-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
@@ -22007,12 +22144,13 @@ function ctExtraHTML(doc){
   if(탭 === 'rc'){
     const 무엇 = ct영수고름(D);
     본 = `<div class="card pad ct-sec">
-      <div class="ct-chips" role="radiogroup" aria-label="영수증">${[['down','계약금'], ...(+D.mid ? [['mid', ct중도2(D) ? '1차 중도금' : '중도금']] : []), ...(ct중도2(D) ? [['mid2','2차 중도금']] : []), ...ct중도더(D).map((x, i) => [`mx${i}`, `${i + 3}차 중도금`]), ['bal','잔금'], ...(F.lease ? [['ret','보증금반환금']] : [])].map(([k, t]) => { const 켬 = CT.extraRc === 'ret' && F.lease ? k === 'ret' : 무엇 === k;
+      <div class="ct-chips" role="radiogroup" aria-label="영수증">${[['down','계약금'], ...(+D.mid || 빈 ? [['mid', ct중도2(D) ? '1차 중도금' : '중도금']] : []), ...(ct중도2(D) ? [['mid2','2차 중도금']] : []), ...ct중도더(D).map((x, i) => [`mx${i}`, `${i + 3}차 중도금`]), ['bal','잔금'], ...(F.lease ? [['ret','보증금반환금']] : [])].map(([k, t]) => { const 켬 = CT.extraRc === 'ret' && F.lease ? k === 'ret' : 무엇 === k;
         return `<button type="button" class="chip${켬 ? ' on' : ''}" role="radio" aria-checked="${켬}" data-act="cte-rc" data-v="${k}">${t}</button>`; }).join('')}</div>
-      <p class="sub" style="margin:0;font-size:13.5px">금액·날짜·부동산·당사자는 계약서에서 가져옵니다. 영수인·지급인 모두 성명·주소·연락처를 적고 날인합니다 - 거래신고 때 대금 지급 증빙으로 냅니다.</p></div>`;
+      <p class="sub" style="margin:0;font-size:13.5px">${빈 ? '금액 · 날짜 · 부동산 · 당사자는 서류의 밑줄 칸에 바로 적습니다.' : '금액·날짜·부동산·당사자는 계약서에서 가져옵니다.'} 영수인·지급인 모두 성명·주소·연락처를 적고 날인합니다 - 거래신고 때 대금 지급 증빙으로 냅니다.</p></div>`;
   } else if(탭 === 'pw' || 탭 === 'rt' || 탭 === 'pi'){
     본 = `<div class="card pad ct-sec"><h2>${탭 === 'pw' ? '위임장' : 탭 === 'pi' ? '개인정보 수집·이용 동의서' : '보증금 반환 영수증'}</h2>
-      <p class="sub" style="margin:0;font-size:13.5px">${탭 === 'pi' ? '계약할 때 양쪽 당사자에게 받습니다. 사무소 이름 · 부동산 · 당사자는 계약서에서 가져옵니다.' : 탭 === 'pw'
+      <p class="sub" style="margin:0;font-size:13.5px">${빈 && 탭 !== 'rt' ? (탭 === 'pi' ? '계약할 때 양쪽 당사자에게 받습니다. 부동산 · 당사자는 서류의 밑줄 칸에 바로 적습니다.' : '대리인 계약일 때 씁니다. 부동산 · 위임인 · 수임인은 서류의 밑줄 칸에 바로 적습니다. 위임인은 인감을 날인하고 인감증명서를 붙입니다.')
+        : 탭 === 'pi' ? '계약할 때 양쪽 당사자에게 받습니다. 사무소 이름 · 부동산 · 당사자는 계약서에서 가져옵니다.' : 탭 === 'pw'
         ? '대리인 계약일 때 씁니다. 계약서 ‘당사자’에서 대리인을 적으면 위임인·수임인 칸이 채워집니다. 위임인은 인감을 날인하고 인감증명서를 붙입니다.'
         : '임대차가 끝나 보증금을 돌려줄 때 씁니다. 금액·부동산·기간·당사자는 계약서에서 가져오고, 날짜와 공제한 금액은 손으로 적습니다.'}</p></div>`;
   } else if(탭 === 'st'){
@@ -22033,7 +22171,7 @@ function ctExtraHTML(doc){
       <button type="button" class="btn tool sm" data-act="cte-add" style="align-self:flex-start">+ 항목 추가 (수도 · 전기 · 가스 등)</button>
       <p class="sub" style="margin:0;font-size:13.5px">‘더 냄’은 ${esc(S0.bKo)}이 잔금에 더해 내는 돈, ‘뺌’은 잔금에서 빼는 돈입니다.${F.lease && D.type === 'monthly' ? ((D.rentWhen || '선불') === '선불' ? ' 월차임(선불)은 입주일부터 말일까지 일할로 더합니다.' : ' 후불 월세는 잔금 때 일할 정산하지 않습니다 - 필요하면 아래 ‘항목 더하기’로 적으세요.') : ''} 일할 두 줄은 이름과 방향을 고칠 수 있습니다.</p></div>
     <div class="card pad ct-sec"><h2>최종 지급액</h2>
-      <p style="margin:0;font-size:15px"><b data-cte-sum>${comma(String(Math.round(S0.금액)))}원</b> <span class="sub" data-cte-dir>(${esc(S0.보내는)} → ${esc(S0.받는)})</span></p>
+      ${ct빈잔금모름(doc) ? '<p class="sub" style="margin:0;font-size:13.5px">계약금 · 중도금을 몰라 셈하지 않습니다 - 서류의 계약금 · 잔금 · 최종 지급액 칸에 바로 적어 주세요.</p>' : `<p style="margin:0;font-size:15px"><b data-cte-sum>${comma(String(Math.round(S0.금액)))}원</b> <span class="sub" data-cte-dir>(${esc(S0.보내는)} → ${esc(S0.받는)})</span></p>`}
       ${S0.거꾸로 ? `<p class="sub" style="margin:0;font-size:13.5px;color:var(--warn,#9a5b00)">빼는 돈이 잔금보다 많아 ${esc(S0.aKo)}이 ${esc(S0.bKo)}에게 돌려주는 정산입니다.</p>` : ''}
       <label class="ct-chk"><input type="checkbox" data-act="cte-attach" ${x.attach ? 'checked' : ''}> 정산서 아래에 물품 인계 표를 붙입니다</label></div>`;
   } else {
@@ -22046,8 +22184,8 @@ function ctExtraHTML(doc){
         <input class="inp" data-in="cte:item.${i}.q" value="${esc(o.q || '')}" placeholder="수량" aria-label="${esc(o.n)} 수량">
         <input class="inp" data-in="cte:item.${i}.s" value="${esc(o.s || '')}" placeholder="상태·메모 (비밀번호는 적지 마세요)" aria-label="${esc(o.n)} 상태"></div>`).join('')}</div>`;
   }
-  return `${안내}<div class="card pad ct-sec"><h2>부속 서류 <span class="sub" style="font-weight:500;font-size:13.5px">계약서 값으로 채웁니다 · 확정본이 된 뒤에도 씁니다</span></h2>${탭줄}</div>${본}
-    <span class="eqb" style="gap:8px;align-self:flex-start"><button type="button" class="btn pri sm" data-act="ct-print">이 서류 인쇄</button><button type="button" class="btn tool sm" data-act="fu-bond-print" title="서식 자료실에 올려 둔 공제증서 앞 · 뒤를 출력합니다">공제증서 출력</button></span>`;
+  return `${안내}<div class="card pad ct-sec"><h2>부속 서류 <span class="sub" style="font-weight:500;font-size:13.5px">${빈 ? '빈 양식 · 서류의 밑줄 칸에 바로 적습니다' : '계약서 값으로 채웁니다 · 확정본이 된 뒤에도 씁니다'}</span></h2>${탭줄}</div>${본}
+    <span class="eqb" style="gap:8px;align-self:flex-start"><button type="button" class="btn pri sm" data-act="ct-print">이 서류 인쇄</button>${빈 ? '' : '<button type="button" class="btn tool sm" data-act="fu-bond-print" title="서식 자료실에 올려 둔 공제증서 앞 · 뒤를 출력합니다">공제증서 출력</button>'}</span>`;   /* 빈 양식에서는 공제증서 출력을 뺀다(2026-12-07 파트너 '여기 있으면 어색' - 고르기 화면 목록 · 서식 자료실에 있다) */
 }
 /* 다가오는 일정 - 목록 옆은 2주 안 8개, 일정·알림 화면은 60일 안 40개. 새 판·갱신으로 대체된 앞 계약서는 뺀다 */
 function ctUpcomingHTML(rows, 날수 = 14, 최대 = 8){
@@ -22387,18 +22525,19 @@ function ctScanBanner(){
 }
 function ct문자적용단추(){
   if(ctSealed() || (CT_FORMS[(CT.doc || {}).form] || {}).explain) return '';
-  return `<button class="btn tool sm" data-act="ct-sms-pick">체결문자 적용</button>`;
+  return `<button class="btn tool sm" data-act="ct-sms-pick" title="보낸 계약체결 문자를 목록에서 골라 금액 · 날짜를 이 계약서에 채웁니다">계약체결 문자 적용</button>`;
 }
 function ct문자고르기HTML(){
   if(!CS.loaded && !CS.loading) setTimeout(csLoad);
   const 줄 = (CS.log || []).slice(0, 30);
   return `<div class="modal" data-act="modal-bg"><div class="box" data-stop role="dialog" aria-modal="true" aria-labelledby="mdT" tabindex="-1" style="max-width:520px">
-    <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em">체결문자 적용</h2>
+    <h2 id="mdT" style="margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.03em">계약체결 문자 적용</h2>
     <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:var(--n500)">보낸 계약체결 문자를 고르면 금액 · 날짜를 이 계약서에 채웁니다. 이미 적은 소재지는 그대로 두고, 계약금은 비어 있을 때만 채웁니다.</p>
-    ${CS.loading && !CS.loaded ? 뼈대('lines', 4)
+    ${!CS.loaded ? 뼈대('lines', 4)
+      : CS.err && !줄.length ? `<p class="sub">${esc(CS.err)} - 창을 닫고 다시 눌러 주세요.</p>`
       : 줄.length ? `<ul class="cs-log" style="max-height:52vh;overflow:auto">${줄.map(e => `<li><span class="cs-log-t"><b>${esc(e.vals && e.vals.목적물 ? String(e.vals.목적물).slice(0, 40) : '(목적물 없음)')}</b><small>${esc(e.tpl || '')} · ${esc(String(e.at || '').slice(0, 16).replace('T', ' '))}</small></span>
           <button type="button" class="btn sec sm" data-act="ct-sms-use" data-v="${esc(e.id)}">이것으로 채우기</button></li>`).join('')}</ul>`
-      : '<p class="sub">보낸 계약체결 문자 기록이 없습니다. ‘계약체결 문자’ 메뉴에서 문자를 보내면 여기에 나옵니다.</p>'}
+      : '<p class="sub">보낸 계약체결 문자 기록이 없습니다. ‘계약체결 문자’ 메뉴에서 칸을 채운 뒤 복사 · 문자 · 공유 중 하나를 누르면 보낸 기록으로 남아 여기에 나옵니다.</p>'}
     <div class="eqb" style="display:flex;gap:8px;margin-top:12px;width:100%"><button class="btn sec" data-act="modal-close">닫기</button></div></div></div>`;
 }
 function ct문자적용(e){
@@ -23426,7 +23565,7 @@ function rpHTML(doc){
 function ctDirty(){ CT.dirty = true; CT.rev = (CT.rev || 0) + 1; ctPvRefresh();
   if(CT.doc && (CT_FORMS[CT.doc.form] || {}).explain && typeof ex보수채움 === 'function' && ex보수채움(CT.doc)){ const L = document.querySelector('#app [data-in="ct$:ex.fee"]'); if(L) L.value = CT.doc.ex.fee ? comma(String(CT.doc.ex.fee)) : ''; }   /* 요율 상한을 아직 적지 않은 중개보수 칸에(파트너 (나)) */
   const b = $('#app [data-act="ct-save"]'); if(b && !CT.saving && !b.querySelector('.dirty-dot')) b.innerHTML = '<span class="dirty-dot" aria-hidden="true"></span>임시저장';
-  const st = $('#app .ctx-st'); if(st && !CT.saving){ st.className = 'ctx-st warn'; st.textContent = '임시저장하지 않은 고침이 있습니다'; }
+  const st = $('#app .ctx-st'); if(st && !CT.saving && !ct빈쓰기중(CT.doc)){ st.className = 'ctx-st warn'; st.textContent = '임시저장하지 않은 고침이 있습니다'; }
   ct필수갱신(); ct자동저장(); }
 /* 자동 임시저장 - 멈추고 20초 뒤. 칸에 적는 중이면(초점이 칸에 있으면) 화면을 다시 그리지 않게 미룬다.
    새 계약서는 소재지를 넣은 뒤부터(빈 계약서가 목록에 쌓이지 않게) */
@@ -24124,8 +24263,8 @@ function readIdvRedirect(먼저읽기){
    SB_TEST_URL · SB_TEST_KEY 는 시험 Supabase 의 주소와 공개 열쇠(publishable)라 화면에 둬도 된다(비밀 열쇠는 서버 환경변수에만).
    비어 있으면 '시험 DB 준비 전' - 띠가 저장하지 말라고 알린다. 시험에서는 메일 로그인만(소셜은 운영 앱에만 묶여 있다). */
 const BK_시험 = typeof location !== 'undefined' && /^test\.beaverknock\.co\.kr$|-git-test-[a-z0-9-]*\.vercel\.app$/.test(location.hostname);
-const SB_TEST_URL = '';
-const SB_TEST_KEY = '';
+const SB_TEST_URL = 'https://omrudsdxlqidknnqyvzz.supabase.co';   /* 2026-12-10 시험 Supabase(beaverknock-test · 서울 · 무료) */
+const SB_TEST_KEY = 'sb_publishable_nmUA_5L3Y3wJuVKigFn-HA_VlStmmk4';
 const SB_URL = BK_시험 && SB_TEST_URL ? SB_TEST_URL : 'https://gmbtsucasfwqskfvugzo.supabase.co';
 const SB_KEY = BK_시험 && SB_TEST_KEY ? SB_TEST_KEY : 'sb_publishable__KgU33wE75bnKWvp-Yj4Uw_UDLltUxE';
 const SESS = 'bk.session';
@@ -24900,7 +25039,7 @@ const 폼노출빠짐 = f => { const rows = 관리비줄폼(f);
     band: NONHOME(f.lkind) ? '' : (f.lband || '중층'), floorNo: f.lfloorNo, floors: +f.lfloors || 0, dir: f.ldir, dirBase: f.ldirBase, rooms: +f.lrooms || 0, baths: +f.lbaths || 0,
     htype: f.lhtype, approved: f.lapproved, moveIn: lmoveArr().length ? 'x' : '', parking: 주차글(f), feeBasis: f.lfeeBasis, feeType: f.lfeeType,
     areaSup: +f.lareaSup || 0, note: f.lnote, bdong: f.lbdong, ho: f.lho, feeItems: f.lfeeItems,
-    landCat: f.llandCat || '', zoning: f.lzoning, landArea: +f.llandArea || 0,
+    landCat: f.llandCat || '', zoning: f.lzoning, landArea: +f.llandArea || 0, siteArea: +f.lsiteArea || 0,
     fee: rows.length ? rows.reduce((a, x) => a + x.amt, 0) : +f.lfee || 0, feeRows: rows, ownerOk: true }).빠짐; };
 function 물건힌트(f, ok){ if(!ok) return '건물명 · 법정동을 적으면 장부에 보관할 수 있습니다';
   const 빠 = 폼노출빠짐(f); return 빠.length ? `장부에 보관됩니다 · 노출하려면 ${빠.slice(0, 4).join(' · ')}${빠.length > 4 ? ` 외 ${빠.length - 4}개` : ''}를 채우고 소유자를 확인하세요` : '모든 * 항목을 채웠습니다 - 저장한 뒤 장부에서 소유자 확인 후 노출할 수 있습니다'; }
@@ -25864,7 +26003,7 @@ function handle(a,v,el){
       S.form.ldeal = v;
       if(!dealWords(S.form.ldeal||'월세').rent) S.form.lrent = '';
       render(); return true;
-    case 'lmusts': case 'lfacs': { S.form[a]=S.form[a]||[]; toggleIn(S.form[a], v);
+    case 'lmusts': case 'lfacs': case 'lfeeInc': { S.form[a]=S.form[a]||[]; toggleIn(S.form[a], v);
       if(a === 'lmusts' && v === '주차 가능' && !NONHOME(S.form.lkind)) S.form.lpark = S.form.lmusts.includes('주차 가능') ? '가능' : (S.form.lpark === '가능' ? '' : S.form.lpark);
       render(); return true; }
     case 'lfreal': S.form['lfrr_' + v] = !S.form['lfrr_' + v]; if(S.form['lfrr_' + v]) S.form['lfr_' + v] = ''; render(); return true;
@@ -25907,12 +26046,13 @@ function handle(a,v,el){
       }
       ctMake(p.cat, p.sub === '__custom' ? String(p.custom || '').trim() : (p.sub || ''), p.deal || '', p.use || ''); return true; }
     case 'ctp-blank': { const 것 = ct만들것(CT.pick); if(!것.ok) return toast(것.why), true; return ctPrint(ct빈계약서HTML(CT.pick)); }
-    /* 부속서류 빈 양식에 바로 쓰기 - 그 서류에 맞는 빈 계약서를 부속 서류 탭으로 연다(이름 · 금액은 '정보 입력'에서) */
+    /* 부속서류 빈 양식에 바로 쓰기 - 그 서류에 맞는 빈 계약서를 부속 서류 탭으로 연다. 서류의 밑줄 칸에 바로 적는다(CT.빈쓰기 - 2026-12-07) */
     case 'ctw-extra': { const 줄 = CT_기타서식.find(x => x[0] === v); if(!줄) return true; const [탭, rc] = v.split(':');
       CT.pick = null; CT.prevId = null; CT.id = null; CT.row = null; CT.track = {}; CT.fromProposal = null;
       CT.doc = ctNewDoc(줄[2]); CT.doc.specials = []; CT.filled = new Set(); CT.scan = null; CT.scanWarn = [];
+      CT.빈쓰기 = CT.doc; CT.빈값 = {}; CT.빈출처 = '';
       CT.dirty = true; CT.mode = 'extra'; CT.extraTab = 탭 === 'rt' ? 'rc' : 탭; CT.extraRc = rc || 'down'; go('#/partner/contract/new');
-      toast('빈 양식입니다 - 이름 · 금액 · 날짜는 위 ‘입력’ 탭에서 적으면 이 서류에 들어갑니다'); return true; }
+      toast('빈 양식입니다 - 서류의 밑줄 칸을 눌러 바로 적고 ‘이 서류 인쇄’로 뽑습니다'); return true; }
     case 'ctq-st': CT.qs = CT.qs === v && v ? '' : (v || ''); render(); return true;
     case 'ctq-sum-m': CT.qs = 'sealed'; CT.qb = 'u'; CT.qp = 'm'; render(); return true;
     case 'ctq-sum-b': CT.qs = ''; CT.qb = 'b'; CT.qp = 'next'; render(); return true;
@@ -26111,7 +26251,7 @@ function handle(a,v,el){
       if(base){ c.text = base.text; c.title = base.title; ctDirty(); render(); } return true;
     }
     case 'ct-sp-add': if(CT.doc){
-      const 줄 = ct특약넣기(CT.doc, v === '' ? '' : ((ctSpecialSet(CT.doc)[+v] || [])[1] || '')); ctDirty(); render(); if(v !== '') toast(`특약사항 ${줄 + 1}번 줄에 넣었습니다`); } return true;
+      const 줄 = ct특약넣기(CT.doc, v === '' ? '' : ((ct기본추가(CT.doc)[+v] || [])[1] || '')); ctDirty(); render(); if(v !== '') toast(`특약사항 ${줄 + 1}번 줄에 넣었습니다`); } return true;
     case 'ct-sp-view': CT.spView = !CT.spView; render(); return true;
     case 'ct-sp-del': if(CT.doc){ CT.doc.specials.splice(+v, 1); CT.phrSave = null; ctDirty(); render(); } return true;
     /* 특약 위·아래로 (2026-11-10) - 번호는 그릴 때 다시 매긴다 */
@@ -26136,10 +26276,10 @@ function handle(a,v,el){
       const p = CT.doc && !ctSealed() && CT.phr && (CT.phr.list || []).find(x => x.id === v);
       if(p){ const 줄 = ct특약넣기(CT.doc, p.t); ctDirty(); render(); toast(`특약사항 ${줄 + 1}번 줄에 넣었습니다`); } return true; }
     case 'adsp-import': { const doc = CT.doc, 자동열쇠 = arguments[3]; if(!doc || CT.addImp || !CT.phr || !CT.phr.loaded) return true;
-      const 것 = ct기본추가(doc), g = ct특약묶음(doc); if(!것.length) return true;
+      const 보완 = Array.isArray(arguments[4]) ? arguments[4] : null, 것 = 보완 || ct기본추가(doc), g = ct특약묶음(doc); if(!것.length) return true;
       CT.addImp = true; render();
-      (async () => { let n = 0; for(let i = 0; i < 것.length; i++){ const j = await ctPhrSend({ op:'add', g, t: 것[i][1], name: `추가${i + 1}`, tag: '@' + ct군(doc) }); if(j) n++; }
-        CT.addImp = false; if(n && 자동열쇠){ try{ localStorage.setItem(자동열쇠, '1'); }catch(_){ } } if(n && !자동열쇠) toast(`추가 특약 ${n}개를 가져왔습니다 - 제목 · 내용을 바로 고칠 수 있습니다`); render(); })();
+      (async () => { let n = 0; for(let i = 0; i < 것.length; i++){ const j = await ctPhrSend({ op:'add', g, t: 것[i][1], name: CT_보완특약.has(것[i][0]) ? 것[i][0] : `추가${i + 1}`, tag: '@' + ct군(doc) }); if(j) n++; }
+        CT.addImp = false; if(n && 자동열쇠){ try{ localStorage.setItem(자동열쇠, '1'); if(!보완) localStorage.setItem(자동열쇠 + '_1208', '1'); }catch(_){ } } if(n && 보완) toast(`새 추가 특약 ${n}개를 추가특약사항에 더했습니다`); if(n && !자동열쇠) toast(`추가 특약 ${n}개를 가져왔습니다 - 제목 · 내용을 바로 고칠 수 있습니다`); render(); })();
       return true; }
     case 'adsp-open': CT.addSp = CT.addSp && CT.addSp.doc === CT.doc ? null : { doc: CT.doc, name:'', t:'' }; render(); if(CT.addSp) setTimeout(() => { const e = $('#app [data-in="adsp:name"]'); if(e) e.focus(); }, 30); return true;
     case 'adsp-save': { const A = CT.addSp; if(!A || A.doc !== CT.doc || !CT_특약묶음[v]) return true;
@@ -26313,7 +26453,8 @@ function handle(a,v,el){
     case 'ext-new': CT.extEdit = { kind:'매매', state:'' }; S.modal = { type:'ct-ext' }; render(); return true;
     case 'ext-edit': { const e = (CT.ext || []).find(x => x.id === v); if(!e) return true;
       if(!권한('ct_edit')){ if(e.file) 파일열기(() => ctPost({ what:'contract-ext-url', id: v }), 바로보는파일(e.file.ext)); else toast('계약서 작성 권한이 꺼져 있어 고칠 수 없습니다'); return true; } CT.extEdit = { ...e, price: e.price ? String(e.price) : '' }; S.modal = { type:'ct-ext' }; render(); return true; }
-    case 'ext-chip': { const [k, val] = String(v).split('|'); if(CT.extEdit && ['kind', 'state'].includes(k)){ CT.extEdit[k] = val || ''; render(); } return true; }
+    case 'ext-chip': { const [k, val] = String(v).split('|'); if(CT.extEdit && ['kind', 'state'].includes(k)){ CT.extEdit[k] = val || ''; render(); } else if(CT.extEdit && k === 'ec'){ CT.extEdit.ec = val === '1'; render(); } return true; }
+    case 'ext-extra': { const e = (CT.ext || []).find(x => x.id === v); if(e) ct외부부속(e); return true; }
     case 'ext-save': ctExtSave(); return true;
     case 'ext-read': ctExtRead(); return true;
     case 'ext-del': if(CT.extDel !== v){ CT.extDel = v; render(); return true; } CT.extDel = null; ctExtDel(v); return true;
@@ -26481,6 +26622,7 @@ function handle(a,v,el){
     /* 필수 칸이 비면 확정 창을 열지 않고 빠진 칸을 보여 준다 (2026-11-06 대표님) */
     case 'ct-seal': {
       if(!CT.doc) return true;
+      if(ct빈쓰기중(CT.doc)){ toast('빈 양식은 저장하지 않습니다 - ‘이 서류 인쇄’로 인쇄하거나 PDF 로 남겨 주세요'); return true; }
       const 빠짐 = ct필수(CT.doc).filter(([p]) => ct필수빠짐().has(p));
       if(빠짐.length){ CT.req = true; if(CT.mode !== 'edit'){ CT.mode = 'edit'; } render();
         toast(`필수 항목 ${빠짐.length}칸이 비어 있어 확정할 수 없습니다 - ${빠짐.slice(0, 3).map(([, l]) => l).join(' · ')}${빠짐.length > 3 ? ' 등' : ''}`);
@@ -26608,9 +26750,9 @@ function handle(a,v,el){
         dong:(f.ldong||'').trim(), deal: f.ldeal||'월세',
         dep:+f.ldep||0, rent:+f.lrent||0,
         /* 관리비 항목표를 적었으면 합계와 포함 비목 글을 거기서 만든다(손님 화면 · 제안은 지금처럼 fee · fee_items 를 본다) */
-        ...(()=>{ const rows = 관리비줄폼(f), 손 = (f.lfeeItems||'').trim();
-          return rows.length ? { fee: rows.reduce((a, x) => a + x.amt, 0), feeRows: rows, feeItems: [관리비글(rows), 손].filter(Boolean).join(' / ').slice(0, 200) }
-            : { fee: +f.lfee||0, feeRows: [], feeItems: 손 }; })(),
+        ...(()=>{ const rows = 관리비줄폼(f), 손 = (f.lfeeItems||'').trim(), 포함줄 = 관리비포함줄(f.lfeeInc);
+          return rows.length ? { fee: rows.reduce((a, x) => a + x.amt, 0), feeRows: [...rows, ...포함줄], feeItems: [관리비글(rows), 손].filter(Boolean).join(' / ').slice(0, 200) }
+            : { fee: +f.lfee||0, feeRows: 포함줄, feeItems: 손 }; })(),
         feeBasis:f.lfeeBasis||'', feeType:f.lfeeType||'',
         floors: +f.lfloors||0, parking: 주차글(f), facs: shop ? [] : (f.lfacs||[]),
         /* 면적은 ㎡ 로 담는다. py 는 대조와 옛 화면이 아직 보므로 환산해 함께 둔다 */

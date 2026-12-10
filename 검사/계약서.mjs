@@ -172,7 +172,7 @@ const 모듈 = new Function('S', 'esc', 'apiFetch', '세션있음', 'render', 't
   `${몸}\n${확몸}\n${신몸}\nreturn { rpItems, rp기한, rp대상, rpHTML, RP_직접, 한글금액, 금액글, ctNewDoc, ctDocHTML, ctBalance, CT_HOME_CLAUSES, CT_SPECIALS, CT_FORMS, exNewDoc, exDocHTML, EX_SPEC, EX_FORMS, exFormFor,
   CT, ctSave, ctLoadList, ctOpen, exSwitch, exKeys, exLost, ctTitle, ct신고, ct군, ctClauseSet, ctSpecialSet, CT_CATS, ct필수, CT_PV_WHY, ct다물건새것, ct다물건합, ctFieldRows,
   ct일정목록, ct알림설정, ct영업일째, ct영업일전, CT_공휴일, CT_특약묶음, ct특약묶음, ct묶음문구, ct문구이름,
-  ct기본특약, ct갱신특약, ct종료일, ct부가, CT_기본특약, CT_계약일조항, ct글날, ct이름외, ct지분, ct앞자리, ct생일글, ct뒷자리적기, ct뒷자리지움, ct뒷자리빼고 };`);
+  ct기본특약, ct갱신특약, ct종료일, ct부가, CT_기본특약, CT_HOME_SALE_SPECIALS, CT_보완특약, ct특약넣기, CT_계약일조항, ct글날, ct이름외, ct지분, ct앞자리, ct생일글, ct뒷자리적기, ct뒷자리지움, ct뒷자리빼고 };`);
 const S = { route: '#/x', agent: { office: '비버공인중개사사무소', name: '한상혁', reg_no: '41450-2024-00001', addr: '하남시 미사대로 550', phone: '031-000-0000' } };
 const M = 모듈(S, esc, () => {}, () => false, () => {}, () => {});
 
@@ -878,6 +878,18 @@ return ct부동산글;`)((d, k) => ({ property: k === 0 ? (d.property || {}) : (
   ok(js.includes('data-act="ctp-blank"') && js.includes('function ct빈계약서HTML(p){') && js.includes('function ct빈부속HTML(){') && js.includes("['rc:mid', '영수증 · 중도금', 'sale'], ['rc:bal', '영수증 · 잔금', 'sale'], ['rc:ret', '영수증 · 보증금반환금', 'home-lease']")
      && js.includes("case 'ctw-extra':") && js.includes('data-act="fu-bond-print">출력</button>'),
     '빈 양식(11-26 파트너) - 고르기 화면에서 빈 계약서 인쇄 · PDF, 부속서류 빈 양식에 쓰기 · 인쇄, 공제증서 출력');
+  /* 2026-12-07 파트너 - '빈 양식에 쓰기'로 들어가면 아무것도 써지지 않음 · 그 화면의 공제증서 출력이 어색함 */
+  ok(js.includes('CT.빈쓰기 = CT.doc; CT.빈값 = {};') && js.includes('return ct빈쓰기중(doc) ? ct빈값입힘(html, ct빈탭키()) : html;') && js.includes("el.setAttribute('contenteditable', 'plaintext-only')")
+     && js.includes("closest('.ctdoc [data-ctf][contenteditable]')") && js.includes('<div class="ct-sheet-wrap"><div class="ct-sheet">${ct책상HTML(doc)}</div></div>')
+     && js.includes("if((CT.빈 || ct빈쓰기중(CT.doc)) && k !== 'ret') return k;") && js.includes("...(+D.mid || 빈 ? [['mid',") && !js.includes('위 ‘입력’ 탭에서 적으면'),
+    '빈 양식에 쓰기(12-07 파트너) - 서류의 밑줄 칸을 눌러 바로 적는다(PC · 휴대폰) · 적은 글은 메모리에만 · 중도금 영수증은 고른 그대로');
+  ok(js.includes(`\${빈 ? '' : '<button type="button" class="btn tool sm" data-act="fu-bond-print" title="서식 자료실에 올려 둔 공제증서 앞 · 뒤를 출력합니다">공제증서 출력</button>'}`),
+    '빈 양식 화면에서는 공제증서 출력 단추를 뺀다(12-07 파트너) - 계약 건의 부속 서류에는 그대로');
+  /* 2026-12-07 파트너 - 공동중개 · 전자계약 계약서를 올리면 목록에, 올린 뒤 정산서 같은 빈 양식에 반영 */
+  ok(js.includes("case 'ext-extra': { const e = (CT.ext || []).find(x => x.id === v); if(e) ct외부부속(e); return true; }") && js.includes('function ct외부부속(e){') && js.includes('data-act="ext-chip" data-v="ec|${v}"')
+     && js.includes('...(E.ec ? { ec: true } : {}),') && js.includes("<small class=\"ct-tag\">${e.ec ? '전자계약' : '공동중개'}</small>") && js.includes('const ct빈잔금모름 = doc =>')
+     && js.includes("CT.빈쓰기 = d; CT.빈값 = {}; CT.빈출처 = String(e.title || '');") && js.includes('data-act="ext-extra"'),
+    '계약서 올리기(12-07 파트너) - 구분(공동중개 · 전자계약) · 계약현황 표시 · 올린 계약서의 ‘부속서류 쓰기’는 소재지 · 금액 · 날짜만 넣고 계약금을 모르면 잔금을 셈하지 않는다');
   /* 전자계약 매매 - 융자금 줄, 승계 금액은 잔금에서 뺀다 */
   const 융 = M.ctNewDoc('sale', null, { cat: 'realty', use: 'home' }); 융.deal = { ...융.deal, price: 500000000, down: 50000000, keepLoan: 100000000, keepDep: 50000000 };
   ok(/<th class="w">융자금<\/th>/.test(M.ctDocHTML(융)) && M.ctBalance(융.deal) === 300000000, '전자계약 매매 - 융자금 · 임대보증금 승계 줄, 잔금에서 뺀다');
@@ -1259,11 +1271,51 @@ return ct부동산글;`)((d, k) => ({ property: k === 0 ? (d.property || {}) : (
 /* ── 파트너 중개사 리뷰 (2026-11-05, 01_기획/중개플랫폼_인수인계) ── 기본 특약 · 갱신 특약 · 종료일 · 부가세 · 자필 · 부속 서류 */
 {
   const 주택매매 = M.ctNewDoc('sale', null, { cat: 'realty', sub: '아파트' });
-  ok(주택매매.specials.length === 8 && /근저당권\(채권최고액 금 \(\s+\)원\)/.test(주택매매.specials[3]) && 주택매매.acct === true && /^매도인 계좌 : _+ \(계약 시 기재\)$/.test(주택매매.specials[7]),
-     '주택 매매 새 계약서는 기본 특약 7개로 시작하고 마지막 줄 계좌 칸을 둔다');
+  ok(주택매매.specials.length === 9 && /근저당권\(채권최고액 금 \(\s+\)원\)/.test(주택매매.specials[3]) && 주택매매.acct === true && /^매도인 계좌 : _+ \(계약 시 기재\)$/.test(주택매매.specials[8]),
+     '주택 매매 새 계약서는 기본 특약 8개(2026-12-08 파트너 보완)로 시작하고 마지막 줄 계좌 칸을 둔다');
   const 주택임대 = M.ctNewDoc('lease', null, { cat: 'realty', sub: '아파트', deal: 'monthly' });
-  ok(주택임대.specials.length === 12 && 주택임대.specials.some(t => M.CT_계약일조항.test(t)) && /제6조의2제2항/.test(주택임대.specials[10]) && /^임대인 계좌 : _+/.test(주택임대.specials[11]),
-     '주택 임대차 새 계약서는 기본 특약 11개(작성일·체결일 줄, 임대차 신고 안내 포함) + 임대인 계좌 줄');
+  ok(주택임대.specials.length === 14 && 주택임대.specials.some(t => M.CT_계약일조항.test(t)) && /제6조의2제2항/.test(주택임대.specials[10]) && /^임대인 계좌 : _+/.test(주택임대.specials[13]),
+     '주택 임대차 새 계약서는 기본 특약 13개(작성일·체결일 줄, 임대차 신고 안내 포함 - 2026-12-08 파트너 보완) + 임대인 계좌 줄');
+  /* 2026-12-08 파트너 '주택(아파트) 중개특약 보완' - 기본 특약 문구 · 선택 특약은 추가특약으로 한 항목씩 · 설명(※) 줄은 넣지 않는다 */
+  {
+    const 매 = M.CT_기본특약.sale, 임 = M.CT_기본특약.lease;
+    ok(매.length === 8 && /시설물 점검표에 따른다\. #첨부: 시설물 점검표$/.test(매[0]) && /수리비 상당액을 잔금일에 잔금과 별도로/.test(매[1]) && /민법 제580조, 제575조 제1항, 제582조/.test(매[2])
+       && /말소가 완료될 때까지 책임진다\.$/.test(매[3]) && /임대차 계약 체결을 하지 아니한다/.test(매[4]) && /선수관리비는 매수인이 매도인에게 지급한다\.$/.test(매[5])
+       && /^본 특약에 기재되지 않은 사항은 민법 등 관련 법령/.test(매[6]) && /^첨부서류: 중개대상물 확인설명서, 공제증서, 시설물 점검표, 등기사항증명서, 건축물대장, 토지이용계획확인서$/.test(매[7]),
+       '주택 매매 기본 특약 8개 - 시설 상태 · 수리 책임 · 하자담보(제575조 제1항) · 근저당 말소 · 새 권리 설정 금지 · 정산 · 기타 · 첨부서류 순서');
+    ok(임.length === 13 && /^본 계약은 현 시설 상태에서의 임대차계약이며/.test(임[0]) && /주요 수선\(보일러 본체/.test(임[1]) && /임대인의 동의를 받는다\.$/.test(임[2]) && /3번 조항에 따라/.test(임[3])
+       && /보증금 대출 및 보증보험 가입에 협조한다/.test(임[4]) && /대출 상환계좌로 직접 입금하며/.test(임[5]) && /전입신고를 마친 다음 날까지/.test(임[6]) && /만기 2개월 전까지/.test(임[7])
+       && /묵시적 갱신 또는 계약갱신요구권 행사로 갱신된 기간 중의 해지는 그러하지 아니하다\.$/.test(임[8]) && M.CT_계약일조항.test(임[9]) && /^주택 임대차계약 신고는/.test(임[10])
+       && /^본 특약에 기재되지 않은 사항은 주택임대차보호법 등 관련 법령/.test(임[11]) && /^첨부서류: /.test(임[12]),
+       '주택 임대차 기본 특약 13개 - 9번에 갱신된 기간 중 해지 제외 문구, 10~13번은 작성일 · 신고 안내 · 기타 · 첨부서류');
+    const 추가전부 = M.CT_HOME_SALE_SPECIALS.concat(M.CT_SPECIALS);
+    ok(!/※|○|금 원/.test([...매, ...임, ...추가전부.map(x => x[1])].join('\n')) && ![...매, ...임].some(t => t.length > 1000) && !추가전부.some(x => x[1].length > 1000 || x[0].length > 20 || /\n/.test(x[1])),
+       '설명(※) 줄 · ○ 자리표시는 넣지 않는다(빈칸은 괄호) · 추가특약 한 항목은 한 줄, 서버 한도(문구 1000자 · 제목 20자) 안');
+    const 추가몸 = js.slice(js.indexOf('const CT_기본과겹침 ='), js.indexOf('/* 기본 제공 추가특약을 내 목록으로'));
+    const ct기본추가 = new Function('ct기본특약', 'ctSpecialSet', 추가몸 + ';return ct기본추가;')(M.ct기본특약, M.ctSpecialSet);
+    const 매추 = ct기본추가(주택매매).map(x => x[0]), 임추 = ct기본추가(주택임대).map(x => x[0]);
+    ok(매추.join() === '가압류·압류 말소,잔금 전 인테리어 공사,두고 가는 물건,임차인 퇴거(미승계),임차인 승계,초과 손해 배상,현장 미확인(매수인),대출 승계,토지거래허가,자금조달계획서,포함되는 시설',
+       '주택 매매 추가특약 - 파트너 선택 특약 일곱(임차인은 미승계 · 승계 따로) + 기본 특약과 겹치지 않던 예전 넷');
+    ok(임추.slice(0, 8).join() === '신축 첫 입주 하자보수,보증보험 거절 시 해제,선순위 근저당 확인,반려동물 허용,반려동물 금지,실내 흡연 금지,입주 전 수리 약정,현장 미확인(임차인)'
+       && !임추.includes('반려동물') && !임추.includes('흡연 금지') && !임추.includes('담보 설정 금지') && 임추.includes('선순위 채권 말소'),
+       '주택 임대차 추가특약 - 파트너 선택 특약 여덟(반려동물은 허용 · 금지 따로)이 앞에, 옛 반려동물 · 흡연 금지는 새 문구로 바뀜');
+    ok([...매추.slice(0, 7), ...임추.slice(0, 8)].every(n => M.CT_보완특약.has(n)) && M.CT_보완특약.size === 15 && !M.CT_보완특약.has('대출 승계'),
+       '새 항목 열다섯은 제목이 그대로 추가특약 이름 - 이미 목록이 있는 사무소에 한 번 더해 줄 것들');
+    const 토지매매 = M.ctNewDoc('sale', null, { cat: 'realty', sub: '토지' });
+    ok(M.ctSpecialSet(토지매매) === M.CT_FORMS.sale.specials && M.ctSpecialSet(토지매매).length === 10 && M.ctSpecialSet(주택매매) === M.CT_HOME_SALE_SPECIALS,
+       '주택이 아닌 매매(토지 등)의 추가특약은 예전 목록 그대로');
+    const 끝줄 = M.ctNewDoc('sale', null, { cat: 'realty', sub: '아파트' }); 끝줄.specials.pop(); M.ct특약넣기(끝줄, '새로 넣은 특약');
+    ok(끝줄.specials[6] === '새로 넣은 특약' && /^본 특약에 기재되지 않은 사항은/.test(끝줄.specials[7]) && /^첨부서류/.test(끝줄.specials[8]), '새로 넣는 특약은 새 기타 · 첨부서류 줄 앞에 들어간다');
+    ok(js.includes("((ct기본추가(CT.doc)[+v] || [])[1] || '')") && !js.includes("((ctSpecialSet(CT.doc)[+v] || [])[1] || '')"), '‘+ 추가N’ 단추는 걸러낸 목록의 번호로 넣는다(다른 문구가 들어가던 것)');
+    ok(js.includes("handle('adsp-import', '', null, 열쇠 + '_1208', 새것)") && js.includes("name: CT_보완특약.has(것[i][0]) ? 것[i][0] : `추가${i + 1}`") && js.includes("if(!보완) localStorage.setItem(자동열쇠 + '_1208', '1');"),
+       '이미 추가특약 목록이 있는 사무소에는 새 항목만 한 번 더한다 - 같은 제목 · 같은 문구는 건너뜀');
+    /* 2026-12-08 파트너 '작성: (사무소 이름) 줄은 어디에도 들어가면 안 된다' - 받은 자료의 작성자 줄 · 사무소 이름이 화면 · 서버 · 변경 목록에 없다.
+       이 검사 파일에도 그 이름이 통째로 남지 않게 나눠 적는다 */
+    const 작성자 = new RegExp(['e', 'E', '이'].map(앞 => 앞 + '스타' + '필드').join('|') + '|작성\\s*:\\s*\\S*공인중개사사무소');
+    const 서버글 = fs.readdirSync(new URL('.', 길.api('x'))).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(new URL(길.api(f)), 'utf8')).join('\n');
+    ok(!작성자.test(js) && !작성자.test(html) && !작성자.test(서버글) && !작성자.test(JSON.stringify([M.CT_기본특약, M.CT_HOME_SALE_SPECIALS, M.CT_SPECIALS])) && 서버글.length > 100000,
+       '특약 자료의 작성자 줄(작성: ○○공인중개사사무소)과 그 사무소 이름은 화면 · 서버 · 변경 목록 어디에도 없다');
+  }
   ok(!주택임대.specials.some(t => /^\d+\./.test(t)), '기본 특약 문구에 번호를 박지 않는다 - 번호는 그릴 때 매긴다');
   const 상가임대 = M.ctNewDoc('shop-lease', null, { cat: 'shop' });
   ok(상가임대.specials.length === 1 && /^임대인 계좌 : _+/.test(상가임대.specials[0]), '상가 기본 특약은 아직 받지 않았다 - 계좌 줄 하나로 시작한다');
@@ -1271,7 +1323,7 @@ return ct부동산글;`)((d, k) => ({ property: k === 0 ? (d.property || {}) : (
      '대표 성명은 자필이 기본 - 값은 두고 인쇄 때 비운다');
   주택매매.broker.hand = false;
   ok(/한상혁 <span class="ct-seal">\(서명 및 날인\)/.test(M.ctDocHTML(주택매매)), '자필을 끄면 이름이 인쇄된다');
-  ok(/<p>8\. 매도인 계좌 : _+ \(계약 시 기재\)<\/p>/.test(M.ctDocHTML(주택매매)) && !/class="ct-acct"/.test(M.ctDocHTML(주택매매)) && /class="ct-acct">\* 매도인 계좌 : /.test(M.ctDocHTML({ ...주택매매, specials: 주택매매.specials.slice(0, 7) })), '특약 마지막 줄에 매도인 계좌 칸 - 특약사항 한 항목(번호 붙음), 예전 계약서는 따로 한 줄');
+  ok(/<p>9\. 매도인 계좌 : _+ \(계약 시 기재\)<\/p>/.test(M.ctDocHTML(주택매매)) && !/class="ct-acct"/.test(M.ctDocHTML(주택매매)) && /class="ct-acct">\* 매도인 계좌 : /.test(M.ctDocHTML({ ...주택매매, specials: 주택매매.specials.slice(0, 8) })), '특약 마지막 줄에 매도인 계좌 칸 - 특약사항 한 항목(번호 붙음), 예전 계약서는 따로 한 줄');
 
   /* 부가세 - 주택 월세는 '해당 없음'(안 찍힘), 상가는 별도, 고르면 찍힌다 */
   주택임대.deal = { ...주택임대.deal, type: 'monthly', deposit: 10000000, rent: 500000, fee: 100000 };
@@ -1304,7 +1356,7 @@ return ct부동산글;`)((d, k) => ({ property: k === 0 ? (d.property || {}) : (
     const 주 = M.ct기본특약(M.ctNewDoc('lease', null, { cat: 'realty', sub: '아파트' })), 상 = M.ct기본특약(M.ctNewDoc('lease', null, { cat: 'realty', sub: '상가' }));
     ok(주.includes('주택 기본 항목') && !주.includes('상가 기본 항목') && 상.includes('상가 기본 항목') && !상.includes('주택 기본 항목'), '코드리뷰(11-20) - @home · @shop 기본 특약은 그 종류 계약서에만(거꾸로 들어가지 않는다)');
     M.CT.phr = null; }
-  ok(합특.length === 10 && !합특.some(t => /^본 계약은/.test(t)) && !합특.some(t => M.CT_계약일조항.test(t)), '지난 계약서 없이 합의 재계약만 고르면 임대차 기본 특약(계약일 줄 빼고)');
+  ok(합특.length === 12 && !합특.some(t => /^본 계약은 .*갱신계약으로/.test(t)) && !합특.some(t => M.CT_계약일조항.test(t)), '지난 계약서 없이 합의 재계약만 고르면 임대차 기본 특약(계약일 줄 빼고)');
   ok(M.ct부가({ form: 'lease', sub: '상가', deal: {} }) === '해당 없음' && M.ctNewDoc('lease', null, { cat: 'realty', sub: '상가', deal: 'monthly' }).deal.vat === '별도',
      '예전 상가 임대차 문서는 부가세 문구를 새로 붙이지 않고, 새로 만들 때만 별도를 넣는다');
 
@@ -1571,6 +1623,11 @@ ok(js.includes('class="lg-sw" role="tablist"') && js.includes("if(MG.f === 'done
 /* ── 체결문자 → 계약현황 · 공동중개 줄 · 중도금 n차 · 공적장부 상태 (2026-11-17) ── */
 { const 서버 = fs.readFileSync(new URL('../api/_contract.js', import.meta.url), 'utf8');
   ok(js.includes('async function cs현황줄(e){') && js.includes("doc.entry = 'sms';") && js.includes('CT.doc = cs문서(e);') && js.includes('data-act="cs-log-row"'), '체결문자 보낸 기록 → 계약현황 줄(작성 중 계약서) · 계약서 열기와 같은 문서 만들기를 쓴다');
+  /* 2026-12-07 화면 점검 - 빈 양식(부속서류 빈 양식에 쓰기 · 올린 계약서의 부속서류 쓰기)은 저장하지 않는다. 임시저장을 누르면 계약서가 목록에 새로 생겼다 */
+  ok(js.includes("if(CT.빈쓰기 && CT.빈쓰기 === CT.doc){ if(!silent) toast('빈 양식은 저장하지 않습니다") && js.includes("if(ct빈쓰기중(CT.doc)){ toast('빈 양식은 저장하지 않습니다")
+     && js.includes(": ct빈쓰기중(doc) ? '' : `${배치") && js.includes('빈 양식 · 적은 글은 저장하지 않습니다') && js.includes("잠김 || F.explain || ct빈쓰기중(CT.doc) ? '' : `<button class=\"btn sec sm\" data-act=\"ct-share\">"),
+    '빈 양식은 임시저장 · 확정 · 초안 링크 · 확인설명서 만들기를 막고 단추도 뺀다(눌러도 계약서가 새로 생기지 않는다)');
+  ok(js.includes("(전체.length || (현황 && !칸 && !갱신탭 && ct외부줄들().length))"), '올린 계약서만 있어도 계약현황 표가 그려진다(우리 계약서 0건일 때 ‘올린 계약이 없습니다’ 가 떴다)');
   ok(js.includes('function ct현황표(rows, 외부 = []){') && js.includes('<tr data-act="ext-edit"') && js.includes('function ct외부줄들(){'), '계약현황 표에 다른 사무소 계약서(공동중개) 줄');
   ok(js.includes('const ct중도더 = d => ct중도2(d) && Array.isArray(d.mids)') && js.includes("case 'ct-mid-add':") && js.split('차 중도금</th><td>${돈(`deal.mids.').length === 4 && 서버.includes('mx:doc->deal->mids'), '중도금 3~5차 - 합계 · 서류 세 양식 · 목록');
   ok(js.includes('function ct장부상태(){') && css.includes('.scan-st{display:grid;'), '공적장부 반영 상태 줄'); }
@@ -1621,6 +1678,8 @@ ok(js.includes("if((CT.lay === 'form' && CT.mode !== 'edit') || CT.mode === 'sca
 
 /* ── 작성 중 계약서에 체결문자 적용 (2026-11-18 파트너) ── */
 ok(js.includes('function ct문자적용(e){') && js.includes("data-act=\"ct-sms-pick\"") && js.includes("case 'ct-sms-use':") && js.includes("if(!(+D.down > 0) && +N.down > 0)"), '작성 중인 계약서에 체결문자 적용 - 금액 · 날짜 · 계약금은 비어 있을 때만');
+/* 2026-12-08 파트너 '저장한 계약체결 문자를 계약서 작성 때 목록에서 고르는 기능이 안 보임' - 이름을 메뉴와 맞추고, 서식 입력 방식에도 단추, 바로 열어도 목록이 뜨게 */
+ok(js.includes('>계약체결 문자 적용</button>') && js.includes("${배치 === 'form' ? ct문자적용단추() : ''}") && js.includes("(S.modal && S.modal.type === 'ct-sms-pick')) render();") && js.includes("${!CS.loaded ? 뼈대('lines', 4)"), '계약체결 문자 적용 - 계약서에 직접 입력 방식에도 단추 · 기록을 다 받은 뒤 목록을 다시 그림');
 
 /* ── 2026-11-18 점검 ── */
 { const v = C.부속값({ fee: 100000, names: { fee: '관리비 정산', rent: '', x: 'y' }, dirs: { fee: '+', rent: '-', bad: '+' } });

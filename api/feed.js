@@ -730,11 +730,8 @@ export default async function handler(req, res) {
     const 사이트 = String(process.env.ALERT_SITE || 'https://beaverknock.co.kr').replace(/\/+$/, '');
     const r = await S.점검(사이트);
     await S.기록('health', { level: r.급함 ? 'error' : 'info', msg: r.급함 ? `점검 이상 ${r.결과.filter(x => x.급).map(x => x.이름).join(' · ')}` : '점검 정상', detail: { 결과: r.결과, 셈: r.셈, 많은오류: r.많은오류 } });
-    const { notify } = await import('./_notify.js');
-    await notify(req, { subject: r.급함 ? `아침 점검 - 확인할 것이 있습니다 (${r.날})` : `아침 점검 정상 (${r.날})`,
-      rows: [...r.결과.map(x => [`${x.ok ? '정상' : x.급 ? '⚠ 이상' : '참고'} · ${x.이름}`, x.말]), ...r.많은오류.map((m, i) => [i ? '' : '어제 많이 난 오류', m])],
-      link: '/#/ops/live', cta: '운영 화면 시스템 탭 열기', note: '매일 아침 8시 50분에 서버가 스스로 점검해 보냅니다. 어제 오류 · 발송 실패는 운영 화면 › 시스템에서 자세히 보고, 실패한 알림은 그곳에서 다시 보낼 수 있습니다.' });
-    /* 어제 요약을 Slack 에 (2026-12-03 한실장님) - 열쇠(SLACK_BOT_TOKEN)가 있을 때만, 하루 한 번. api/_slackday.js */
+    /* 아침 점검 메일은 보내지 않는다 (2026-12-06 한실장님 '메일로 아침 점검 보고 보낼 필요 없어 · 슬랙으로만') - 결과는 시스템 기록과 Slack 어제 요약(확인할 것)에만 */
+    /* 아침 보고를 Slack 에 (2026-12-03 · 12-07 한실장님 '매일 오전 9시 프로젝트 매니저가') - 열쇠(SLACK_BOT_TOKEN, AI.프로젝트 매니저 봇)가 있을 때만, 하루 한 번. api/_slackday.js */
     await (await import('./_slackday.js')).슬랙요약(r).catch(() => {});
     return res.status(200).json({ ok: true, 급함: r.급함 });
   }
@@ -1337,11 +1334,14 @@ const LUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const txt = (v, max = 200) => { const x = String(v ?? '').trim(); return x ? x.slice(0, max) : null; };
 const int0 = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 const num0 = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
-/* 관리비 항목표 (0043) - 공용 · 사용료(전기 · 수도 · 가스 · 난방) · 인터넷 · TV · 기타. 금액이나 실비 표시가 있는 줄만 */
+/* 관리비 항목표 (0043) - 공용 · 사용료(전기 · 수도 · 가스 · 난방) · 인터넷 · TV · 기타. 금액이나 실비 표시가 있는 줄만.
+   확인설명서 포함 비목 체크 (2026-12-08 한실장 결정) - 칸을 늘리지 않고 같은 fee_rows 끝에 { k:'inc', v:[비목] } 한 줄로 담는다. 아는 비목만 · 양식 순서대로 */
+export const 관리비포함비목 = ['전기료', '수도료', '가스사용료', '난방비', '인터넷 사용료', 'TV 수신료', '그 밖의 비목'];
 export const 관리비키 = ['common', 'util', 'net', 'etc'];
-export const 관리비줄 = v => { const 본 = new Set();
-  return (Array.isArray(v) ? v : []).filter(x => x && 관리비키.includes(x.k) && !본.has(x.k) && 본.add(x.k))
-    .map(x => ({ k: x.k, amt: Math.max(0, Math.min(1e9, Math.round(+x.amt) || 0)), real: x.real === true })).filter(x => x.amt > 0 || x.real); };
+export const 관리비줄 = v => { const 본 = new Set(), 포함 = (Array.isArray(v) ? v : []).find(x => x && x.k === 'inc' && Array.isArray(x.v)), 비목 = 포함 ? 관리비포함비목.filter(n => 포함.v.includes(n)) : [];
+  const 금액 = (Array.isArray(v) ? v : []).filter(x => x && 관리비키.includes(x.k) && !본.has(x.k) && 본.add(x.k))
+    .map(x => ({ k: x.k, amt: Math.max(0, Math.min(1e9, Math.round(+x.amt) || 0)), real: x.real === true })).filter(x => x.amt > 0 || x.real);
+  return 비목.length ? [...금액, { k: 'inc', v: 비목 }] : 금액; };
 const 시설들 = v => (Array.isArray(v) ? v : []).map(x => String(x ?? '').trim().slice(0, 20)).filter(Boolean).slice(0, 60);
 const 새칸빼기 = o => { if (!o || !('fee_rows' in o || 'facs' in o || 'parking' in o)) return null; const { fee_rows, facs, parking, ...남 } = o; return 남; };
 const arr = (v, max = 20) => Array.isArray(v)
@@ -1398,7 +1398,7 @@ const 동필요 = t => ['아파트', '주상복합'].includes(t);
 export const 주차됨 = p => { p = String(p || ''); return /불가|없음/.test(p) || /총\s*[\d,]+\s*대/.test(p) || (!/세대당|^가능/.test(p) && /\d\s*대/.test(p)); };
 export function 노출기준(m) {
   const 주거 = m.kind === 'home', 글 = v => !!String(v ?? '').trim(), 새칸 = 'fee_rows' in m;
-  const 원룸 = /원룸/.test(String(m.htype || '')), 줄 = Array.isArray(m.fee_rows) ? m.fee_rows : [];
+  const 원룸 = /원룸/.test(String(m.htype || '')), 줄 = (Array.isArray(m.fee_rows) ? m.fee_rows : []).filter(x => x && x.k !== 'inc');   /* 포함 비목 체크는 항목별 금액을 대신하지 않는다 */
   /* 토지 (2026-11-30 파트너 '토지 전용 양식') - 건물 항목 대신 토지면적 · 지목 · 용도지역. 0048 칸이 있을 때만. 화면 물건기준 과 같다 */
   if (m.htype === '토지' && 'land_cat' in m) {
     const 땅 = [['종류', KINDS.includes(m.kind)], ['매물 구분', true], ['거래유형', 글(m.deal)], ['소재지', 글(m.dong)], ['금액', +m.dep > 0],
@@ -1410,6 +1410,8 @@ export function 노출기준(m) {
     ['종류', KINDS.includes(m.kind)], ['매물 구분', 글(m.htype)], ['거래유형', 글(m.deal)], ['소재지', 글(m.dong)],
     ...(호필요(m.htype) ? [['동 · 호', 글(m.ho) && (!동필요(m.htype) || 글(m.bdong))]] : []),
     ['금액', +m.dep > 0], ['면적', +m.area > 0], [주거 ? '공급면적' : '계약면적', +m.area_sup > 0],
+    /* 아파트는 토지면적 · 대지면적(대지권)도 필수 (2026-12-07 파트너 '아파트 토지면적, 대지면적 꼭 채워야 함'). 0048 칸이 있을 때만. 화면 물건기준 과 같다 */
+    ...(m.htype === '아파트' && 'land_cat' in m ? [['토지면적', +m.land_area > 0], ['대지면적', +m.site_area > 0]] : []),
     ['층', 주거 ? 글(m.band) || 글(m.floor_no) : 글(m.floor_no)], ['총 층수', +m.floors > 0], ['방향', !주거 || (글(m.dir) && 글(m.dir_base))],
     ...(주거 ? [['방 · 욕실 수', (원룸 || +m.rooms > 0) && +m.baths > 0]] : []),
     ['사용승인일', 글(m.approved)], ['입주 가능일', 글(m.move_in)],
@@ -1685,7 +1687,8 @@ async function saveListingMemo(res, agent, b) {
 }
 /* ── 파기 관리 · 의뢰 (2026-11-30 한실장 결정 '모두 파기') ──
    계약 없이 의뢰만 한 손님 = 매물장부의 의뢰인 비공개 정보(lmemo - 소유자 · 의뢰인 · 연락처 · 메모)와 물건 사진.
-   목록에서 나간 날(closed_at - 거래완료 · 보관함 · 휴지통 · 내림)부터 3년. 거래완료(done)는 계약이 있었던 건이라 5년.
+   의뢰를 받은 날(접수일 = 물건을 장부에 올린 날 created_at)부터 3년 (2026-12-08 한실장 결정, 12-07 파트너 Q2).
+   거래완료(done) = 의뢰가 계약으로 이어진 건 - 계약과 같이 5년, 거래완료 처리한 날(closed_at)부터.
    목록에 있는(active) 물건은 아직 의뢰 중이라 세지 않는다. 지울 것(메모 · 사진)이 없으면 띄우지 않는다.
    물건 줄은 이미 보낸 제안이 가리키므로 닫힌 채로 남긴다 - 줄에는 개인정보가 없다(의뢰인 정보는 lmemo 에만 둔다) */
 const 한국날짜 = v => { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? new Date(t + 9 * 3600e3).toISOString().slice(0, 10) : ''; };
@@ -1696,16 +1699,16 @@ export function 의뢰파기묶음(rows, memos, 오늘 = 한국오늘()) {
     if (!L || !LUUID.test(String(L.id)) || !['done', 'arch', 'trash', 'closed'].includes(L.status)) continue;
     const 메모 = !!M[L.id], 사진 = 물건사진경로(L).length;
     if (!메모 && !사진) continue;
-    const 끝 = 한국날짜(L.closed_at || L.updated_at);
+    const 완료 = L.status === 'done', 끝 = 한국날짜(완료 ? (L.closed_at || L.updated_at) : (L.created_at || L.closed_at || L.updated_at));
     if (!끝) continue;
-    const 기한 = 년더하기(끝, L.status === 'done' ? 파기년.계약 : 파기년.의뢰);
+    const 기한 = 년더하기(끝, 완료 ? 파기년.계약 : 파기년.의뢰);
     if (!(오늘 > 기한)) continue;
     out.push({ kind: 'listing', id: L.id, title: L.name || '', done: L.status === 'done', 끝, 기한, memo: 메모, pics: 사진 });
   }
   return out.sort((a, b) => (a.기한 > b.기한) - (a.기한 < b.기한));
 }
 async function 의뢰목록(agent) {
-  const r = await fetch(sbUrl('bk_listing', `select=id,name,status,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&limit=5000`), { headers: sbHeaders() });
+  const r = await fetch(sbUrl('bk_listing', `select=id,name,status,created_at,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&limit=5000`), { headers: sbHeaders() });
   if (!r.ok) { const t = await r.text().catch(() => ''); return 칸없음(t) || noTable(t) ? { rows: [], need: '0039' } : { error: true }; }
   return { rows: await r.json().catch(() => []) };
 }

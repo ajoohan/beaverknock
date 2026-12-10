@@ -34,6 +34,9 @@ ok(노출기준({ ...물건, owner_ok: false }).빠짐.join() === '소유자 확
 ok(노출기준({ ...물건, dir: '' }).빠짐.includes('방향'), '주거는 방향이 있어야 한다');
 ok(!노출기준({ ...물건, kind: 'shop', dir: '', band: '', floor_no: '1' }).빠짐.includes('방향'), '상가는 방향을 묻지 않는다');
 ok(노출기준({ ...물건, kind: 'shop', band: '중층', floor_no: '' }).빠짐.includes('층'), '상가는 정확한 층이 있어야 한다');
+{ const 새표 = { ...물건, htype: '아파트', land_cat: '', land_area: 0, site_area: 0 };
+  ok(노출기준(새표).빠짐.join() === '토지면적,대지면적' && 노출기준({ ...새표, land_area: 23456.7, site_area: 45.6 }).빠짐.length === 0, '아파트는 토지면적 · 대지면적이 있어야 노출한다 (2026-12-07 파트너 \'꼭 채워야 함\')');
+  ok(노출기준({ ...새표, htype: '다세대주택', bdong: '' }).빠짐.length === 0 && 노출기준({ ...물건, htype: '아파트' }).빠짐.length === 0, '아파트가 아니면 묻지 않고, 0048 칸이 없는 옛 표에서도 노출이 막히지 않는다'); }
 
 /* ── 일치율 ── */
 let 조건 = { id: 'dddddddd-0000-4000-8000-000000000001', user_id: 'u-1', kind: 'home', deal: '월세', dongs: ['망월동', '풍산동'], dep: 50000000, rent: 1700000,
@@ -178,9 +181,18 @@ globalThis.fetch = async (url, opt = {}) => {
 { const F = await import('../api/feed.js');
   const 줄 = F.관리비줄([{ k: 'common', amt: '150000' }, { k: 'util', real: true }, { k: 'common', amt: 1 }, { k: 'x', amt: 5 }, { k: 'net', amt: 0 }]);
   ok(줄.length === 2 && 줄[0].amt === 150000 && 줄[1].real === true, '관리비 항목표 - 아는 항목만 · 겹치면 처음 것 · 빈 줄은 버린다');
+  /* 확인설명서 포함 비목 체크 (2026-12-08 한실장 결정) */
+  { const 포 = F.관리비줄([{ k: 'common', amt: 50000 }, { k: 'inc', v: ['수도료', '없는 비목', '전기료'] }]), 만 = F.관리비줄([{ k: 'inc', v: ['TV 수신료'] }]);
+    ok(포.length === 2 && 포[0].amt === 50000 && 포[1].k === 'inc' && 포[1].v.join() === '전기료,수도료' && 만.length === 1 && 만[0].v.join() === 'TV 수신료' && F.관리비줄([{ k: 'inc', v: ['없는 비목'] }]).length === 0 && F.관리비줄([{ k: 'inc', v: '전기료' }]).length === 0,
+      '확인설명서 포함 비목 - 아는 비목만 · 양식 순서대로 · 항목별 금액 줄은 그대로 · 고른 것이 없으면 줄을 만들지 않는다');
+    const 임 = { ...물건, parking: '총 1,200대', fee: 90000, fee_type: '임대인이 직접부과' };
+    ok(노출기준({ ...임, fee_rows: [{ k: 'inc', v: ['전기료'] }] }).빠짐.join() === '관리비 세부 항목' && 노출기준({ ...임, fee_rows: [{ k: 'util', real: true }, { k: 'inc', v: ['전기료'] }] }).빠짐.length === 0,
+      '포함 비목 체크만으로는 임대차의 항목별 금액(필수)을 대신하지 못한다 - 항목별 금액은 그대로 유지'); }
   const fs2 = await import('node:fs'), 원 = fs2.readFileSync(new URL('../원본/비버노크_프로토타입.html', import.meta.url), 'utf8');
   ok(원.includes("return nameOk && !!String(g('ldong')).trim();\n}") || 원.includes("return nameOk && !!String(g('ldong')).trim();\r\n}"), '장부 보관은 이름 · 동만 있으면 된다(덜 채워도 보관)');
   ok(원.includes("data-act=\"lfreal\"") && 원.includes("'lfacs', true") && 원.includes('data-pyeong'), '등록 화면 - 관리비 항목표 · 시설 6묶음 · 평 경고');
+  ok(원.includes("chipsHTML(FEE_INC, f.lfeeInc || [], 'lfeeInc', true)") && 원.includes("case 'lfacs': case 'lfeeInc':") && 원.includes('feeRows: [...rows, ...포함줄]') && 원.includes("data-act=\"lfreal\"")
+    && F.관리비포함비목.every(n => 원.includes(`'${n}'`)) && 원.includes("줄('확인설명서 포함 비목', 관리비포함(L.feeRows)"), '등록 화면 - 확인설명서 포함 비목 체크(항목별 금액 칸은 그대로) · 저장 · 적은 내용 보기 · 서버와 같은 비목');
   ok(원.includes("넣기('lfloors'") && 원.includes("f.lparkTot = 총; f.lpark = '가능';"), '건축물대장으로 총 층수 · 주차 대수를 채운다'); }
 /* ── 연세 · 단기임대 (2026-11-17) ── */
 { const fs = await import('node:fs'); const 서버 = fs.readFileSync(new URL('../api/_match.js', import.meta.url), 'utf8'), 화면 = fs.readFileSync(new URL('../원본/비버노크_프로토타입.html', import.meta.url), 'utf8');

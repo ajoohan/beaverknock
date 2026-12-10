@@ -6862,12 +6862,15 @@ V['#/login'] = () => {
              <a class="tapx" data-act="signup-toggle" style="font-weight:700;color:var(--ind);cursor:pointer">회원가입</a>`}
       </div>
 
+      <!-- 시험 주소에서는 소셜 로그인이 붙어 있지 않다(운영 앱에만 묶임) - 눌러도 안 되는 단추는 숨긴다(2026-12-10 한 바퀴 시험) -->
+      ${LIVE_OAUTH.length ? `
       <div style="display:flex;align-items:center;gap:12px;margin:2px 0">
         <i style="flex:1;height:1px;background:var(--hair)"></i>
         <span style="font-size:13px;color:var(--n500)">${S.signup?'간편 가입':'간편 로그인'}</span>
         <i style="flex:1;height:1px;background:var(--hair)"></i>
       </div>
       <div style="display:flex;flex-direction:column;gap:${최근 && 최근 !== 'email' ? 12 : 8}px">${SNS.filter(x=>!x.hide).map(x => snsButton(x, x.k === 최근)).join('')}</div>
+      ` : ''}
 
       ${asPartner && !toJoin ? `
       <div style="text-align:center;font-size:14.5px;color:var(--n500)">
@@ -9433,7 +9436,7 @@ V['#/connect'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p) return V['
       <div class="card pad" style="text-align:center;box-shadow:var(--sh2)">
         <span style="display:block;font-size:13.5px;font-weight:700;color:var(--n500);margin-bottom:6px">${esc(ct.role||'공인중개사')}</span>
         <b style="display:block;font-size:16px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px">${esc(ct.office||ct.name||'-')}</b>
-        ${ct.phone?`<a class="num" href="tel:${esc(String(ct.phone).replace(/[^0-9+]/g,''))}" style="font-size:${isMo()?25:31}px;font-weight:800;letter-spacing:-.02em;color:var(--ind);text-decoration:none">${esc(ct.phone)}</a>`
+        ${ct.phone?`<a class="num" href="tel:${esc(String(ct.phone).replace(/[^0-9+]/g,''))}" style="font-size:${isMo()?25:31}px;font-weight:800;letter-spacing:-.02em;color:var(--ind);text-decoration:none">${esc(fmtPhone(ct.phone))}</a>`
                  :`<span style="font-size:14.5px;color:var(--n500)">연락처를 불러오지 못했습니다 - 제안함에서 다시 확인해 주세요</span>`}
         ${ct.reg_no?`<span style="display:block;margin-top:10px;font-size:13px;color:var(--n500)">등록번호 ${esc(ct.reg_no)}</span>`:''}
         ${ct.addr?`<span style="display:block;font-size:13px;color:var(--n500)">${esc(ct.addr)}</span>`:''}</div>
@@ -15447,6 +15450,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.10.3', 날:'2026-12-10', 줄:[ '연결 완료 화면 (손님) - 중개사 휴대전화 번호를 010-0000-0000 꼴로 끊어 보여 줍니다', '시험 환경 - 시험 주소의 로그인 화면에서 쓸 수 없는 카카오 · 네이버 · Google 단추를 숨겼습니다 · 운영 화면은 그대로입니다' ] },
   { v:'26.12.10.2', 날:'2026-12-10', 줄:[ '활동 지역 (파트너) - 기본으로 켜져 보이는 지역(하남시)을 손대지 않고 저장해도 그 지역이 그대로 저장되게 고쳤습니다 · 전에는 빈 목록으로 저장돼 손님 조건이 하나도 보이지 않았습니다', '제안 보내기 (파트너) - 주소 검색이 되지 않거나 결과가 없을 때 ‘적은 주소 그대로 쓰기’ 단추로 적은 주소를 소재지로 쓸 수 있게 했습니다 · 전에는 직접 적을 칸이 없어 제안을 보낼 수 없었습니다' ] },
   { v:'26.12.10.1', 날:'2026-12-10', 줄:[ '시험 환경 - 시험 주소(test 브랜치 미리보기)에서 쓸 시험용 DB 를 연결했습니다 · 운영 주소는 그대로 운영 DB 를 씁니다' ] },
   { v:'26.12.8.5', 날:'2026-12-08', 줄:[ '계약서 작성 (파트너) - 보낸 계약체결 문자를 목록에서 골라 적용하는 단추 이름을 ‘계약체결 문자 적용’으로 바꾸고, ‘계약서에 직접 입력’ 방식에서도 서류 위 단추 줄에 보이게 했습니다', '계약서를 바로 열었을 때 보낸 기록이 있는데도 ‘기록이 없습니다’로 보이던 것을 고쳤습니다 · 도움말 ‘새 계약서 쓰기’에 쓰는 법을 적었습니다' ] },

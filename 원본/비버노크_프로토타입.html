@@ -9731,7 +9731,7 @@ V['#/partner/demands'] = () => {
       <span style="display:block;margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--n700)">
         물건을 올리시면 그 물건에 맞는 손님만 보여드립니다. 맞는 손님에게만 제안하실 수 있습니다.</span></span>
       <a class="btn pri sm" data-go="#/partner/listing/new" style="flex:none">물건 올리기</a></div>` : ''}
-    ${!S.feedErr && !S.feedByListing && !S.scope.regionsSet ? `<div class="card pad" style="border-color:var(--warnline);background:var(--warnbg);box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    ${!S.feedErr && !S.feedByListing && (!S.scope.regionsSet || !S.scope.regions.length) ? `<div class="card pad" style="border-color:var(--warnline);background:var(--warnbg);box-shadow:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <span style="min-width:0"><b style="display:block;font-size:14.5px">활동 지역을 아직 정하지 않으셨습니다</b>
       <span style="display:block;margin-top:4px;font-size:13.5px;line-height:1.6;color:var(--n700)">
         어디까지 가실 수 있는지 정해두셔야 맞는 손님만 보여드립니다. 정하기 전에는 제안을 보내실 수 없습니다.</span></span>
@@ -10699,7 +10699,7 @@ if(typeof document !== 'undefined') document.addEventListener('change', e => { c
 /* 사무소 설정 › 알림 - 새 손님 메일(활동 조건과 같은 저장) · 계약 일정 알림 (2026-11-13 A4) */
 function 설정알림HTML(own, sect, sc){
   if(!계약막힘() && !CT.alert && !CT.alertLoading) setTimeout(ctAlertLoad);
-  return `${own ? '' : `<div style="display:flex;justify-content:flex-end"><button class="btn pri sm" data-act="scope-save">새 손님 알림 저장</button></div>
+  return `${own ? '' : `<div style="display:flex;justify-content:flex-end"><button class="btn pri sm" data-act="scope-save" data-v="notify">새 손님 알림 저장</button></div>
     ${sect('1','새 손님 알림','',
           `<p style="margin:0 0 12px;font-size:14.5px;line-height:1.8;color:var(--n700)">
             활동 조건에 맞는 새 손님이 오면 <b style="color:var(--n900)">메일</b>로 알려드립니다.
@@ -11617,7 +11617,7 @@ function addrBox(target, ph){
         <span style="display:block;margin-top:3px;font-size:13.5px;color:var(--n500)">(도로명) ${esc([a.road,a.detail].filter(Boolean).join(' '))}</span>` : `<b style="display:block;font-size:14.5px;font-weight:700;color:var(--n900);line-height:1.5">${esc([a.road,a.detail].filter(Boolean).join(' '))}</b>
         <span style="display:block;margin-top:3px;font-size:13.5px;color:var(--n500)">${esc(a.jibun||'')}${a.zip?` · ${esc(a.zip)}`:''}${a.bdNm?` · ${esc(a.bdNm)}`:''}</span>`}
       </button>`).join('')}
-    </div>` : `<p style="margin:8px 0 0;font-size:13.5px;color:var(--n500)">${esc(ADDR.note||'찾으시는 주소가 없습니다 - 직접 적으셔도 됩니다')}</p>${target==='addr' && String(ADDR.q||'').trim().length>=5 ? `<button type="button" class="btn sm" data-act="addr-manual" data-v="addr" style="margin-top:8px">적은 주소 그대로 쓰기</button>` : ''}`) : ''}
+    </div>` : `<p style="margin:8px 0 0;font-size:13.5px;color:var(--n500)">${esc(ADDR.note||'찾으시는 주소가 없습니다 - 직접 적으셔도 됩니다')}</p>${target==='addr' ? `<button type="button" class="btn sm" data-act="addr-manual" data-v="addr" style="margin-top:8px">적은 주소 그대로 쓰기</button>` : ''}`) : ''}
     ${mine && !ADDR.rows && ADDR.note ? `<p style="margin:8px 0 0;font-size:13.5px;color:var(--n500)">${esc(ADDR.note)}</p>` : ''}`;
 }
 
@@ -15450,6 +15450,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.10.4', 날:'2026-12-10', 줄:[ '사무소 설정 › 알림 (파트너) - 활동 지역을 아직 정하지 않은 채 ‘새 손님 알림 저장’을 눌러도 보이지 않는 기본 지역(하남시)이 활동 지역으로 정해지지 않게 고쳤습니다', '손님 조건 목록 (파트너) - 활동 지역이 비어 있으면 ‘활동 지역을 아직 정하지 않으셨습니다’ 안내가 다시 보입니다', '제안 보내기 (파트너) - 주소 검색이 안 될 때 ‘적은 주소 그대로 쓰기’ 단추가 늘 보입니다(검색 칸을 고쳐 적은 뒤에도 바로 누를 수 있습니다)' ] },
   { v:'26.12.10.3', 날:'2026-12-10', 줄:[ '연결 완료 화면 (손님) - 중개사 휴대전화 번호를 010-0000-0000 꼴로 끊어 보여 줍니다', '시험 환경 - 시험 주소의 로그인 화면에서 쓸 수 없는 카카오 · 네이버 · Google 단추를 숨겼습니다 · 운영 화면은 그대로입니다' ] },
   { v:'26.12.10.2', 날:'2026-12-10', 줄:[ '활동 지역 (파트너) - 기본으로 켜져 보이는 지역(하남시)을 손대지 않고 저장해도 그 지역이 그대로 저장되게 고쳤습니다 · 전에는 빈 목록으로 저장돼 손님 조건이 하나도 보이지 않았습니다', '제안 보내기 (파트너) - 주소 검색이 되지 않거나 결과가 없을 때 ‘적은 주소 그대로 쓰기’ 단추로 적은 주소를 소재지로 쓸 수 있게 했습니다 · 전에는 직접 적을 칸이 없어 제안을 보낼 수 없었습니다' ] },
   { v:'26.12.10.1', 날:'2026-12-10', 줄:[ '시험 환경 - 시험 주소(test 브랜치 미리보기)에서 쓸 시험용 DB 를 연결했습니다 · 운영 주소는 그대로 운영 DB 를 씁니다' ] },
@@ -25963,7 +25964,8 @@ function handle(a,v,el){
         what:'scope-save',
         kinds: scopeKinds(S.scope),
         /* 화면에 고른 것으로 보이는 지역을 그대로 저장한다. 기본값 하남시가 켜져 보이는데 손대지 않고 저장하면 빈 목록이 저장돼 손님이 0건이었다(2026-12-10 한 바퀴 시험) */
-        regions: S.scope.regions,
+        /* 알림 탭의 저장은 지역 화면을 보지 않고 누른다 - 아직 정하지 않았으면 지역을 보내지 않는다(서버가 지역 · 정함 표시를 그대로 둔다). 보내면 보이지 않는 기본값 하남시가 확정된다(12-10 코드리뷰) */
+        regions: v === 'notify' && !S.scope.regionsSet ? undefined : S.scope.regions,
         excluded: S.scope.excluded,
         paused: !!S.scope.paused,
       })})

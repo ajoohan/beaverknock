@@ -15447,6 +15447,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.10.1', 날:'2026-12-10', 줄:[ '시험 환경 - 시험 주소(test 브랜치 미리보기)에서 쓸 시험용 DB 를 연결했습니다 · 운영 주소는 그대로 운영 DB 를 씁니다' ] },
   { v:'26.12.8.5', 날:'2026-12-08', 줄:[ '계약서 작성 (파트너) - 보낸 계약체결 문자를 목록에서 골라 적용하는 단추 이름을 ‘계약체결 문자 적용’으로 바꾸고, ‘계약서에 직접 입력’ 방식에서도 서류 위 단추 줄에 보이게 했습니다', '계약서를 바로 열었을 때 보낸 기록이 있는데도 ‘기록이 없습니다’로 보이던 것을 고쳤습니다 · 도움말 ‘새 계약서 쓰기’에 쓰는 법을 적었습니다' ] },
   { v:'26.12.8.4', 날:'2026-12-08', 줄:[ '계약서 특약 (파트너) - 주택(아파트) 기본 특약을 새 문구로 바꿨습니다: 매매 8개(시설 상태 · 수리 책임 · 하자담보 · 근저당 말소 · 새 권리 설정·임대차 금지 · 세금·공과금 정산 · 기타 · 첨부서류), 임대차 13개(시설 상태 · 수선 책임 · 시설물 사용·설치 동의 · 원상회복 · 대출·보증보험 협조 · 보증금 반환 방법 · 선순위 설정 금지 · 퇴거 고지 · 중도해지 중개보수 · 작성일·체결일 · 임대차 신고 안내 · 기타 · 첨부서류). 이미 만든 계약서의 특약은 그대로입니다',
     '추가특약사항 - 주택 매매에 가압류·압류 말소 · 잔금 전 인테리어 공사 · 두고 가는 물건 · 임차인 퇴거(미승계) · 임차인 승계 · 초과 손해 배상 · 현장 미확인, 주택 임대차에 신축 첫 입주 하자보수 · 보증보험 거절 시 해제 · 선순위 근저당 확인 · 반려동물 허용 · 반려동물 금지 · 실내 흡연 금지 · 입주 전 수리 약정 · 현장 미확인을 한 항목씩 넣었습니다. 이미 추가특약 목록이 있는 사무소에는 새 항목만 한 번 더해집니다(전에 있던 항목은 그대로)',
@@ -24262,8 +24263,8 @@ function readIdvRedirect(먼저읽기){
    SB_TEST_URL · SB_TEST_KEY 는 시험 Supabase 의 주소와 공개 열쇠(publishable)라 화면에 둬도 된다(비밀 열쇠는 서버 환경변수에만).
    비어 있으면 '시험 DB 준비 전' - 띠가 저장하지 말라고 알린다. 시험에서는 메일 로그인만(소셜은 운영 앱에만 묶여 있다). */
 const BK_시험 = typeof location !== 'undefined' && /^test\.beaverknock\.co\.kr$|-git-test-[a-z0-9-]*\.vercel\.app$/.test(location.hostname);
-const SB_TEST_URL = '';
-const SB_TEST_KEY = '';
+const SB_TEST_URL = 'https://omrudsdxlqidknnqyvzz.supabase.co';   /* 2026-12-10 시험 Supabase(beaverknock-test · 서울 · 무료) */
+const SB_TEST_KEY = 'sb_publishable_nmUA_5L3Y3wJuVKigFn-HA_VlStmmk4';
 const SB_URL = BK_시험 && SB_TEST_URL ? SB_TEST_URL : 'https://gmbtsucasfwqskfvugzo.supabase.co';
 const SB_KEY = BK_시험 && SB_TEST_KEY ? SB_TEST_KEY : 'sb_publishable__KgU33wE75bnKWvp-Yj4Uw_UDLltUxE';
 const SESS = 'bk.session';

@@ -6068,7 +6068,7 @@ function myPropFromRow(x){
   return {
     id: x.id,
     quick: !!x.quick, askAt: x.ask_at || null, demandId: x.demand_id || '', msg: x.quick ? (x.msg || '') : '',
-    title: x.quick ? '간단 제안' : x.bname || x.addr || '물건',
+    title: x.quick ? '간단 제안' : x.bname || x.addr || '물건', addrManual: !x.quick && x.addr_manual === true,
     price: x.quick ? '' : 제안값(x.dep, x.rent, x.fee),
     line: [x.dongs, want].filter(Boolean).join(' · '),
     status: MP_STATUS[x.status] || x.status,
@@ -6107,7 +6107,7 @@ function propFromRow(p){
   return {
     id:p.id, cond:p.demand_id, isNew:p.status==='sent', read:p.status!=='sent',
     quick:!!p.quick, askAt:p.ask_at||null,
-    photos:p.photos||0, title:p.quick ? '간단 제안' : p.bname || p.addr_area || '물건', dong:p.addr_area||'',
+    photos:p.photos||0, title:p.quick ? '간단 제안' : p.bname || p.addr_area || '물건', dong:p.addr_area||'', addrManual: !p.quick && p.addr_manual === true,
     dep:p.dep, rent:p.rent, fee:p.fee, feeType:p.fee_type||'',
     /* 전에는 공급면적 하나만 받아 '전용' 이라고 적어 보여줬다. 둘은 다른 숫자다 */
     area:+p.area||0, areaSup:+p.area_sup||0, py:pyOf(p.area||p.area_sup),
@@ -9346,6 +9346,7 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
     <div class="card pad" style="background:var(--ind50);border:1.5px solid var(--ind200)">
       <span class="sect">중개사님의 한마디</span>
       <p style="margin:0;font-size:${isMo()?14.5:15}px;line-height:1.75">${esc(p.msg)}</p></div>
+    ${p.addrManual ? `<p style="margin:0;font-size:13.5px;line-height:1.6;color:var(--n700)"><b style="color:var(--warn)">직접 적은 주소</b> - 중개사가 주소 검색으로 찾지 못해 손으로 적은 소재지입니다. 연결 뒤 정확한 주소를 꼭 확인해 주세요.</p>` : ''}
     ${bldRows ? `<div class="card pad">
       <span class="sect">건물 정보</span>
       <div style="display:grid;grid-template-columns:repeat(${isMo()?1:2},minmax(0,1fr));gap:4px 24px">${bldRows}</div>
@@ -10001,7 +10002,7 @@ V['#/partner/proposals'] = () => {
     ${seedGate(S.mpReady, () => list.length? `<div class="adm-grid">${list.map(p=>{const b=badge(p); return `
       <div class="card pad fade" style="${['expired','rejected','withdrawn'].includes(p.status)?'background:var(--n50);box-shadow:none':''}">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap">
-          <b style="font-size:15px;font-weight:700;letter-spacing:-.02em">${esc(p.title)} ${demoTag(p,'vertical-align:middle')}</b>
+          <b style="font-size:15px;font-weight:700;letter-spacing:-.02em">${esc(p.title)} ${demoTag(p,'vertical-align:middle')}</b>${p.addrManual ? `<span style="font-size:12.5px;font-weight:600;color:var(--warn)">직접 적은 주소</span>` : ''}
           <span class="badge ${b[0]}">${esc(b[1])}</span></div>
         ${p.quick ? `<p class="qk-msg">“${esc(p.msg)}”</p>` : `<span class="num" style="font-size:14.5px;color:var(--n700)">${esc(p.price)}</span>`}
         ${p.line ? `<span style="display:block;font-size:13.5px;color:var(--n500);margin-top:2px">손님 조건: ${esc(p.line)}</span>` : ''}
@@ -11595,7 +11596,7 @@ function addrPick(i){
     /* 손님이 고른 동과 맞춰야 해서, 알아낸 법정동이 목록에 있을 때만 넣는다 */
     if(!S.form.ldong && a.emd) S.form.ldong = a.emd;
   } else if(ADDR.for === 'addr'){
-    S.form.addr = full;
+    S.form.addr = full; S.form.addrManual = false;
     S.form.bname = S.form.bname || a.bdNm || '';
   } else {
     S.form['j-addr'] = full;
@@ -15456,6 +15457,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.13', 날:'2026-12-13', 줄:[ '계약서 (파트너) - 보낸 제안에서 만든 계약서의 임차인 · 중개사 전화번호를 010-0000-0000 꼴로 채웁니다', '제안 보내기 (파트너) - 주소 검색에 안 나와 ‘적은 주소 그대로 쓰기’로 넣은 소재지는 보낸 제안 카드에 ‘직접 적은 주소’로 표시됩니다', '제안 상세 (손님) - 중개사가 직접 적은 주소면 연결 뒤 정확한 주소를 확인하라는 안내가 보입니다' ] },
   { v:'26.12.10.5', 날:'2026-12-10', 줄:[ '활동 지역 (파트너) - 지역 칩을 누르기만 하고 저장하지 않으면 ‘아직 정하지 않으셨습니다’ 안내가 그대로 보이고, 제안 시작 검사도 저장된 지역을 기준으로 합니다', '사무소 설정 › 알림 (파트너) - ‘새 손님 알림 저장’은 알림 켜고 끄기만 저장하고 화면을 옮기지 않습니다 · 저장하지 않은 지역 · 유형이 함께 저장되지 않습니다', '손님 조건 목록 (파트너) - 지역이 비어 있을 때 안내가 두 개 겹쳐 보이던 것을 하나로 정리했습니다', '보낸 제안 (파트너) - 연결된 손님 휴대전화를 010-0000-0000 꼴로 보여 줍니다', '공지 - 한 기기에서 계정을 바꿔 로그인해도 이미 본 공지가 다시 뜨지 않습니다' ] },
   { v:'26.12.10.4', 날:'2026-12-10', 줄:[ '사무소 설정 › 알림 (파트너) - 활동 지역을 아직 정하지 않은 채 ‘새 손님 알림 저장’을 눌러도 보이지 않는 기본 지역(하남시)이 활동 지역으로 정해지지 않게 고쳤습니다', '손님 조건 목록 (파트너) - 활동 지역이 비어 있으면 ‘활동 지역을 아직 정하지 않으셨습니다’ 안내가 다시 보입니다', '제안 보내기 (파트너) - 주소 검색이 안 될 때 ‘적은 주소 그대로 쓰기’ 단추가 늘 보입니다(검색 칸을 고쳐 적은 뒤에도 바로 누를 수 있습니다)' ] },
   { v:'26.12.10.3', 날:'2026-12-10', 줄:[ '연결 완료 화면 (손님) - 중개사 휴대전화 번호를 010-0000-0000 꼴로 끊어 보여 줍니다', '시험 환경 - 시험 주소의 로그인 화면에서 쓸 수 없는 카카오 · 네이버 · Google 단추를 숨겼습니다 · 운영 화면은 그대로입니다' ] },
@@ -17771,6 +17773,8 @@ function ctNewDoc0(form, from, F){
   const d = (from && from.deal) || {};
   const 손님 = (from && from.lessee) || {};
   const 빈사람 = () => ({ name:'', phone:'', addr:'' });
+  /* 계약서는 출력하는 문서라 휴대전화를 010-0000-0000 꼴로 (12-13) - 계약서 검사가 이 함수만 따로 돌리므로 fmtPhone 에 기대지 않는다 */
+  const 번호 = x => { const n = String(x || '').replace(/[^0-9]/g, ''); return /^01[016789][0-9]{7,8}$/.test(n) ? n.replace(/^(01[016789])([0-9]{3,4})([0-9]{4})$/, '$1-$2-$3') : String(x || ''); };
   const deal = F.lease
     ? { type: F.monthly === 'always' ? 'monthly' : (d.type || 'jeonse'), deposit: d.deposit||0, down:0, mid:0, midDate:'',
         balanceDate:'', rent: d.rent||0, rentDay:'', rentWhen:'선불', fee: d.fee||0, ...(form==='shop-lease' ? { vat:'별도' } : {}) }
@@ -17786,9 +17790,9 @@ function ctNewDoc0(form, from, F){
     clauses: F.clauses.map(c => ({ id:c.id, title:c.title, text:c.text, on:true })),
     specials: [],
     /* 비버노크에서 이어진 손님은 찾는 쪽이다 - 임차인·매수인 자리에 넣는다 */
-    parties: { [F.a[0]]: 빈사람(), [F.b[0]]: { ...빈사람(), name: 손님.name || '', phone: 손님.phone || '' } },
+    parties: { [F.a[0]]: 빈사람(), [F.b[0]]: { ...빈사람(), name: 손님.name || '', phone: 번호(손님.phone) } },
     /* hand - 대표·소속공인중개사 성명은 자필이 기본(파트너 리뷰). 값은 두고 인쇄 때만 비운다(신고 도우미는 이름을 쓴다) */
-    broker: { office: a.office||'', rep: a.name||'', regNo: a.reg_no||'', addr: ct사무소주소(), phone: a.phone||'', staff: ct직원이름(), hand: true },
+    broker: { office: a.office||'', rep: a.name||'', regNo: a.reg_no||'', addr: ct사무소주소(), phone: 번호(a.phone), staff: ct직원이름(), hand: true },
     contractDate: '',
   };
 }
@@ -25845,6 +25849,8 @@ function handle(a,v,el){
       const f = S.form;
       apiFetch('/api/proposal', {method:'POST', body: JSON.stringify({
         demand_id: d2.id, addr: f.addr, bname: f.bname,
+        /* 검색으로 확인하지 않고 '적은 주소 그대로 쓰기'로 넣은 주소 - 손님 · 중개사 화면에 표시한다(12-13) */
+        addr_manual: !!f.addrManual,
         dep: f.dep, rent: f.rent, fee: f.fee, fee_type: f.feeType, fee_items: f.feeItems,
         fee_basis: f.feeBasis,
         area_sup: f.areaSup, area: f.area, rooms: f.rooms, baths: f.baths,
@@ -26027,7 +26033,7 @@ function handle(a,v,el){
     case 'addr-find':  return addrFind(v);
     case 'addr-pick':  return addrPick(+v);
     /* 주소 검색이 안 될 때(열쇠 없음 · 결과 없음) 적은 그대로 소재지로 쓴다 - 칸이 없어 제안이 막혔다(2026-12-10) */
-    case 'addr-manual': { const q=String(ADDR.q||'').replace(/\s+/g,' ').trim().slice(0,200); if(q.length<5) return toast('주소를 조금 더 자세히 적어주세요'), true; if(v==='addr') S.form.addr=q; ADDR.rows=null; ADDR.q=''; ADDR.note=''; render(); return true; }
+    case 'addr-manual': { const q=String(ADDR.q||'').replace(/\s+/g,' ').trim().slice(0,200); if(q.length<5) return toast('주소를 조금 더 자세히 적어주세요'), true; if(v==='addr'){ S.form.addr=q; S.form.addrManual=true; } ADDR.rows=null; ADDR.q=''; ADDR.note=''; render(); return true; }
     /* ── 계약서 (2026-10-29) ── */
     /* 새로 만들기 고르기 */
     /* 계약서 작성 - 고르기는 고르기만, 여는 것은 [계약서 만들기](ctp-go)와 자주 쓰는 계약서(ctp-quick) */
@@ -26202,7 +26208,7 @@ function handle(a,v,el){
           property: { road: r.addr || '', bdNm: r.bname || '' },
           deal: form === 'sale' ? { price: +r.dep || 0 }
             : { type: +r.rent ? 'monthly' : 'jeonse', deposit: +r.dep || 0, rent: +r.rent || 0, fee: +r.fee || 0 },
-          lessee: { name: p.cust || '', phone: p.cphone || '' } });
+          lessee: { name: p.cust || '', phone: p.cphone ? fmtPhone(p.cphone) : '' } });
         CT.filled = new Set(); CT.scan = null; CT.scanWarn = [];
         CT.dirty = true; CT.mode = 'scan'; ctGo('#/partner/contract/new');
       })();

@@ -255,6 +255,8 @@ export default async function handler(req, res) {
     };
     if (간단) for (const k of ['bname', 'dep', 'rent', 'fee', 'fee_type', 'fee_items', 'fee_basis', 'note', 'area_sup', 'area', 'rooms', 'baths', 'dir', 'dir_base', 'floor_mode', 'floor_no', 'band', 'bdong', 'htype', 'move_in', 'park', 'approved']) row[k] = null;
     if (간단) row.duplex = false;
+    /* 주소 검색 없이 손으로 적은 소재지 (0049) - 그런 제안에만 싣는다. 칸이 아직 없으면 아래에서 빼고 다시 넣는다 */
+    if (!간단 && b.addr_manual === true) row.addr_manual = true;
 
     const put = body => 올릴줄
       ? fetch(sbUrl('bk_proposal', `id=eq.${올릴줄.id}&addr=eq.${encodeURIComponent(간단주소)}`), {
@@ -265,6 +267,10 @@ export default async function handler(req, res) {
       body: JSON.stringify(body),
     });
     let ir = await put(row);
+    if (!ir.ok && row.addr_manual) {
+      const t0 = await ir.clone().text().catch(() => '');
+      if (/addr_manual|PGRST204|42703/.test(t0)) { delete row.addr_manual; ir = await put(row); }
+    }
     /* 코드가 먼저 올라가고 0020 이 아직 안 돌았을 수 있다. 복층 한 칸 때문에
        제안이 통째로 막히면 안 된다 - 그 칸만 빼고 한 번 더 넣는다. */
     if (!ir.ok) {

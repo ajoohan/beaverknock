@@ -161,6 +161,7 @@ export default async function handler(req, res) {
            그 이름은 조건의 종류에서 갈리므로 여기서 함께 실어 보낸다. */
         kind: (demands.find(d => d.id === p.demand_id) || {}).kind || 'home',
         by: by[p.agent_id] || '공인중개사',
+        addr_manual: p.addr_manual === true,   /* 직접 적은 주소 (0049) - 주소 전체는 여전히 보내지 않는다 */
         bname: p.bname, addr_area: p.addr === 간단주소 ? '' : String(p.addr || '').split(' ').slice(0, 2).join(' '),
         dep: p.dep, rent: p.rent, fee: p.fee,
         fee_type: p.fee_type, fee_items: p.fee_items, fee_basis: p.fee_basis,

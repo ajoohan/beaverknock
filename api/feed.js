@@ -1274,7 +1274,8 @@ async function readMine(req, res, agent) {
     const 열 = 'id,created_at,status,addr,bname,dep,rent,fee,demand_id,connected_at,report_type,read_at,msg';
     const 묻기 = s => fetch(sbUrl('bk_proposal', new URLSearchParams({ select: s, agent_id: 'eq.' + agent.id, order: 'created_at.desc', limit: '200' }).toString()), { headers: sbHeaders() });
     /* ask_at(0047) - 간단 제안에 손님이 '자세히 보고 싶어요'를 누른 때. 칸이 아직 없으면 빼고 묻는다 */
-    let r = await 묻기(열 + ',contact_pref,ask_at');
+    let r = await 묻기(열 + ',contact_pref,ask_at,addr_manual');
+    if (!r.ok) { const t = await r.clone().text().catch(() => ''); if (/addr_manual|42703/.test(t)) r = await 묻기(열 + ',contact_pref,ask_at'); }
     if (!r.ok) { const t = await r.clone().text().catch(() => ''); if (/ask_at|42703/.test(t)) r = await 묻기(열 + ',contact_pref'); }
     if (!r.ok) { const t = await r.clone().text().catch(() => ''); if (/contact_pref|42703/.test(t)) r = await 묻기(열); }
     if (!r.ok) {
@@ -1307,6 +1308,7 @@ async function readMine(req, res, agent) {
           id: x.id, status: x.status, status_ko: P_STATUS_KO[x.status] || x.status,
           created_at: x.created_at, connected_at: x.connected_at || null,
           bname: x.bname, addr: x.addr, dep: x.dep, rent: x.rent, fee: x.fee,
+          addr_manual: x.addr_manual === true,   /* 직접 적은 주소 (0049) */
           /* 간단 제안(한마디만) · 손님이 자세히 보고 싶다고 누른 때 (2026-11-26) */
           quick: x.addr === '간단 제안', ask_at: x.ask_at || null, demand_id: x.demand_id,
           ...(x.addr === '간단 제안' ? { msg: String(x.msg || '').slice(0, 300) } : {}),

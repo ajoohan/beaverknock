@@ -33,7 +33,13 @@ ok(!/SB_TEST_KEY = 'sb_secret/.test(js), '시험 열쇠 자리에 비밀 열쇠(
 /* 2026-12-10 시험 Supabase(beaverknock-test) 연결 */
 ok(/const SB_TEST_URL = 'https:\/\/omrudsdxlqidknnqyvzz\.supabase\.co';/.test(js) && /const SB_TEST_KEY = 'sb_publishable_[A-Za-z0-9_-]+';/.test(js), '시험 Supabase 주소 · 공개 열쇠가 들어 있다(공개 열쇠만)');
 { const v = (await import('node:fs')).readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
-  ok(/connect-src[^"]*https:\/\/gmbtsucasfwqskfvugzo\.supabase\.co[^"]*https:\/\/omrudsdxlqidknnqyvzz\.supabase\.co/.test(v), '보안 설정(CSP)이 시험 Supabase 주소로 연결을 허용한다'); }
+  /* 12-17: 운영 주소에는 시험 Supabase 를 열지 않는다 - 시험 주소(test. · -git-test-)에만 연다 */
+  const vj = JSON.parse(v), csp = h => (h.headers.find(x => x.key === 'Content-Security-Policy') || {}).value || '';
+  const 시험규칙 = vj.headers.find(h => (h.has || []).some(c => c.type === 'host' && /git-test/.test(c.value)));
+  const 운영규칙 = vj.headers.find(h => (h.missing || []).some(c => c.type === 'host' && /git-test/.test(c.value)));
+  ok(시험규칙 && /connect-src[^;]*https:\/\/omrudsdxlqidknnqyvzz\.supabase\.co/.test(csp(시험규칙)), '시험 주소의 보안 설정(CSP)은 시험 Supabase 주소로 연결을 허용한다');
+  ok(운영규칙 && /connect-src[^;]*https:\/\/gmbtsucasfwqskfvugzo\.supabase\.co/.test(csp(운영규칙)) && !/omrudsdxlqidknnqyvzz/.test(csp(운영규칙)), '운영 보안 설정(CSP)에는 시험 Supabase 주소가 없다');
+  ok(vj.headers.filter(h => h.headers.some(x => x.key === 'Content-Security-Policy')).length === 2, 'CSP 는 시험 · 운영 두 규칙에만 있다(겹치지 않게)'); }
 { const r = 열기('beaverknock-git-test-beaver-knock.vercel.app', 'https://omrudsdxlqidknnqyvzz.supabase.co', 'sb_publishable_x');
   ok(r.BK_시험 && r.SB_URL === 'https://omrudsdxlqidknnqyvzz.supabase.co', '실제 시험 미리보기 주소(…-git-test-beaver-knock.vercel.app) → 시험 DB'); }
 

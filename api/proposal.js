@@ -16,6 +16,17 @@ import { alimtalk } from './_kakao.js';
 const str = (v, max = 200) => { const s = String(v ?? '').trim(); return s ? s.slice(0, max) : null; };
 const int = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+/* 아파트 동만 받는다. 이 칸은 연결 전 손님에게 보인다 - 호수가 섞이면 안 된다
+   (12-17 시험: '101동 1203호' 를 적자 손님에게 '101동 1203호동' 으로 보였다).
+   '동' 글자 앞까지, 첫 띄어쓰기·붙임표 앞까지만 남기고, 호로 끝나면 버린다. */
+export const 동만 = v => {
+  let t = String(v ?? '').trim();
+  const i = t.indexOf('동'); if (i >= 0) t = t.slice(0, i);
+  t = t.split(/[\s\-·,\/_.]+/).filter(Boolean)[0] || '';
+  if (/호$/.test(t)) return null;
+  t = t.replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 10);
+  return t || null;
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MINE = ['read', 'accepted', 'rejected', 'reported'];   /* 손님이 바꿀 수 있는 상태 */
@@ -248,7 +259,7 @@ export default async function handler(req, res) {
       floor_mode: str(b.floor_mode, 20), floor_no: str(b.floor_no, 10), band: str(b.band, 10),
       /* 동은 손님에게 보인다. **호는 받지 않는다** - 화면이 안 보내더라도
          여기서 한 번 더 막는다. 담을 칸도 만들지 않았다(0025). */
-      bdong: str(b.bdong, 20), htype: str(b.htype, 30),
+      bdong: 동만(b.bdong), htype: str(b.htype, 30),
       duplex: b.duplex === true,
       move_in: str(b.move_in, 40), park: str(b.park, 40), approved: str(b.approved, 20),
       photos: 간단 ? 0 : int(b.photos) || 0, msg: str(b.msg, 간단 ? 300 : 500),

@@ -9385,7 +9385,7 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
           <span style="font-size:14.5px;font-weight:600;color:var(--n500)">관리비 ${won(p.fee)} (${esc(p.feeType)})</span></p>
         <p style="margin:6px 0 0;font-size:14.5px;color:var(--n500)">${[
           esc(p.dong),   /* 중개사가 적은 소재지에서 온다 - 꼭 거른다(2026-11-03 보안점검: 거르지 않아 손님 화면에서 스크립트가 돌 수 있었다) */
-          p.bdong ? `${esc(p.bdong)}동` : '',
+          동만(p.bdong) ? `${esc(동만(p.bdong))}동` : '',
           /* ㎡ 가 기준이지만, 평만 있는 것(예시·옛 제안)도 그대로 보여준다 -
              기준을 바꿨다고 해서 있던 숫자가 화면에서 사라지면 안 된다. */
           p.area    ? `전용 ${esc(p.area)}㎡(${esc(pyOf(p.area))}평)` : p.py ? `전용 ${esc(p.py)}평` : '',
@@ -9886,7 +9886,7 @@ V['#/partner/propose'] = (id) => { const d=S.demands.find(x=>x.id===id); if(!d) 
              제안에는 늘 비어 있었다. -->
         <div style="max-width:${isMo()?'none':'210px'}">
           <span class="lab" style="font-size:13.5px">동 <span class="opt">손님에게 보입니다</span></span>
-          <div class="unit"><input class="inp" data-in="pbdong" value="${esc(g('pbdong'))}" placeholder="예) 101" style="padding:12px 14px;font-size:14.5px"><span>동</span></div></div>
+          <div class="unit"><input class="inp" data-in="pbdong" value="${esc(g('pbdong'))}" placeholder="예) 101 · 호수 빼고" maxlength="10" style="padding:12px 14px;font-size:14.5px"><span>동</span></div></div>
       </div>
       <div class="card pad">
         <span class="sect st-n"><span class="ctw-n">2</span>필수 정보</span>
@@ -10846,7 +10846,16 @@ const areaTag = L => L.area ? `${L.area}㎡(${pyOf(L.area)}평)` : L.py ? `${L.p
 const floorTag = L => L.floorNo ? (/^[0-9]+$/.test(L.floorNo) ? `${L.floorNo}층` : L.floorNo) : (L.band||'');
 /* 아파트 동은 보인다 - 같은 단지라도 동에 따라 조망·소음·동선이 다르다.
    호는 여기 없다. 중개사 본인 화면(아래 hoTag)에서만 보인다. */
-const bdongTag = L => L.bdong ? `${L.bdong}동` : '';
+/* 동 칸에는 동만 남긴다 - 손님에게 보이는 칸이라 호수가 섞이면 안 된다(12-17).
+   서버 api/proposal.js 의 동만 과 같은 규칙: '동' 앞까지, 첫 띄어쓰기·붙임표 앞까지, 호로 끝나면 버림. */
+function 동만(v){
+  let t = String(v == null ? '' : v).trim();
+  const i = t.indexOf('동'); if(i >= 0) t = t.slice(0, i);
+  t = t.split(/[\s\-·,\/_.]+/).filter(Boolean)[0] || '';
+  if(/호$/.test(t)) return '';
+  return t.replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 10);
+}
+const bdongTag = L => { const d = 동만(L.bdong); return d ? `${d}동` : ''; };
 /* 중개사와 운영자에게만 보이는 꼬리. 손님 화면에서는 절대 부르지 않는다. */
 const hoTag = L => L.ho ? `${L.ho}호` : '';
 const specOf = L => (L.kind==='home'
@@ -15457,6 +15466,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.17.2', 날:'2026-12-17', 줄:[ '제안 보내기 (파트너) - 아파트 동 칸에 ‘101동 1203호’처럼 호수까지 적어도 동(101)만 남깁니다. 연결 전 손님 화면에 호수가 보이지 않습니다' ] },
   { v:'26.12.17', 날:'2026-12-17', 줄:[ '보안 - 운영 사이트의 보안 설정(CSP)에서 시험용 데이터베이스 주소를 뺐습니다. 시험 사이트에서만 열립니다' ] },
   { v:'26.12.13', 날:'2026-12-13', 줄:[ '계약서 (파트너) - 보낸 제안에서 만든 계약서의 임차인 · 중개사 전화번호를 010-0000-0000 꼴로 채웁니다', '제안 보내기 (파트너) - 주소 검색에 안 나와 ‘적은 주소 그대로 쓰기’로 넣은 소재지는 보낸 제안 카드에 ‘직접 적은 주소’로 표시됩니다', '제안 상세 (손님) - 중개사가 직접 적은 주소면 연결 뒤 정확한 주소를 확인하라는 안내가 보입니다' ] },
   { v:'26.12.10.5', 날:'2026-12-10', 줄:[ '활동 지역 (파트너) - 지역 칩을 누르기만 하고 저장하지 않으면 ‘아직 정하지 않으셨습니다’ 안내가 그대로 보이고, 제안 시작 검사도 저장된 지역을 기준으로 합니다', '사무소 설정 › 알림 (파트너) - ‘새 손님 알림 저장’은 알림 켜고 끄기만 저장하고 화면을 옮기지 않습니다 · 저장하지 않은 지역 · 유형이 함께 저장되지 않습니다', '손님 조건 목록 (파트너) - 지역이 비어 있을 때 안내가 두 개 겹쳐 보이던 것을 하나로 정리했습니다', '보낸 제안 (파트너) - 연결된 손님 휴대전화를 010-0000-0000 꼴로 보여 줍니다', '공지 - 한 기기에서 계정을 바꿔 로그인해도 이미 본 공지가 다시 뜨지 않습니다' ] },
@@ -25861,7 +25871,7 @@ function handle(a,v,el){
         /* 이제 제안 화면에서 직접 고른다(pbdong·phtype). 전에는 물건에서
            불러올 때만 채워져, 손으로 쓴 제안에는 늘 비어 있었다.
            호는 보내지 않는다. 제안 표에는 그 칸을 일부러 두지 않았다(0025). */
-        bdong: f.pbdong || '', htype: f.phtype || '',
+        bdong: 동만(f.pbdong), htype: f.phtype || '',
         move_in: f.moveIn === '날짜 지정' ? ((f.moveWhen||'').trim() || '날짜 지정') : f.moveIn,
         park: f.park, approved: f.approved,
         photos: f.photos||0, msg: f.msg,

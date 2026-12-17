@@ -15,7 +15,7 @@ ok(has(/data-in="pbdong"/),                       '동 입력칸이 제안 화�
 ok(has(/chipsHTML\(LHTYPE, g\('phtype'\),'phtype',false\)/), '주택유형 칩이 제안 화면에 있다');
 
 /* ② 보낼 때 그 칸을 읽는가 */
-ok(has(/bdong: f\.pbdong \|\| '', htype: f\.phtype \|\| ''/), '보낼 때 pbdong·phtype 를 읽는다');
+ok(has(/bdong: 동만\(f\.pbdong\), htype: f\.phtype \|\| ''/), '보낼 때 pbdong·phtype 를 읽는다 (동은 동만 으로 걸러서)');
 
 /* ③ 물건에서 불러올 때 그 칸에 담는가 */
 ok(has(/pbdong:L\.bdong\|\|'', phtype:L\.htype\|\|''/),      '물건에서 불러오면 같은 칸에 담긴다');

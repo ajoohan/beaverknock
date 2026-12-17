@@ -371,7 +371,9 @@ ok(!/#3D3F8F|#1F1D1A|#6E6859/i.test(메일), '알림 메일에 예전 색이 남
   const 설정 = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   const 전부 = (설정.headers || []).find(h => h.source === '/(.*)');
   const 머리값 = k => ((전부 && 전부.headers) || []).find(h => h.key.toLowerCase() === k.toLowerCase())?.value;
-  ok(머리값('X-Frame-Options') === 'DENY' && /frame-ancestors 'none'/.test(머리값('Content-Security-Policy') || ''),
+  /* CSP 는 12-17 부터 운영 · 시험 주소별 두 규칙으로 나뉜다 - 둘 다 틀 안 넣기를 막아야 한다 */
+  const csp규칙 = (설정.headers || []).filter(h => h.source === '/(.*)' && (h.headers || []).some(x => x.key === 'Content-Security-Policy'));
+  ok(머리값('X-Frame-Options') === 'DENY' && csp규칙.length >= 1 && csp규칙.every(h => /frame-ancestors 'none'/.test(h.headers.find(x => x.key === 'Content-Security-Policy').value)),
      '모든 주소가 다른 사이트의 틀 안에 들어가는 것을 막는다 (X-Frame-Options · frame-ancestors)');
   ok(머리값('X-Content-Type-Options') === 'nosniff' && 머리값('Referrer-Policy') === 'strict-origin-when-cross-origin',
      '파일 종류 추측 금지(nosniff)와 링크 출처 제한(Referrer-Policy)도 모든 주소에 붙는다');

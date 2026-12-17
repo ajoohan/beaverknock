@@ -83,5 +83,27 @@ ok(/호 \$\{[^}]+\}<span class="opt">손님에게는 보이지 않습니다<\/sp
 ok(!/p\.ho\b/.test(js), '손님 제안 화면이 호를 그리지 않는다');
 ok(/p\.bdong/.test(js), '손님 제안 화면은 동은 그린다');
 
+/* ── ⑤ 동 칸에 호수를 섞어 적어도 손님에게 안 간다 (12-17) ──
+   시험 사이트에서 '101동 1203호' 를 적자 손님에게 '101동 1203호동' 으로 보였다. */
+보낸행 = null;
+globalThis.fetch = 흉내('bk_proposal');
+const r5 = res();
+await 제안({ method:'POST', headers:{ authorization:'Bearer ' + 'y'.repeat(40) },
+  socket:{ remoteAddress:'10.1.2.5' },
+  body:{ demand_id:'11111111-2222-3333-4444-555555555555', addr:'경기도 하남시 미사강변대로 220',
+    bname:'미사강변 ○○아파트', dep:100000000, rent:650000, fee:120000, area:59.94,
+    rooms:'3', baths:'2', dir:'남동', move_in:'즉시', photos:0, msg:'…',
+    bdong:'101동 1203호', htype:'아파트' } }, r5);
+ok(보낸행 && 보낸행.bdong === '101', `동 칸의 '101동 1203호' 는 '101' 만 남는다 - ${보낸행 && 보낸행.bdong}`);
+ok(보낸행 && !JSON.stringify(보낸행).includes('1203'), '행 어디에도 1203 이 없다');
+const { 동만: 서버동만 } = await import(길.api('proposal.js'));
+const 화면동만 = new Function(js.slice(js.indexOf('function 동만('), js.indexOf('const bdongTag')) + '; return 동만;')();
+for (const [넣음, 나옴] of [['101동 1203호', '101'], ['101-1203', '101'], ['101 1203', '101'], ['1203호', ''], ['A동', 'A'], ['101', '101']]) {
+  ok((서버동만(넣음) || '') === 나옴, `서버: '${넣음}' → '${나옴}'`);
+  ok(화면동만(넣음) === 나옴, `화면: '${넣음}' → '${나옴}' (서버와 같은 규칙)`);
+}
+ok(/bdong:\s*동만\(f\.pbdong\)/.test(js), '제안 payload 의 동도 동만 을 거친다');
+ok(/동만\(p\.bdong\)/.test(js), '손님 제안 화면은 옛 제안의 동도 동만 으로 걸러 그린다');
+
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

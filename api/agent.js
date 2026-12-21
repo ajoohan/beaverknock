@@ -343,11 +343,28 @@ export async function verify(req, res, b) {
     const look = look_ = await lookupReg(b.reg_no, b.sigun);
     if (!look.ok) return res.status(400).json({ error: look.reason });
     if (!regOpens(look)) {
-      return res.status(400).json({
-        error: look.hit
-          ? `등록은 확인했지만 현재 상태가 '${look.state}' 입니다 - 담당자가 확인한 뒤 연락드립니다`
-          : '등록번호를 확인하지 못했습니다 - 사무소 상호와 번호를 다시 봐주세요',
+      /* 명부에서 못 찾았거나(최근 개설 - 공공데이터 반영이 늦다) 휴업·폐업으로 나오면
+         **문은 열지 않되 신청은 받는다** (2026-12-21 한실장님 '고치고 배포해').
+         전에는 400 으로 돌려보내 화면의 '이대로 신청하기' 가 아무것도 남기지 못했다 -
+         화면은 '담당자가 확인 후 연락드립니다' 라고 말하는데 실제로는 아무도 몰랐다.
+         번호는 '확인 안 됨' 으로 남기고 상태는 늘 'new' - 운영자가 보고 승인한다. */
+      const keep = { reg_no: str(look.regNo || b.reg_no, 40), reg_verified: false, status: 'new' };
+      if (look.hit && look.hit.office) keep.office = str(look.hit.office, 80);
+      else if (str(b.office))          keep.office = str(b.office, 80);
+      if (str(b.addr))                 keep.addr   = str(b.addr, 200);
+      const rk = await fetch(`${BK_URL}/rest/v1/${TABLE}?id=eq.${me.id}`, {
+        method: 'PATCH',
+        headers: { apikey: BK_SECRET_KEY, Authorization: 'Bearer ' + BK_SECRET_KEY,
+                   'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(keep),
       });
+      if (!rk.ok) {
+        const t = await rk.text().catch(() => '');
+        console.error('[agent:verify:pending]', rk.status, t.slice(0, 160));
+        return res.status(502).json({ error: '자격을 저장하지 못했습니다' });
+      }
+      return res.status(200).json({ ok: true, status: 'new', verified: false,
+        note: look.hit ? `등록은 확인했지만 현재 상태가 '${look.state}' 입니다` : '공공데이터에서 아직 찾지 못했습니다' });
     }
     patch.reg_no = str(look.regNo || b.reg_no, 40);
     patch.reg_verified = true;

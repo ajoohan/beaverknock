@@ -58,7 +58,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id:'u-1', email:'a@b.c' }), { status:200 });
   if (u.includes('bk_agent')) {
     if (m === 'POST') { 쓴행 = JSON.parse(opt.body); return new Response(JSON.stringify([{ id:'a9' }]), { status:201 }); }
-    if (m === 'PATCH'){ 쓴행 = JSON.parse(opt.body); return new Response('', { status:204 }); }
+    if (m === 'PATCH'){ 쓴행 = JSON.parse(opt.body); return new Response(null, { status:204 }); }
     return new Response(JSON.stringify(이미있음 ? [이미있음] : []), { status:200 });
   }
   return new Response('[]', { status:200 });
@@ -122,13 +122,16 @@ ok(/if \(str\(b\.addr\)\)\s+patch\.addr/.test(ajs), '자격 화면에서도 같�
 /* ── 자격 따로 받기 (what:'verify') ── 이미 가입한 사람이 번호를 들고 온다 ── */
 이미있음 = { id:'a1', user_id:'u-1', role:'agent', status:'new', reg_verified:false };
 const 자격우기기 = await 부르기({ what:'verify', reg_no:'41450-2019-99999', reg_verified:true });
-ok(자격우기기.code === 400,
-   `**자격 화면에서도 우겨서 열 수 없다** - "${자격우기기.body && 자격우기기.body.error}"`);
-ok(쓴행 === null, '막혔으면 표를 고치지도 않는다');
+ok(자격우기기.code === 200 && 자격우기기.body.status === 'new' && 자격우기기.body.verified === false,
+   `**자격 화면에서도 우겨서 열 수 없다** - 접수만 된다 ${JSON.stringify(자격우기기.body)}`);
+ok(쓴행 && 쓴행.status === 'new' && 쓴행.reg_verified === false,
+   `명부에 없는 번호는 '확인 안 됨' 으로 접수된다(12-21) - ${JSON.stringify(쓴행)}`);
+ok(쓴행 && 쓴행.reg_no === '41450-2019-99999', '접수할 때 적은 번호는 남긴다 - 운영자가 보고 확인한다');
 const 꼴틀림 = await 부르기({ what:'verify', reg_no:'41450@2019#00217' });
 ok(꼴틀림.code === 400, '자격 화면도 생김새부터 본다');
 const 옛번호 = await 부르기({ what:'verify', reg_no:'12345' });
-ok(옛번호.code === 400, '옛 번호 꼴도 명부에 없으면 열어주지 않는다 - 생김새로는 가리지 않는다');
+ok(옛번호.code === 200 && 옛번호.body.status === 'new', '옛 번호 꼴도 명부에 없으면 열어주지 않는다 - 접수만 된다');
+/* 승인된 분은 못 찾는 번호를 넣어도 내려가지 않는다 - 위에서 already 로 끝난다 */
 이미있음 = { id:'a1', user_id:'u-1', role:'agent', status:'approved' };
 const 이미열림 = await 부르기({ what:'verify', reg_no:'41450-2019-00217' });
 ok(이미열림.code === 200 && 이미열림.body.already === true, '이미 열린 분은 그대로 둔다');

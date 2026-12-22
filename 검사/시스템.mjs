@@ -142,11 +142,13 @@ ok(js.includes("ct열람글('g', '손님이 안내 링크를')") && js.includes(
   const 큰 = Array.from({ length: 30 }, (_, i) => ({ id: i, t: 'x'.repeat(100) }));
   const 묶 = S.나누기(큰, 1000);
   ok(묶.length > 1 && 묶.flat().length === 30 && 묶.every(b => JSON.stringify(b).length <= 1100) && S.나누기([], 1000).length === 1, '백업 파일은 크기 안쪽으로 나눈다(빈 표도 파일 하나)');
-  const 올림 = [], 지움 = []; let 기록됨 = null;
+  const 올림 = [], 지움 = [], 문의읽기 = []; let 기록됨 = null, 문의막힘 = false;
   const 지금 = Date.parse('2026-11-24T03:00:00+09:00');
   const 가짜 = async (u, o = {}) => { u = decodeURIComponent(String(u));
     if (/\/rest\/v1\/bk_contract\?/.test(u)) { const 처음 = +(/offset=(\d+)/.exec(u) || [0, 0])[1]; return 응답(처음 === 0 ? Array.from({ length: 1000 }, (_, i) => ({ id: i })) : [{ id: 1000 }]); }
     if (/\/rest\/v1\/bk_idv_use\?/.test(u)) return 응답('relation "public.bk_idv_use" does not exist', 404);
+    if (/\/rest\/v1\/bk_sys_event\?select=/.test(u)) { 문의읽기.push([u, o.headers && o.headers['x-bk-raw']]); return 문의막힘 ? 응답('permission denied for table bk_sys_event', 403) : 응답([{ id: 'q1' }, { id: 'q2' }]); }
+    if (/\/rest\/v1\/bk_sys_event/.test(u) && o.method === 'DELETE') return 응답('', 204);
     if (/\/rest\/v1\/bk_sys_event/.test(u)) { 기록됨 = JSON.parse(o.body); return 응답('', 201); }
     if (/\/rest\/v1\//.test(u)) return 응답([{ id: 'a' }]);
     if (/object\/list\/bk-files/.test(u)) { const b = JSON.parse(o.body); return 응답(b.prefix === 'backup/' ? [{ name: '2026-11-24' }, { name: '2026-11-17' }, { name: '2026-11-10' }] : [{ name: 'bk_agent-1.json', id: 'x' }, { name: '목록.json', id: 'y' }]); }
@@ -159,6 +161,10 @@ ok(js.includes("ct열람글('g', '손님이 안내 링크를')") && js.includes(
      '임시 백업 - 표마다 1000줄씩 끝까지 읽어 backup/날짜/ 에 json 으로(같은 날 다시 돌리면 덮음) · 못 읽은 표는 빠짐에 · 목록 파일');
   ok(지움.length === 2 && 지움.every(p => p.startsWith('backup/2026-11-10/')) && !지움.some(p => /2026-11-17|2026-11-24/.test(p)), '7일 지난 날짜(11-10)만 지운다 - 11-17 · 11-24 는 둔다');
   ok(기록됨 && 기록됨.kind === 'backup' && 기록됨.level === 'info' && /임시 백업 2026-11-24/.test(기록됨.msg) && 기록됨.detail.없음.includes('bk_idv_use'), '백업 결과를 시스템 기록에 남긴다(아직 없는 표는 빠짐이 아니라 없음 - warn 아님)');
+  ok(문의읽기.length === 1 && /[?&]kind=eq\.inquiry&/.test(문의읽기[0][0]) && 문의읽기[0][1] === '1' && r.표.bk_sys_event === 2 && 올림.some(([p]) => p === 'backup/2026-11-24/bk_sys_event-1.json'),
+     '1:1 문의도 백업한다 - 같은 표의 오류 기록은 빼고 문의만 · 잠긴 그대로 (12-22)');
+  문의막힘 = true; const r2 = await S.임시백업(가짜, 지금);
+  ok(r2.빠짐.some(x => x === 'bk_sys_event: 읽기 403') && !r2.없음.includes('bk_sys_event') && 기록됨.level === 'warn', '문의를 못 읽으면 없음이 아니라 빠짐으로 알린다 (12-22)');
   ok((await S.백업주소('backup/2026-11-24/bk_contract-1.json', async () => 응답({ signedURL: '/object/sign/x?token=t' }))).url && (await S.백업주소('room/abc/1.jpg')).error && (await S.백업주소('backup/../x.json')).error,
      '내려받기 주소는 backup/날짜/ 아래 json 만');
 }

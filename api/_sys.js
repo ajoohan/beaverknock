@@ -154,7 +154,11 @@ export async function 사용현황() {
  * 같은 프로젝트 안이라 프로젝트를 통째로 잃으면 함께 잃는다 - 운영 화면 › 시스템 › 백업에서 PC 로 내려받아 따로 둔다.
  * 로그인 계정(auth.users)은 REST 로 못 읽어 빠진다 - Pro 백업이 맡는다. */
 export const 백업표 = [['bk_agent', 'id'], ['bk_consent', 'user_id'], ['bk_contract', 'id'], ['bk_contract_msg', 'id'], ['bk_demand', 'id'], ['bk_idv_use', 'vid'],
-  ['bk_listing', 'id'], ['bk_proposal', 'id'], ['bk_ops_log', 'id'], ['bk_purge_log', 'id']];
+  ['bk_listing', 'id'], ['bk_proposal', 'id'], ['bk_ops_log', 'id'], ['bk_purge_log', 'id'],
+  /* 1:1 문의와 답만(2026-12-22) - 같은 표의 오류 · 발송 기록은 담지 않는다. 글 · 메일 · 이름은 잠긴 그대로(detail.enc · renc) */
+  ['bk_sys_event', 'id', 'kind=eq.inquiry']];
+/* 백업에서 '표 없음' - 없는표()는 표 이름만 나와도 없음으로 봐서, 문의를 못 읽은 것이 '없음'으로 묻힌다 */
+const 백업표없음 = t => /relation .* does not exist|PGRST205|42P01/i.test(String(t || ''));
 const 백업보관일 = 7, 백업쪽 = 1000, 파일최대 = 2.5 * 1024 * 1024;
 const 저장소 = p => `${process.env.BK_URL}/storage/v1/${p}`;
 const 저장열쇠 = () => ({ apikey: process.env.BK_SECRET_KEY, Authorization: 'Bearer ' + process.env.BK_SECRET_KEY });
@@ -174,13 +178,13 @@ export function 나누기(rows, 최대 = 파일최대) {
 }
 export async function 임시백업(fetchFn = fetch, 지금 = Date.now()) {
   const 날 = 한국날(지금), 목록 = { 날, at: new Date(지금).toISOString(), 표: {}, 파일: [], 빠짐: [], 없음: [] };
-  for (const [표이름, 키] of 백업표) {
+  for (const [표이름, 키, 거름] of 백업표) {
     const 모두 = [];
     try {
       for (let 처음 = 0; 처음 < 200000; 처음 += 백업쪽) {
         /* x-bk-raw - 개인정보 칸을 풀지 않고 DB 에 잠긴 그대로 받는다(2026-11-23 코드리뷰: 길목이 풀어 평문이 백업에 담겼다) */
-        const r = await fetchFn(sbUrl(표이름, `select=*&order=${키}&limit=${백업쪽}&offset=${처음}`), { headers: { ...sbHeaders(), 'x-bk-raw': '1' } });
-        if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(없는표(t) ? '표 없음' : `읽기 ${r.status}`); }
+        const r = await fetchFn(sbUrl(표이름, `select=*${거름 ? '&' + 거름 : ''}&order=${키}&limit=${백업쪽}&offset=${처음}`), { headers: { ...sbHeaders(), 'x-bk-raw': '1' } });
+        if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(백업표없음(t) ? '표 없음' : `읽기 ${r.status}`); }
         const 쪽 = await r.json(); 모두.push(...쪽);
         if (쪽.length < 백업쪽) break;
       }

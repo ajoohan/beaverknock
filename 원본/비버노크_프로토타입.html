@@ -13379,7 +13379,7 @@ function sy백업HTML(){
   if(SY.err) return `<div class="card pad"><p style="margin:0;color:var(--danger);font-weight:700">${esc(SY.err)}</p></div>`;
   const rows = SY.backups;
   const 안내 = `<div class="card pad" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">임시 백업 - Pro 플랜으로 올리기 전까지</b>
-    <p class="sub" style="margin:0;line-height:1.7">무료 플랜은 Supabase 자동 백업이 없습니다. 매일 새벽 3시에 주요 표 10개(사무소 · 계약서 · 대화 · 조건 · 제안 · 매물 · 동의 · 본인확인 · 운영 기록)를 비공개 저장소에 7일치 둡니다. 개인정보 칸은 잠긴 그대로 담깁니다. 같은 프로젝트 안이라 가끔 PC 로 내려받아 따로 보관해 주세요. 로그인 계정 목록은 들어가지 않습니다.</p>
+    <p class="sub" style="margin:0;line-height:1.7">무료 플랜은 Supabase 자동 백업이 없습니다. 매일 새벽 3시에 주요 표 11개(사무소 · 계약서 · 대화 · 조건 · 제안 · 매물 · 동의 · 본인확인 · 운영 기록 · 파기 기록 · 1:1 문의)를 비공개 저장소에 7일치 둡니다. 개인정보 칸은 잠긴 그대로 담깁니다. 같은 프로젝트 안이라 가끔 PC 로 내려받아 따로 보관해 주세요. 로그인 계정 목록은 들어가지 않습니다.</p>
     <span class="eqb" style="display:flex;gap:8px"><button class="btn pri sm" data-act="sy-backup-now" ${SY.busy === 'backup' ? 'disabled' : ''}>${SY.busy === 'backup' ? '백업 중…' : '지금 백업'}</button></span></div>`;
   if(!rows) return 안내 + `${뼈대('rows')}`;
   if(!rows.length) return 안내 + 빈자리('아직 백업이 없습니다', '오늘 새벽 3시에 처음 돕니다 - 지금 백업을 눌러도 됩니다', '', 80, true);
@@ -15466,6 +15466,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.22', 날:'2026-12-22', 줄:[ '임시 백업 (운영) - 매일 새벽 백업에 1:1 문의와 답도 담습니다. 내용은 암호화된 그대로 담깁니다', '아침 보고 (운영) - ‘진행해야 할 것’에서 이미 반영된 약관 · 개인정보처리방침 개정안 항목을 뺐습니다' ] },
   { v:'26.12.21', 날:'2026-12-21', 줄:[ '자격 확인 (파트너) - 공공데이터에서 아직 찾지 못한 등록번호(최근 개설 등)도 ‘이대로 신청하기’로 접수됩니다. 전에는 화면만 접수된다고 하고 저장되지 않았습니다 - 이제 확인 안 됨으로 남겨 담당자가 보고 엽니다' ] },
   { v:'26.12.19', 날:'2026-12-19', 줄:[ '아침 보고 (운영) - 매일 아침 보고의 ‘진행해야 할 것’에서 이미 끝난 시험 환경 만들기를 뺐습니다' ] },
   { v:'26.12.17.2', 날:'2026-12-17', 줄:[ '제안 보내기 (파트너) - 아파트 동 칸에 ‘101동 1203호’처럼 호수까지 적어도 동(101)만 남깁니다. 연결 전 손님 화면에 호수가 보이지 않습니다' ] },

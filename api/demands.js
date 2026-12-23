@@ -14,10 +14,17 @@ import { logOps } from './_opslog.js';
 
 const TABLE = 'bk_demand';
 
+/* 휴대폰만 가리고 사무소 유선(02 · 031 · 070 …)은 그대로 내보내던 것 - 유선 · 그 밖의 번호도 끝 네 자리만 남긴다 (2026-12-23 보안 점검) */
 const maskPhone = p => {
-  const n = String(p ?? '').replace(/-/g, '');
-  return n.length >= 10 ? n.replace(/^(01[016789])(\d{3,4})(\d{4})$/, '$1-****-$3') : n;
+  const n = String(p ?? '').replace(/[-\s.]/g, '');
+  if (!/^\+?\d{7,}$/.test(n)) return n;
+  const m = n.match(/^(01[016789]|02|0\d{2})(\d{3,4})(\d{4})$/);
+  return m ? `${m[1]}-****-${m[3]}` : '****' + n.slice(-4);
 };
+/* 부운영자용 - 손님 · 운영자가 적은 글 안의 전화번호 · 메일도 가린다 (신고 내용 · 처리 메모) */
+const 글가림 = t => typeof t !== 'string' ? t : t
+  .replace(/(0\d{1,2})[-.\s]?(\d{3,4})[-.\s]?(\d{4})/g, '$1-****-$3')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, m => 메일가림(m));
 const maskName = s => {
   const t = String(s ?? '').trim();
   if (t.length <= 1) return t;
@@ -116,9 +123,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, mail: 메일 });
   }
   if (payload.what === 'log')         return readLog(req, res, payload, opsUser);
-  if (payload.what === 'reports')     return readReports(req, res, payload, opsUser);
+  if (payload.what === 'reports')     return readReports(req, res, { ...payload, __sub: 부 }, opsUser);
   if (payload.what === 'report-mark') return markReport(req, res, payload, opsUser);
-  if (payload.what === 'lreports')    return readListingReports(req, res, opsUser);
+  if (payload.what === 'lreports')    return readListingReports(req, res, opsUser, 부);
   if (payload.what === 'lreport-mark') return markListingReport(req, res, payload, opsUser);
   if (payload.what === 'listings')    return readListings(req, res, { ...payload, __sub: 부 }, opsUser);
   if (payload.what === 'users')       return readUsers(req, res, { ...payload, __sub: 부 }, opsUser);
@@ -276,15 +283,18 @@ async function readReports(req, res, p, opsUser) {
 
     return res.status(200).json({
       at: new Date().toISOString(),
-      rows: rows.map(x => ({
+      /* 부운영자에게는 신고된 중개사 전화를 가리고, 신고 내용 · 처리 메모 안의 번호 · 메일도 가린다 (2026-11-06 결정, 2026-12-23 보안 점검) */
+      rows: rows.map(x => { const a = who[x.agent_id]; const 부 = !!p.__sub;
+        return {
         ...x,
+        ...(부 ? { report_detail: 글가림(x.report_detail), report_note: 글가림(x.report_note) } : {}),
         dongs: where[x.demand_id] || '',
-        agent: who[x.agent_id]
-          ? { office: who[x.agent_id].office || who[x.agent_id].name || '-',
-              role: who[x.agent_id].role, phone: who[x.agent_id].phone || null,
-              status: who[x.agent_id].status }
+        agent: a
+          ? { office: a.office || a.name || '-',
+              role: a.role, phone: a.phone ? (부 ? maskPhone(a.phone) : a.phone) : null,
+              status: a.status }
           : null,
-      })),
+      }; }),
     });
   } catch (e) {
     return res.status(500).json({ error: '신고를 불러오지 못했습니다' });
@@ -299,7 +309,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
    멈춤 표시는 reports 안의 { stop: true, at } 한 줄 - 0042 칸만으로 되고, 중개사 쪽(api/feed.js 운영멈춤)이 이것을 본다 */
 const LR_COLS = 'select=id,name,dong,road,deal,dep,rent,vis,status,agent_id,reports,report_at';
 const 멈춤중 = reports => (Array.isArray(reports) ? reports : []).some(v => v && v.stop && !v.lifted);
-async function readListingReports(req, res, opsUser) {
+async function readListingReports(req, res, opsUser, 부 = false) {
   try {
     /* 처리 안 된 신고가 있는 매물은 모두(오래된 것도 빠지지 않게) + 최근 신고 매물 50개 (2026-11-16 코드리뷰) */
     const 열린 = encodeURIComponent('[{"done":false}]');
@@ -315,7 +325,7 @@ async function readListingReports(req, res, opsUser) {
     if (aIds.length) { const ar = await fetch(sbUrl('bk_agent', `select=id,office,name&id=in.(${aIds.join(',')})`), { headers: sbHeaders() }); if (ar.ok) for (const a of await ar.json()) who[a.id] = a.office || a.name || '-'; }
     await logOps(req, opsUser, { action: 'lreports', count: rows.length });
     return res.status(200).json({ rows: rows.map(x => ({ ...x, office: who[x.agent_id] || '-', stopped: 멈춤중(x.reports),
-      reports: (Array.isArray(x.reports) ? x.reports : []).filter(v => v && !v.stop).map(({ uid, ...y }) => y) })) });
+      reports: (Array.isArray(x.reports) ? x.reports : []).filter(v => v && !v.stop).map(({ uid, ...y }) => 부 ? { ...y, detail: 글가림(y.detail) } : y) })) });
   } catch (e) { return res.status(500).json({ error: '매물 신고를 불러오지 못했습니다' }); }
 }
 async function markListingReport(req, res, p, opsUser) {

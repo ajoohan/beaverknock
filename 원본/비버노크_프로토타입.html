@@ -9401,16 +9401,20 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
       </div>
       ${info}
       <!-- 두 버튼은 같은 폭(2026-11-02 - 전에는 1 : 2.2). 휴대폰 반 칸에는 긴 글이 두 줄로 접혀 짧게 쓴다 -->
+      <!-- 관심 없음 · 신고 · 회수 · 만료로 닫힌 제안(hidden)에는 연락 단추를 두지 않는다 - 서버도 연결을 막는다 (2026-12-23) -->
+      ${p.status === 'hidden' ? `<p class="pv-closed" style="margin:auto 0 24px;padding:14px 18px;background:var(--n50);font-size:14.5px;line-height:1.7;color:var(--n700)">닫힌 제안이라 연락할 수 없습니다</p>` : `
       <div style="margin-top:auto;padding:16px 0 24px;display:grid;grid-template-columns:${isMo() ? '1fr 1fr' : 'repeat(auto-fit,minmax(min(100%,200px),1fr))'};gap:10px">
         <button class="btn sec" data-act="reject" data-v="${p.id}">관심 없음</button>
         <button class="btn pri" data-go="#/connect/${p.id}">${isMo() ? '연락하기' : '이 중개사무소와 연락하기'}</button>
-      </div>
+      </div>`}
     </div>
   </div>
 </div>`;};
 
 /* ---------- D-10 연결 ---------- */
 V['#/connect'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p) return V['#/inbox']();
+  /* 닫힌 제안(관심 없음 · 신고 · 회수 · 만료)은 주소로 들어와도 연결 화면을 열지 않는다 (2026-12-23) */
+  if(p.status === 'hidden') return V['#/proposal'](id);
   /* 연결 표시와 동의는 이 제안 것만 - 전에는 전역이라 A 에서 연결하면 B 를 열자마자 '연결되었습니다' 가 뜨고
      동의도 이미 켜져 있었다(서버엔 연결 요청이 안 갔다 · 2026-11-03 리뷰) */
   if(S.form.connectFor !== id){ S.form.connectFor = id; S.form.connectAgree = false; S.form.connected = false; S.form.cnHow = ''; S.form.cnWhen = ''; }
@@ -15470,6 +15474,7 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.23.2', 날:'2026-12-23', 줄:[ '받은 제안 (손님) - 관심 없음 · 신고한 제안은 다시 연결되지 않습니다. 닫힌 제안(관심 없음 · 신고 · 회수 · 만료)에는 연락하기 단추 대신 ‘닫힌 제안’ 안내가 보입니다' ] },
   { v:'26.12.22.3', 날:'2026-12-22', 줄:[ '개인정보 처리방침 · 공지사항 - 계약 대화방에 올린 사진과 파일은 잔금 1년 뒤 먼저 지운다는 내용을 더했습니다(12월 29일 적용)' ] },
   { v:'26.12.22.2', 날:'2026-12-22', 줄:[ '개인정보 처리방침 - 중개사 계약서(잔금일부터 5년) · 매물 의뢰인 정보(접수일부터 3년) · 백업(7일치) 보관 기간을 적었습니다. 12월 29일부터 적용하고, 공지사항에도 알립니다' ] },
   { v:'26.12.22', 날:'2026-12-22', 줄:[ '임시 백업 (운영) - 매일 새벽 백업에 1:1 문의와 답도 담습니다. 내용은 암호화된 그대로 담깁니다', '아침 보고 (운영) - ‘진행해야 할 것’에서 이미 반영된 약관 · 개인정보처리방침 개정안 항목을 뺐습니다' ] },
@@ -25739,6 +25744,7 @@ function handle(a,v,el){
     case 'connect-agree': S.form.connectAgree=!S.form.connectAgree; render(); return true;
     case 'do-connect': {
       const p=S.props.find(x=>x.id===v); if(!p) return true;
+      if(p.status==='hidden') return toast('닫힌 제안이라 연락할 수 없습니다'), true;
       if(S.connecting) return true;
       /* 예시 카드는 서버에 없다 - 화면에서만 연결한 것처럼 보여준다 */
       if(p.seed){ p.status='selected'; S.form.connected=true; toast('연결되었습니다'); render(); return true; }

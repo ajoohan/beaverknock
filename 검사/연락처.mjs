@@ -123,6 +123,25 @@ ok(pr.code === 403,
    `**중개사가 스스로 '연결' 로 바꿀 수 없다** (${pr.code}) - "${pr.body && pr.body.error}"`);
 ok(쓴것 === null, '막혔으면 표를 고치지도 않는다 - 연결 시각이 생기지 않는다');
 
+/* ── ④-2 조건 주인인 손님도 닫힌 제안은 연결할 수 없다 (2026-12-23) ──
+   '관심 없음' · 신고로 자리를 돌려받은 뒤 다시 연결하면 거절한 중개사에게 번호가 간다 */
+globalThis.fetch = (orig => async (url, opt = {}) => {
+  if (String(url).includes('/auth/v1/user')) return new Response(JSON.stringify({ id:'손님계정', email:'c@d.e' }), { status:200 });
+  return orig(url, opt);
+})(globalThis.fetch);
+const 연결눌러 = async () => { const r = res(); 쓴것 = null;
+  await 제안({ method:'PATCH', headers:{ authorization:'Bearer ' + 'z'.repeat(40) },
+    socket:{ remoteAddress:'10.3.3.5' }, body:{ id:제안ID, status:'accepted' } }, r); return r; };
+for (const s of ['rejected', 'reported', 'withdrawn', 'expired']) {
+  제안상태 = s; const r = await 연결눌러();
+  ok(r.code === 409 && 쓴것 === null, `**${s} 제안은 손님도 연결할 수 없다** (${r.code}) - "${r.body && r.body.error}"`);
+}
+for (const s of ['sent', 'read']) {
+  제안상태 = s; const r = await 연결눌러();
+  ok(r.code === 200 && 쓴것 && 쓴것.status === 'accepted', `${s} 제안은 손님이 연결할 수 있다 (${r.code})`);
+}
+제안상태 = 'sent';
+
 /* ── ⑤ 손님 쪽 제안함 ── 연결 전에는 중개사 연락처도 안 나간다 (양방향이다) ── */
 const js = 길.js();
 const myjs = (await import('node:fs')).readFileSync(new URL(길.api('my.js')), 'utf8');
@@ -142,6 +161,10 @@ ok(/user_id: 'eq\.' \+ user\.id/.test(pjs),
 ok(/연결을 누르면 그때 서로 연락처가 오갑니다/.test(js), '첫 화면이 그 약속을 글로 적어 둔다');
 /* 화면 글은 줄이 바뀌어 있다 - 공백을 넘겨 가며 본다 */
 ok(/연결된 뒤에\s+직접 알려주시면 됩니다/.test(js), '제안 화면도 같은 말을 한다');
+/* 닫힌 제안(hidden)에는 연락 단추가 없고, 주소로 연결 화면에 들어와도 열리지 않는다 (2026-12-23) */
+ok(js.includes("${p.status === 'hidden' ? `<p class=\"pv-closed\"") && js.includes("if(p.status === 'hidden') return V['#/proposal'](id);")
+   && js.includes("if(p.status==='hidden') return toast('닫힌 제안이라 연락할 수 없습니다'), true;"),
+   '닫힌 제안에는 연락하기 단추 대신 안내 - 연결 화면 · 연결 단추도 막는다');
 
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

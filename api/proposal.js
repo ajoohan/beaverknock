@@ -424,6 +424,12 @@ async function patch(req, res, user, b) {
     if (p.status === 'withdrawn') return res.status(409).json({ error: '중개사가 회수한 제안입니다' });
     /* 7일 동안 열지 않아 만료된 제안 - 자리가 이미 돌아갔다 (2026-11-11) */
     if (p.status === 'expired') return res.status(409).json({ error: '받은 지 7일이 지나 만료된 제안입니다' });
+    /* 연결은 아직 답하지 않은 제안(sent · read)에서만 - 이미 연결한 것을 다시 누르면 그대로 둔다.
+       전에는 '관심 없음' · 신고한 제안도 주소만 알면 다시 연결돼, 자리를 돌려받은 뒤 그 중개사에게 번호가 갔다 (2026-12-23) */
+    if (status === 'accepted' && !['sent', 'read', 'accepted'].includes(p.status)) {
+      return res.status(409).json({ error: p.status === 'reported' ? '신고한 제안이라 연결할 수 없습니다'
+        : p.status === 'rejected' ? '관심 없음으로 표시한 제안이라 연결할 수 없습니다' : '연결할 수 없는 제안입니다' });
+    }
 
     /* 슬롯을 돌려줄 자리인지만 먼저 정해둔다. 실제로 돌려주는 것은
        저장이 끝난 뒤다 - 저장이 실패했는데 자리만 돌아가 있으면 안 된다. */

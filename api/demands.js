@@ -9,7 +9,7 @@
  *   BK_OPS_PASS    운영자 접근 암호
  */
 
-import { opsAccount, opsNeedsPass, opsOpenUntil, opsPassCheck, makeOpsLinkToken, sameSecret, sbHeaders, sbUrl } from './_auth.js';
+import { opsAccount, opsNeedsPass, opsOpenUntil, opsPassCheck, makeOpsLinkToken, sameSecret, sbHeaders, sbUrl, overLimit, ipOf } from './_auth.js';
 import { logOps } from './_opslog.js';
 
 const TABLE = 'bk_demand';
@@ -121,6 +121,19 @@ export default async function handler(req, res) {
   if (payload.what === 'lreports')    return readListingReports(req, res, opsUser);
   if (payload.what === 'lreport-mark') return markListingReport(req, res, payload, opsUser);
   if (payload.what === 'listings')    return readListings(req, res, { ...payload, __sub: 부 }, opsUser);
+  /* 국세청 사업자 상태 (2026-12-24) - 승인 전에 휴업 · 폐업을 가린다. 번호는 신청 줄에서 서버가 읽는다 */
+  if (payload.what === 'biz') {
+    const id = String(payload.id || '');
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '신청 번호가 맞지 않습니다' });
+    if (overLimit('biz:' + ipOf(req), 100, 36e5)) return res.status(429).json({ error: '조금 뒤 다시 눌러 주세요' });
+    const r = await fetch(sbUrl('bk_agent', `select=id,biz_no&id=eq.${id}&limit=1`), { headers: sbHeaders() });
+    if (!r.ok) return res.status(502).json({ error: '신청을 불러오지 못했습니다' });
+    const a = (await r.json())[0];
+    if (!a || !a.biz_no) return res.status(404).json({ error: '사업자등록번호를 적지 않은 신청입니다' });
+    const { 사업자상태 } = await import('./_open.js');
+    const o = await 사업자상태(a.biz_no);
+    return res.status(200).json(o.error ? { ok: false, error: o.error } : { ok: true, ...o });
+  }
   if (payload.what === 'users')       return readUsers(req, res, { ...payload, __sub: 부 }, opsUser);
   if (payload.what === 'stats')       return readStats(req, res, payload, opsUser);
   if (payload.what === 'mark-sent')   return markSent(req, res, payload, opsUser);

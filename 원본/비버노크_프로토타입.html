@@ -4402,6 +4402,12 @@ body.mo .ck-foot{display:none}
 body.mo .brief{margin:0 0 14px;padding:20px 18px 18px}
 body.mo .brief-h{font-size:21px;margin:4px 0 16px}
 /* 휴대폰은 옆으로 미는 대신 세로로 쌓는다 - 둘째 칸이 잘려 무엇인지 읽히지 않았다 */
+.mk{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--r-lg);background:var(--ind50)}
+.card .mk{padding:0;background:none}
+.mk-h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:15px}.mk-h span{font-size:13.5px;color:var(--n700)}
+.mk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;font-size:14px;color:var(--n700)}
+.mk-row b{font-size:17px;color:var(--n900);text-align:right}.mk-row small{grid-column:2;font-size:13px;color:var(--n500);text-align:right}
+.mk-p{margin:0;font-size:14px;line-height:1.65;color:var(--n700)}.mk-s{margin:0;font-size:12.5px;line-height:1.6;color:var(--n500)}
 .brief-chips.n4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 body.mo .brief-chips{grid-template-columns:minmax(0,1fr);gap:8px}
 body.mo .brief-ct b,body.mo .brief-ct span{white-space:nowrap}
@@ -7048,6 +7054,73 @@ V['#/kind'] = () => `
   </div>
 </div>`;
 
+/* ── 주변 시세 (2026-12-24) ── 국토교통부 실거래가(신고 자료)를 서버가 세어 준다(api/_rt.js 동네시세). 주거만.
+   서버는 금액 묶음(s)만 주고, 예산 안에 드는 비율은 여기서 센다 - 적는 동안 서버에 다시 묻지 않는다 */
+const SI = {};
+const 시세종류 = t => /아파트/.test(t) ? 'apt' : /오피스텔/.test(t) ? 'offi' : /빌라|연립|다세대/.test(t) ? 'rh' : /원룸|투룸|다가구|단독|주택|다중/.test(t) ? 'sh' : '';
+const 시세되는곳 = t => t === '하남 어디든' || DONG_TO_SI[t] === '하남시' || [...SEOUL_GU, ...GG_SI].some(x => x.t === t);
+function 시세받기(q){
+  const k = [q.dong, q.deal, q.type, q.band].join('|');
+  if(SI[k]) return SI[k];
+  const o = SI[k] = { busy: true };
+  fetch('/api/agent-verify?' + new URLSearchParams({ what:'market', dong:q.dong, deal:q.deal, type:q.type, band:String(q.band) }))
+    .then(r => r.json()).then(j => { o.busy = false; if(j.ok) o.d = j; else o.err = j.error || '시세를 불러오지 못했습니다'; })
+    .catch(() => { o.busy = false; o.err = '네트워크 문제로 시세를 불러오지 못했습니다'; })
+    .finally(() => { render(); if(o.err) setTimeout(() => { if(SI[k] === o) delete SI[k]; }, 60000); });
+  return o;
+}
+const 시세안 = (D, dep, rent) => { const s = D.s || []; if(!s.length || !(dep > 0)) return null;
+  return Math.round(s.filter(x => x[0] * 1e4 <= dep && (D.deal !== '월세' || x[1] * 1e4 <= rent)).length / s.length * 100); };
+const 시세값이름 = deal => deal === '매매' ? '매매가' : deal === '전세' ? '전세금' : '보증금';
+function 시세예산글(D, dep, rent){
+  if(D.deal === '월세' && !(rent > 0)) return '월세를 적으면 예산 안에 드는 거래가 얼마나 되는지 알려 드립니다.';
+  const p = 시세안(D, dep, rent); if(p == null) return '';
+  return p < 5 ? '이 예산 안에 드는 거래는 <b>거의 없었습니다</b>. 동네나 면적을 넓히면 제안을 받기 쉽습니다.'
+    : `최근 거래의 <b>${p}%</b>가 이 예산 안에 들었습니다.${p < 20 ? ' 예산이나 동네를 조금 넓히면 제안을 받기 쉽습니다.' : ''}`;
+}
+/* 머리 { places, dong, deal, type, band, act } · 아래 글 */
+function 시세카드({ places, dong, deal, type, band, 글 }){
+  const o = 시세받기({ dong, deal, type, band }), D = o.d;
+  const 고르기 = places.length > 1 ? `<div class="chips" role="group" aria-label="시세를 볼 곳">${places.map(x => `<button type="button" class="chip sm${x === dong ? ' on' : ''}" data-act="mk-dong" data-v="${esc(x)}" aria-pressed="${x === dong}">${esc(x)}</button>`).join('')}</div>` : '';
+  const 줄 = (이름, mid, lo, hi) => `<div class="mk-row"><span>${이름}</span><b class="num">${won(mid)}원</b><small class="num">${won(lo)} ~ ${won(hi)}원</small></div>`;
+  return `<div class="mk" aria-live="polite"><div class="mk-h"><b>주변 시세</b>${D ? `<span>${esc(D.where)} · ${esc(D.type)} ${esc(D.deal)}${band === '' ? '' : ' · 전용 ' + esc(HAREA[band].t)}</span>` : ''}</div>${고르기}
+    ${o.busy ? '<p class="mk-p">최근 석 달 실거래를 세는 중입니다…</p>' : o.err ? `<p class="mk-p">${esc(o.err)}</p>`
+      : !D.n ? '<p class="mk-p">최근 석 달 신고된 거래가 없습니다.</p>'
+      : `${줄(시세값이름(D.deal) + ' 가운데 값', D.mid, D.lo, D.hi)}${D.deal === '월세' ? 줄('월세 가운데 값', D.rent, D.rlo, D.rhi) : ''}
+        ${글 ? `<p class="mk-p">${글(D)}</p>` : ''}
+        <p class="mk-s">최근 석 달 새 계약 <span class="num">${D.n.toLocaleString()}</span>건 · 작은 글씨는 가운데 절반이 든 범위${D.n < 10 ? ' · 거래가 적어 참고만 하세요' : ''}. 국토교통부 실거래가${D.deal === '월세' ? ' · 관리비는 빠진 금액' : ''}</p>`}</div>`;
+}
+/* 조건 등록 - 예산을 적은 뒤 */
+const 예산수 = v => +String(v ?? '').replace(/[^0-9]/g, '') || 0;
+function 조건시세HTML(d){
+  const places = (d.dongs || []).filter(시세되는곳); if(!places.length || !['전세','월세','매매'].includes(d.deal)) return '';
+  const type = (d.htype || []).map(시세종류).find(Boolean) || 'apt'; if(type === 'sh' && d.deal === '매매') return '';
+  const dong = places.includes(S.mkDong) ? S.mkDong : places[0];
+  const 칸 = (d.hArea || []).length === 1 ? HAREA.findIndex(x => x.t === d.hArea[0]) : -1;
+  return 시세카드({ places, dong, deal:d.deal, type, band: 칸 < 0 ? '' : 칸, 글: D => `<span data-mkfit>${시세예산글(D, 예산수(d.dep), 예산수(d.rent))}</span>` });
+}
+/* 적는 동안은 다시 그리지 않으므로 비율만 손으로 바꾼다 */
+function 시세다시(){
+  const el = document.querySelector('#app [data-mkfit]'), d = S.draft; if(!el || !d) return;
+  const places = (d.dongs || []).filter(시세되는곳), 칸 = (d.hArea || []).length === 1 ? HAREA.findIndex(x => x.t === d.hArea[0]) : -1;
+  const o = SI[[places.includes(S.mkDong) ? S.mkDong : places[0], d.deal, (d.htype || []).map(시세종류).find(Boolean) || 'apt', 칸 < 0 ? '' : 칸].join('|')];
+  if(o && o.d) el.innerHTML = 시세예산글(o.d, 예산수(d.dep), 예산수(d.rent));
+}
+/* 받은 제안 - 물건의 시 · 구 전체, 하남이면 손님이 고른 동으로 좁혀 볼 수 있다. 정확한 동은 연결 전이라 알리지 않는다 */
+function 제안시세HTML(p){
+  if(p.seed || p.kind !== 'home' || !(p.dep > 0) || !['전세','월세','매매'].includes(p.deal)) return '';
+  const 시 = [...SEOUL_GU, ...GG_SI].find(x => String(p.dong || '').split(/\s+/).includes(x.t)); if(!시) return '';
+  const c = (S.conds || []).find(x => x.id === p.cond) || {}, type = 시세종류(p.htype || ''); if(!type || (type === 'sh' && p.deal === '매매')) return '';
+  const 동들 = 시.t === '하남시' ? ((c.src && c.src.dongs) || []).filter(x => DONG_TO_SI[x] === '하남시' && x !== '하남 어디든') : [];
+  const places = [시.t, ...동들], dong = places.includes(S.mkDong) ? S.mkDong : 시.t;
+  const band = p.area > 0 ? HAREA.findIndex(x => p.area >= x.lo && p.area < x.hi) : -1;
+  const 견줌 = D => { const n = p.dep - D.mid, r = D.deal === '월세' ? (p.rent || 0) - D.rent : 0;
+    const 말 = (이름, v) => v === 0 ? `${이름} 가운데 값과 같습니다` : `${이름} 가운데 값보다 <b class="num">${won(Math.abs(v))}원</b> ${v > 0 ? '높습니다' : '낮습니다'}`;
+    return `이 제안의 금액은 ${D.deal === '월세' ? `${말('보증금', n).replace('습니다', '고')}, ${말('월세', r)}` : 말(시세값이름(D.deal), n)}. 층 · 상태 · 위치에 따라 달라집니다.`; };
+  return `<div class="card pad">${시세카드({ places, dong, deal:p.deal, type, band: band < 0 ? '' : band, 글: 견줌 })}
+    ${p.deal === '매매' ? '' : '<p class="mk-s" style="margin-top:8px">계약 전에는 <a class="lnk" href="https://www.khug.or.kr/jeonse" target="_blank" rel="noopener">안심전세포털</a>에서 임대인과 보증 가입 여부를 확인해 보세요.</p>'}</div>`;
+}
+
 /* ---------- D-03 조건 등록 ---------- */
 V['#/register'] = () => {
   const d=S.draft, shop=NONHOME(d.kind), w=words(d.kind), K=d.kind;
@@ -7189,7 +7262,8 @@ ${gDeal ? `<div data-req="dongs"><span class="lab">찾으시는 동네 <span cla
 
       <!-- 주택 유형: 예산을 넣은 뒤에 연다. 여기까지가 필수다. -->
       ${gMoney ? `
-      <div data-req="htype"><span class="lab">주택 유형 <span class="req">*</span></span>${chipsHTML(HTYPES, d.htype, 'htype', true)}</div>`:''}
+      <div data-req="htype"><span class="lab">주택 유형 <span class="req">*</span></span>${chipsHTML(HTYPES, d.htype, 'htype', true)}</div>
+      ${조건시세HTML(d)}`:''}
 
       <!-- 필수를 다 채우면 나머지가 **한꺼번에** 열린다.
            선택 항목까지 하나씩 잠그면 '아는 것만 채우셔도 됩니다' 가 거짓말이 된다. -->
@@ -8277,7 +8351,7 @@ function agentCards(rows){
         ${(r.office||r.addr)?`<span style="display:block;margin-top:4px;font-size:13.5px;color:var(--n700)">${esc(r.office||r.addr)}</span>`:''}
         ${(r.reg_no||r.biz_no)?`<span style="display:flex;align-items:center;gap:6px;margin-top:4px">
           <span class="num" style="font-size:13.5px;color:var(--n500)">${esc(r.reg_no||r.biz_no)}</span>
-          ${r.role==='agent' ? `<span class="badge ${r.reg_verified?'b-ok':'b-warn'}" style="font-size:13px;padding:2px 8px">${r.reg_verified?'공공데이터 확인':'미확인 · 수동 확인 필요'}</span>` : ''}
+          ${r.role==='agent' ? `<span class="badge ${r.reg_verified?'b-ok':'b-warn'}" style="font-size:13px;padding:2px 8px">${r.reg_verified?'공공데이터 확인':'미확인 · 수동 확인 필요'}</span>` : ''}${agBizHTML(r)}
         </span>`:''}
         ${r.email?`<span style="display:block;margin-top:2px;font-size:13.5px;color:var(--n500)">${esc(r.email)}</span>`:''}
         ${r.corp_name?`<span style="display:block;margin-top:6px;font-size:13.5px;color:var(--n700)">
@@ -8373,6 +8447,19 @@ function opsSummary(rows, agents){
 /* 가입 신청 목록 - 우리가 연락해야 할 사람들 */
 const AG_ROLE = {agent:'공인중개사', owner:'소유자', developer:'시행사'};
 
+/* 국세청 사업자 상태 (2026-12-24) - 누를 때만 묻는다 */
+const AGB = {};
+function agBiz(id){
+  if(AGB[id] && AGB[id].busy) return; AGB[id] = { busy:true }; render();
+  apiFetch('/api/demands', { method:'POST', body: JSON.stringify({ pass: OPS.pass, what:'biz', id }) }).then(r => r.json())
+    .then(j => { AGB[id] = j.ok ? j : { err: j.error || '확인하지 못했습니다' }; }).catch(() => { AGB[id] = { err:'네트워크 문제로 확인하지 못했습니다' }; }).finally(render);
+}
+function agBizHTML(r){
+  if(String(r.biz_no || '').replace(/\D/g, '').length !== 10 && !/\*/.test(r.biz_no || '')) return '';
+  const o = AGB[r.id];
+  if(o && !o.busy && !o.err) return `<span class="badge ${o.state === 'on' ? 'b-ok' : 'b-warn'}">${esc(o.ko)}${o.end ? ' ' + esc(o.end) : ''}</span>`;
+  return `<button type="button" class="tapx" data-act="ag-biz" data-v="${esc(r.id)}" ${o && o.busy ? 'disabled' : ''} style="font-size:13px;font-weight:700;color:var(--ind700)">${o && o.busy ? '확인 중…' : '국세청 확인'}</button>${o && o.err ? ` <span class="agt-warn" role="alert">${esc(o.err)}</span>` : ''}`;
+}
 const AG_STATUS = {new:['b-warn','대기'], contacted:['b-ind','연락함'], approved:['b-ok','승인'], rejected:['b-mute','보류']};
 
 
@@ -8480,7 +8567,7 @@ function agentPanel(){
               <td><b class="agt-nm">${esc(r.name||'이름 없음')}</b>
                 <small>${esc(AG_ROLE[r.role]||r.role||'')}${r.user_id ? '' : ` · <em class="agt-warn" title="계정에 이어지지 않은 신청입니다 - 승인돼도 1:1 제안을 쓸 수 없습니다">계정 없음</em>`}</small></td>
               <td>${곳 ? `<span class="agt-of">${esc(곳)}</span>` : `<span class="agt-none">${r.role==='agent'?'사무소 미입력':'주소 미입력'}</span>`}
-                <small>${번호 ? `<span class="num">${esc(번호)}</span>${r.role==='agent' ? ` <em class="${r.reg_verified?'agt-ok':'agt-warn'}">${r.reg_verified?'등록 확인':'미확인'}</em>` : ''}`
+                <small>${번호 ? `<span class="num">${esc(번호)}</span>${r.role==='agent' ? ` <em class="${r.reg_verified?'agt-ok':'agt-warn'}">${r.reg_verified?'등록 확인':'미확인'}</em>` : ''} ${agBizHTML(r)}`
                   : r.role==='agent' ? '<em class="agt-warn">등록번호 없음</em>' : r.role==='developer' ? '<span class="agt-none">사업자번호 없음</span>' : ''}</small></td>
               <td><span class="num">${esc(r.phone||'-')}</span><small>${esc(r.email||'메일 없음')}</small></td>
               <td><span class="badge ${st[0]}">${st[1]}</span></td>
@@ -9411,6 +9498,7 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
       <span class="sect">중개사님의 한마디</span>
       <p style="margin:0;font-size:${isMo()?14.5:15}px;line-height:1.75">${esc(p.msg)}</p></div>
     ${p.addrManual ? `<p style="margin:0;font-size:13.5px;line-height:1.6;color:var(--n700)"><b style="color:var(--warn)">직접 적은 주소</b> - 중개사가 주소 검색으로 찾지 못해 손으로 적은 소재지입니다. 연결 뒤 정확한 주소를 꼭 확인해 주세요.</p>` : ''}
+    ${제안시세HTML(p)}
     ${bldRows ? `<div class="card pad">
       <span class="sect">건물 정보</span>
       <div style="display:grid;grid-template-columns:repeat(${isMo()?1:2},minmax(0,1fr));gap:4px 24px">${bldRows}</div>
@@ -11744,7 +11832,7 @@ async function lbGo(){
   if(!ok || !j.ok || !j.scan){ LB.err = j.error || '건축물대장을 불러오지 못했습니다'; render(); return; }
   const kinds = j.kinds || ['bld'], 채움 = lsApply(f, j.scan, kinds);
   const 참고 = [j.scan.bldUse && '용도 ' + j.scan.bldUse, j.scan.elevators && j.scan.elevators !== '없음' && '승강기 ' + j.scan.elevators].filter(Boolean);
-  LB.done = { 채움, 참고, 전유: kinds.includes('bldx'), 경고: (j.scan.warnings || []).filter(w => !/소유자 · 권리관계/.test(w)).slice(0, 2) };
+  LB.done = { 채움, 참고, 전유: kinds.includes('bldx'), 단지: String(j.scan.complex || ''), 경고: (j.scan.warnings || []).filter(w => !/소유자 · 권리관계/.test(w)).slice(0, 2) };
   render();
   toast(채움.length ? `건축물대장에서 ${채움.length}칸을 채웠습니다 - 값을 한 번 확인해 주세요` : '채울 빈칸이 없습니다 - 이미 적은 값은 그대로 둡니다');
 }
@@ -11753,7 +11841,7 @@ function lbRowHTML(){
   return `<div class="ls-bld"><div style="min-width:0"><b>주소로 불러오기</b><span>${lb가능() ? '고른 주소와 동 · 호로 건물명 · 전용면적 · 총 층수 · 주차 대수 · 사용승인일 · 주택 유형을 채웁니다' : '위에서 주소를 ‘도로명 찾기’로 고르면 서류 없이 바로 불러옵니다'}</span></div>
     <button type="button" class="btn sec sm" data-act="lb-go" ${LB.busy || !lb가능() ? 'disabled' : ''}>${LB.busy ? '불러오는 중…' : '건축물대장 불러오기'}</button></div>
     ${LB.err ? `<p class="ls-msg err" role="alert">${esc(LB.err)}</p>` : ''}
-    ${d ? `<p class="ls-msg" role="status">${d.채움.length ? `채운 칸: ${esc(d.채움.join(' · '))}` : '채운 칸이 없습니다'}${d.참고.length ? `<br>참고: ${esc(d.참고.join(' · '))}` : ''}${!d.전유 && String(S.form.lho || '').trim() ? '<br>이 동 · 호의 전유부를 찾지 못해 전용면적은 넣지 않았습니다 - 직접 적어 주세요' : !d.전유 ? '<br>동 · 호를 적고 다시 불러오면 그 호의 전용면적까지 채웁니다' : ''}${d.경고.map(w => `<br>${esc(w)}`).join('')}</p>` : ''}`;
+    ${d ? `<p class="ls-msg" role="status">${d.채움.length ? `채운 칸: ${esc(d.채움.join(' · '))}` : '채운 칸이 없습니다'}${d.참고.length ? `<br>참고: ${esc(d.참고.join(' · '))}` : ''}${d.단지 ? `<br>단지: ${esc(d.단지)} <button type="button" class="tapx" data-act="lb-note" style="font-size:13.5px;font-weight:700;color:var(--ind700)">매물 특징에 넣기</button>` : ''}${!d.전유 && String(S.form.lho || '').trim() ? '<br>이 동 · 호의 전유부를 찾지 못해 전용면적은 넣지 않았습니다 - 직접 적어 주세요' : !d.전유 ? '<br>동 · 호를 적고 다시 불러오면 그 호의 전용면적까지 채웁니다' : ''}${d.경고.map(w => `<br>${esc(w)}`).join('')}</p>` : ''}`;
 }
 const LS_부터 = Date.parse('2026-11-20T15:00:00Z');   /* 처리방침 개정 안내 7일 뒤 - 서버(api/_contract.js listingScan)와 같은 날 */
 function lsCardHTML(){ return lsCardHTML0().replace('<div class="card pad ls-card">', '<div class="card pad ls-card">' + lbRowHTML()); }
@@ -15448,6 +15536,12 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.24.3', 날:'2026-12-24', 줄:[
+    '주변 시세 (손님) - 조건을 걸 때 고른 동네의 최근 석 달 실거래와 견줘, 적은 예산 안에 드는 거래가 얼마나 되는지 보여 줍니다. 받은 제안에도 같은 넓이대 시세가 나옵니다',
+    '전세 안전 점검 (파트너) - 이 지번의 전월세 실거래와 공시가격을 매매 실거래가 옆에 함께 보여 줍니다. 다른 동의 같은 지번 거래가 섞일 수 있던 것도 고쳤습니다',
+    '매물 등록 (파트너) - 건축물대장을 불러올 때 아파트 단지의 세대수 · 난방 · 주차 · 지하철을 함께 찾아 매물 특징에 넣을 수 있습니다',
+    '파트너 신청 (운영) - 사업자등록번호가 있는 신청에 ‘국세청 확인’을 달았습니다. 휴업 · 폐업을 승인 전에 봅니다',
+    '계약 일정 - 새로 정해진 임시공휴일을 자동으로 받아 영업일 계산에 넣습니다' ] },
   { v:'26.12.24.2', 날:'2026-12-24', 줄:[ '계약서 - ‘다른 곳에서 먼저 고쳤습니다’ 안내가 뜬 뒤 자동 임시저장이 동료가 고친 내용을 덮던 것을 막았습니다. 임시저장을 한 번 더 누를 때만 덮어씁니다',
     '확인·설명서 - 오피스텔 전용면적을 ‘101.5㎡’처럼 단위까지 적어도 85㎡ 초과 요율로 계산합니다',
     '제안 - 여는 순간 바로 연결 · 거절을 눌러도 처리됩니다 · 제안 보내기가 꺼진 직원은 사무소 제안을 회수할 수 없습니다',
@@ -17865,6 +17959,15 @@ const CT_공휴일 = new Set([
   '2028-05-05', '2028-06-06', '2028-07-17', '2028-08-15', '2028-10-02', '2028-10-03', '2028-10-04', '2028-10-05',
   '2028-10-09', '2028-12-25',
 ]);
+/* 새로 정해진 임시공휴일을 받아 더한다 (2026-12-24) - 계약 화면을 열 때 한 번. 못 받으면 위 표 그대로 */
+let CT_휴일받음 = false;
+function ct휴일받기(){
+  if(CT_휴일받음) return; CT_휴일받음 = true;
+  fetch('/api/agent-verify?what=holidays').then(r => r.json()).then(j => {
+    const 새 = (j.days || []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !CT_공휴일.has(d));
+    새.forEach(d => CT_공휴일.add(d)); if(새.length) render();
+  }).catch(() => {});
+}
 const ct날꼴 = /^\d{4}-\d{2}-\d{2}$/;
 const ct날만 = v => ct날꼴.test(String(v || '')) ? String(v) : '';
 const ct날더하기 = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -18052,6 +18155,7 @@ async function ctRenew(id){
 const CT_설정쓰기 = new Set(['phrases-save', 'sms-save', 'complex-save', 'end-style-save', 'alert-settings-save', 'kakao-ch-save', 'prog-save']);
 let ct설정줄 = Promise.resolve();
 function ctPost(body){
+  ct휴일받기();
   const 보내 = () => apiFetch('/api/feed', {method:'POST', body: JSON.stringify(body)})
     .then(r => r.json().catch(()=>({})).then(j => ({ ok: r.ok && j.ok, j, status: r.status })));
   if(!CT_설정쓰기.has(body && body.what)) return 보내();
@@ -21257,13 +21361,27 @@ function ct실거래HTML(doc){
         <button type="button" class="tapx" data-act="ct-rt-put" data-v="${+D.대표 || 0}" style="font-size:13.5px;font-weight:700;color:var(--ind700)">시세 칸에 넣기</button></p>
       <ul class="ct-rt-list">${D.rows.slice(0, 8).map(x => `<li><span class="num">${esc(x.날)}</span><span>${esc(String(x.넓이))}㎡${x.층 ? ` · ${esc(x.층)}층` : ''}</span><b class="num">${won(x.금액)}원</b><button type="button" class="tapx" data-act="ct-rt-put" data-v="${+x.금액 || 0}" style="font-size:13px;color:var(--ind700);font-weight:700">넣기</button></li>`).join('')}</ul>
       <p class="sub" style="margin:0;font-size:12.5px">국토교통부 실거래가 공개 자료 - 신고가 늦은 거래는 빠질 수 있습니다.</p>`
-      : `<p class="sub" style="margin:0;font-size:13px">${esc(D.note || '찾은 거래가 없습니다')}</p>`) : ''}</div>`;
+      : `<p class="sub" style="margin:0;font-size:13px">${esc(D.note || '찾은 거래가 없습니다')}</p>`) + ct전월세HTML(D.lease) + ct공시HTML(D.gong, doc) : ''}</div>`;
+}
+/* 같은 지번 전월세 · 공시가격 (2026-12-24) - 참고로만 보인다. 계약서 어느 칸에도 저절로 넣지 않는다 */
+function ct전월세HTML(L){
+  if(!L) return ''; const R = L.rows || [];
+  if(!R.length) return `<p class="sub" style="margin:0;font-size:13px">전월세: ${esc(L.error || L.note || '최근 6개월 이 지번의 신고가 없습니다')}</p>`;
+  return `<p class="sub" style="margin:0;font-size:13.5px"><b>최근 6개월 전월세</b>${L.같은넓이 ? ' · 같은 넓이(±3㎡)' : ''}</p>
+    <ul class="ct-rt-list">${R.map(x => `<li><span class="num">${esc(x.날)}</span><span>${esc(String(x.넓이))}㎡${x.층 ? ` · ${esc(x.층)}층` : ''}${x.갱신 ? ' · 갱신' : ''}</span><b class="num">${x.월세 ? `${won(x.보증금)} / 월 ${won(x.월세)}원` : `전세 ${won(x.보증금)}원`}</b></li>`).join('')}</ul>`;
+}
+function ct공시HTML(G, doc){
+  if(!G) return '';
+  const 말 = G.error || (G.need === 'ho' ? '소재지에 동 · 호를 적으면 그 집의 공시가격을 찾습니다' : G.need === 'dong' ? '여러 동에 같은 호가 있습니다 - 동을 적어 주세요' : G.need ? '이 동 · 호와 맞는 공시가격을 찾지 못했습니다' : G.none ? '이 지번의 주택 공시가격이 없습니다' : '');
+  if(말 || !(+G.price > 0)) return `<p class="sub" style="margin:0;font-size:13px">공시가격: ${esc(말 || '찾지 못했습니다')}</p>`;
+  const v = ct안전값(doc), 비율 = v.보증금 ? Math.round((v.선순위 + v.보증금) / G.price * 100) : 0;
+  return `<p class="sub" style="margin:0;font-size:13.5px"><b>공시가격 <span class="num">${won(+G.price)}원</span></b> (${esc(G.year || '')}년${G.area ? ` · 전용 ${esc(String(G.area))}㎡` : ''})${비율 ? ` · 선순위 + 보증금은 공시가격의 <b class="num">${비율}%</b>` : ''}<br>보증기관은 공시가격을 기준으로 가입 한도를 정합니다 - 한도는 기관에서 확인하세요. 출처: 국토교통부 · 브이월드</p>`;
 }
 async function ctRtGo(){
   const doc = CT.doc; if(!doc) return; const P = doc.property || {};
   if(!(P.admCd && P.bun)) return toast('소재지를 ‘도로명 찾기’로 먼저 골라 주세요');
   CT.rt = { doc, busy: true }; render();
-  const { ok, j } = await ctPost({ what:'contract-rt', admCd: P.admCd, bun: P.bun, ji: P.ji, use: P.bldUse || '', area: +P.partArea || +P.bldArea || 0 })
+  const { ok, j } = await ctPost({ what:'contract-rt', admCd: P.admCd, bun: P.bun, ji: P.ji, mount: !!P.mount, jibun: P.jibun || '', road: P.road || '', unit: [P.road, P.show, P.detail].filter(Boolean).join(' '), use: P.bldUse || '', area: +P.partArea || +P.bldArea || 0 })
     .catch(() => ({ ok:false, j:{ error:'네트워크 문제로 실거래가를 불러오지 못했습니다' } }));
   if(CT.doc !== doc) return;
   CT.rt = { doc, busy: false, ...(ok ? { data: j } : { err: j.error || '실거래가를 불러오지 못했습니다' }) }; render();
@@ -24856,6 +24974,7 @@ function money(el){
   /* 적는 동안 다시 그리지 않으므로 환산 안내는 손으로 바꿔 준다 */
   const box = el.closest('div');
   const hint = box && box.parentElement && box.parentElement.querySelector('[data-wonhint]');
+  if(el.dataset.in === 'dep' || el.dataset.in === 'rent') setTimeout(시세다시, 0);   /* 값이 담긴 뒤에 */
   if(hint) hint.textContent = +digits > 0 ? won(+digits) + '원' + (hint.dataset.suffix || '') : '';
   return digits;
 }
@@ -26527,6 +26646,10 @@ function handle(a,v,el){
       return true; }
     case 'cg-side': CG.side = v; render(); return true;
     case 'ct-rt': ctRtGo(); return true;
+    case 'mk-dong': S.mkDong = v; render(); return true;
+    case 'ag-biz': agBiz(v); return true;
+    case 'lb-note': { const 줄 = LB.done && LB.done.단지; if(!줄 || !S.form) return true;
+      const 전 = String(S.form.lnote || '').trim(); if(!전.includes(줄)) S.form.lnote = (전 ? 전 + '\n' : '') + 줄; render(); toast('매물 특징에 넣었습니다 - 값을 한 번 확인해 주세요'); return true; }
     case 'ct-rt-put': if(CT.doc && !(CT.row && CT.row.status === 'sealed') && +v > 0){ ctSet(CT.doc, 'safe.price', +v); ctDirty(); render(); toast('시세 칸에 넣었습니다 - 다른 시세와도 견줘 보세요'); } return true;
     case 'ct-regchk': ctRegCheck(); return true;
     case 'ct-row-ask': ctRowTrack(v, { askAt: ((CT.list || []).find(r => r.id === v) || {}).track?.askAt ? '' : ct오늘() }); return true;

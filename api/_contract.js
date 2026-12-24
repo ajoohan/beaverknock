@@ -22,6 +22,7 @@ import { notifyMany } from './_notify.js';
 import { logOps } from './_opslog.js';
 import { alimtalk } from './_kakao.js';
 import { 건축물대장, 포털오류 } from './_bld.js';
+import { 공휴일더하기 } from './_open.js';
 import { findByKey, regKey } from './_brokers.js';
 
 /* 주택임대차 · 상가건물 임대차 · 부동산 매매 · 중개대상물 확인·설명서(주거용) (화면의 CT_FORMS 와 같은 이름) */
@@ -119,10 +120,13 @@ function 법인번호빼기(doc) {
 async function rt(req, res, agent, b) {
   if (overLimit('rt:a:' + agent.id, 100, 864e5) || overLimit('rt:ip:' + ipOf(req), 200, 864e5))
     return res.status(429).json({ ok: false, error: '오늘 실거래가 조회를 많이 하셨습니다 - 내일 다시 해 주세요' });
-  const { 실거래가, 실거래오류 } = await import('./_rt.js');
+  const { 실거래가, 전월세지번, 실거래오류 } = await import('./_rt.js');
+  const { 공시가격 } = await import('./_bld.js');
+  /* 전월세 · 공시가격은 곁들인다 (2026-12-24) - 못 받아도 매매 실거래가는 그대로 준다 */
+  const 곁 = Promise.all([전월세지번(b).catch(e => ({ rows: [], error: e instanceof 실거래오류 ? e.message : '전월세를 불러오지 못했습니다' })), 공시가격(b).catch(() => ({ error: '공시가격을 불러오지 못했습니다' }))]);
   try {
-    const o = await 실거래가(b);
-    return res.status(200).json(o.error ? { ok: false, ...o } : { ok: true, ...o });
+    const o = await 실거래가(b), [lease, gong] = await 곁;
+    return res.status(200).json(o.error ? { ok: false, ...o } : { ok: true, ...o, lease, gong });
   } catch (e) {
     return res.status(200).json({ ok: false, error: e instanceof 실거래오류 ? e.message : '실거래가를 불러오지 못했습니다', ...(e && e.cause === 'need' ? { need: 'apply' } : {}) });
   }
@@ -1130,6 +1134,7 @@ async function 링크번호지켜쓰기(id, agent, 고침) {
 export async function reportDueCron(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || !sameSecret(req.headers.authorization, `Bearer ${secret}`)) return res.status(401).json({ error: '예약 실행만 부를 수 있습니다' });
+  await 공휴일더하기(공휴일);   /* 새로 정해진 임시공휴일까지 (2026-12-24) - 못 받으면 적어 둔 표로 */
   const 오늘 = 한국오늘();
   /* 확인·설명서를 뺀 계약서 - 1200일 안에 만든 것. 가장 멀리 가는 일정은 임대차 만기 6개월 전(2년 계약이면 작성 뒤 약 550일,
      4년이어도 약 1300일 전후 - 갱신하면 새 계약서가 생긴다). 전에는 400일이라 2년 임대차의 만기 알림이 나가지 않았다(2026-11-05 리뷰). 쪽으로 나눠 다 읽는다 */
@@ -1538,6 +1543,7 @@ export async function icsFeed(req, res) {
   const t = 달력표읽기(req.query.ics);
   const 없음 = () => res.status(404).json({ error: '구독 주소가 맞지 않거나 바뀌었습니다 - 비버노크에서 새 주소를 받아 주세요' });
   if (!t) return 없음();
+  await 공휴일더하기(공휴일);
   const a = await db('bk_agent', `select=id,office,alert:settings->alert,icsN:settings->icsN,ext:settings->ext&id=eq.${t.a}&limit=1`);
   const 사 = a.r.ok ? a.rows[0] : null;
   if (!사 || (Number.isInteger(사.icsN) ? 사.icsN : 0) !== t.n) return 없음();

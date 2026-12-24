@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { 단지정보, 단지글, 공시원자료 } from './_open.js';
 /* 주소로 건축물대장 불러오기 (2026-11-06 · 파트너 기획 [221] '건축물대장 업로드와 무관하게 정보를 불러와 자동 입력')
  * 국토교통부 건축HUB 건축물대장정보 서비스(공공데이터포털 15134735) - 표제부(getBrTitleInfo) · 전유공용면적(getBrExposPubuseAreaInfo).
  * 키는 DATA_GO_KEY(날씨와 같은 포털 키). 포털에서 이 서비스에 '활용신청'을 해야 열린다 - 안 했으면 포털이 XML 오류를 준다.
@@ -92,7 +93,9 @@ export async function 건축물대장(b, 키 = process.env.DATA_GO_KEY, fetchFn 
   if (!ho && 표제.length > 1 && !같은동.length) 알림.push('건물이 여러 동입니다 - 소재지에 동·호를 적으면 그 호의 전유 면적을 찾습니다');
   알림.push('건축물대장 표제부(전유부) 값입니다. 토지 지목 · 공시지가 · 소유자 · 권리관계는 토지이용계획확인서 · 등기부를 올려 채우세요');
   /* 토지 - 집합건물이면 필지 전체 면적은 넣지 않는다(대지권 비율 면적은 등기부에서) */
-  const 땅 = await 토지(b, 토지키, fetchFn).catch(() => null);
+  const [땅, 단지] = await Promise.all([토지(b, 토지키, fetchFn).catch(() => null),
+    /아파트|공동주택/.test(`${글(고른.mainPurpsCdNm)} ${글(고른.etcPurps)} ${scan.bldUse}`) ? 단지정보(b, scan.bdNm, 키, fetchFn).catch(() => null) : null]);
+  if (단지) scan.complex = 단지글(단지);
   const kinds = 집합 ? ['bld', 'bldx'] : ['bld'];
   if (땅) { Object.assign(scan, { landCat: 땅.landCat, zone: 땅.zone, district: 땅.district, landPrice: 땅.landPrice, landPriceYear: 땅.landPriceYear, permitZone: 땅.permitZone },
       집합 ? {} : { landArea: 땅.landArea || scan.landArea }); kinds.push('land');
@@ -149,6 +152,18 @@ async function 토지경유(pnu, fetchFn, 사유) {
     } catch (e) { 사유.push('land: ' + String(e && e.message || e).slice(0, 120)); if (u === 운영) return { 특성: null, 이용: null }; }
   }
   return { 특성: null, 이용: null };
+}
+/* 공시가격 (2026-12-24) - 토지와 같은 길(서울 함수 경유). 동 · 호는 소재지 글에서 */
+export async function 공시가격(b, 키 = process.env.VWORLD_KEY, fetchFn = fetch, 경유 = !!process.env.VERCEL) {
+  if (!키 || !/^\d{10}$/.test(글(b.admCd)) || !/^\d{1,4}$/.test(글(b.bun))) return null;
+  const { dong, ho } = 동호(b.unit || b.road), pnu = 필지번호(b);
+  if (!경유) return 공시원자료(pnu, dong, ho, 키, fetchFn);
+  try {
+    const r = await fetchFn(process.env.BK_LAND_URL || 'https://beaverknock.co.kr/api/agent-verify', { method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { 'Content-Type': 'application/json', 'x-bk-land': 토지열쇠() }, body: JSON.stringify({ what: 'gong', pnu, dong, ho }) });
+    const j = await r.json().catch(() => null);
+    return r.ok && j ? j : { error: '공시가격을 불러오지 못했습니다' };
+  } catch { return { error: '공시가격을 불러오지 못했습니다' }; }
 }
 export async function 토지(b, 키 = process.env.VWORLD_KEY, fetchFn = fetch, 경유 = !!process.env.VERCEL, 사유 = []) {
   if (!키 || !/^\d{10}$/.test(글(b.admCd)) || !/^\d{1,4}$/.test(글(b.bun))) return null;

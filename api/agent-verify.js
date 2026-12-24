@@ -30,7 +30,9 @@
  */
 
 import { 토지원자료, 토지열쇠 } from './_bld.js';
-import { sameSecret } from './_auth.js';
+import { sameSecret, overLimit, ipOf } from './_auth.js';
+import { 공휴일받기, 공시원자료 } from './_open.js';
+import { 동네시세, 실거래오류 } from './_rt.js';
 import { findByKey, findByName, STATE_NM, STD_DATE, regKey } from './_brokers.js';
 
 const API = 'https://openapi.gg.go.kr/Rlestatebrkragofc';
@@ -255,6 +257,16 @@ export const regOpens = look => !!(look && look.ok && look.hit
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  /* 누구나 보는 공공 자료 (2026-12-24) - 동네 시세 · 공휴일. GET 이라 같은 물음은 배포망이 기억해 포털 한도를 아낀다. 못 받은 답은 기억하지 않는다 */
+  if (req.method === 'GET') {
+    const q = req.query || {}, 길게 = s => res.setHeader('Cache-Control', `public, max-age=600, s-maxage=${s}`);
+    if (q.what === 'holidays') { const o = await 공휴일받기(); if (o.ok && o.날.length) 길게(43200); return res.status(200).json({ ok: o.ok, days: o.날 }); }
+    if (q.what === 'market') {
+      if (overLimit('mkt:' + ipOf(req), 60, 36e5) || overLimit('mkt:all', 1500, 864e5)) return res.status(429).json({ error: '시세 조회가 많습니다 - 잠시 뒤 다시 봐 주세요' });
+      try { const o = await 동네시세(q); if (o.ok) 길게(43200); return res.status(o.bad ? 400 : 200).json(o.ok ? o : { ok: false, error: o.error }); }
+      catch (e) { return res.status(200).json({ ok: false, error: e instanceof 실거래오류 && e.cause !== 'need' ? e.message : '시세를 불러오지 못했습니다' }); }
+    }
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST 만 받습니다' });
 
   let b = req.body;
@@ -273,6 +285,14 @@ export default async function handler(req, res) {
     if (!/^\d{19}$/.test(pnu)) return res.status(400).json({ error: 'PNU 모양이 아닙니다' });
     if (!process.env.VWORLD_KEY) return res.status(503).json({ error: 'VWORLD_KEY 없음' });
     return res.status(200).json(await 토지원자료(pnu, process.env.VWORLD_KEY));
+  }
+
+  /* 공시가격 - 토지와 같은 열쇠 (2026-12-24) */
+  if (b.what === 'gong') {
+    if (!process.env.BK_SECRET_KEY || !sameSecret(String(req.headers['x-bk-land'] || ''), 토지열쇠())) return res.status(403).json({ error: '열쇠가 맞지 않습니다' });
+    if (!/^\d{19}$/.test(String(b.pnu || ''))) return res.status(400).json({ error: 'PNU 모양이 아닙니다' });
+    if (!process.env.VWORLD_KEY) return res.status(503).json({ error: 'VWORLD_KEY 없음' });
+    return res.status(200).json(await 공시원자료(String(b.pnu), String(b.dong || '').slice(0, 10), String(b.ho || '').slice(0, 10), process.env.VWORLD_KEY));
   }
 
   /* 번호 조회도 몰아치면 늦춘다 - 매번 명부 10만 건을 훑고 경기 API 를 부른다 (2026-11-03 보안점검) */

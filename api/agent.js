@@ -348,10 +348,11 @@ export async function verify(req, res, b) {
          전에는 400 으로 돌려보내 화면의 '이대로 신청하기' 가 아무것도 남기지 못했다 -
          화면은 '담당자가 확인 후 연락드립니다' 라고 말하는데 실제로는 아무도 몰랐다.
          번호는 '확인 안 됨' 으로 남기고 상태는 늘 'new' - 운영자가 보고 승인한다. */
-      const keep = { reg_no: str(look.regNo || b.reg_no, 40), reg_verified: false, status: 'new' };
+      const keep = { reg_no: str(look.regNo || b.reg_no, 40), reg_verified: false, status: me.status === 'contacted' ? 'contacted' : 'new' };
       if (look.hit && look.hit.office) keep.office = str(look.hit.office, 80);
       else if (str(b.office))          keep.office = str(b.office, 80);
       if (str(b.addr))                 keep.addr   = str(b.addr, 200);
+      else if (look.hit && look.hit.addr) keep.addr = str(look.hit.addr, 200);
       const rk = await fetch(`${BK_URL}/rest/v1/${TABLE}?id=eq.${me.id}`, {
         method: 'PATCH',
         headers: { apikey: BK_SECRET_KEY, Authorization: 'Bearer ' + BK_SECRET_KEY,
@@ -363,7 +364,11 @@ export async function verify(req, res, b) {
         console.error('[agent:verify:pending]', rk.status, t.slice(0, 160));
         return res.status(502).json({ error: '자격을 저장하지 못했습니다' });
       }
-      return res.status(200).json({ ok: true, status: 'new', verified: false,
+      /* 운영자에게 알린다 - '1~2영업일 안에 연락드립니다' 라고 약속하는데 새로 들어온 줄을 아무도 몰랐다 (2026-12-23) */
+      await notify(req, { subject: '파트너 자격 접수 · 직접 확인 필요',
+        rows: [['성함', me.name || '-'], ['연락처', mask(me.phone)], ['사무소', keep.office || me.office || '-'], ['등록번호', keep.reg_no || '-'],
+          ['까닭', look.hit ? `명부 상태 '${look.state}'` : '공공데이터에서 찾지 못함'], ['주소', keep.addr || me.addr || '-']], link: '/#/ops/live' }).catch(() => null);
+      return res.status(200).json({ ok: true, status: keep.status, verified: false,
         note: look.hit ? `등록은 확인했지만 현재 상태가 '${look.state}' 입니다` : '공공데이터에서 아직 찾지 못했습니다' });
     }
     patch.reg_no = str(look.regNo || b.reg_no, 40);

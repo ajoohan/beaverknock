@@ -61,15 +61,20 @@ export async function 계정지우기(uid, { 그대로둘 = null, fetchFn = fetc
   const 열쇠 = { apikey: process.env.BK_SECRET_KEY, Authorization: 'Bearer ' + process.env.BK_SECRET_KEY };
   try {
     const ur = await fetchFn(계정주소(uid), { headers: 열쇠 });
-    const u = ur.ok ? await ur.json().catch(() => null) : null;
-    if (!u || !u.id) return 'none';
+    /* 계정이 없는 것(404)과 못 읽은 것은 다르다 (2026-12-23) */
+    if (ur.status === 404) return 'none';
+    if (!ur.ok) return 'fail';
+    const u = await ur.json().catch(() => null);
+    if (!u || !u.id) return 'fail';
     const allow = opsAllowlist();
     if (allow.includes(String(u.email || '').toLowerCase()) || allow.includes(String(u.id).toLowerCase())) return 'ops';
     if (그대로둘 && 그대로둘(u)) return 'kept';
-    const 지움 = (t, q) => fetchFn(sbUrl(t, q), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }).catch(() => null);
-    await 지움('bk_demand', `user_id=eq.${uid}`);
-    await 지움('bk_consent', `user_id=eq.${uid}`);
-    await 지움('bk_sys_event', `kind=eq.inquiry&detail->>uid=eq.${uid}`);
+    /* 하나라도 못 지우면 계정을 남기고 멈춘다 - 계정만 사라지면 이름 · 연락처가 주인 없이 남는다 (2026-12-23) */
+    const 지움 = async (t, q) => { const r = await fetchFn(sbUrl(t, q), { method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' } }).catch(() => null);
+      if (r && r.ok) return true;
+      return !!r && /does not exist|PGRST205|42P01/i.test(await r.text().catch(() => '')); };
+    if (!await 지움('bk_demand', `user_id=eq.${uid}`) || !await 지움('bk_consent', `user_id=eq.${uid}`)
+      || !await 지움('bk_sys_event', `kind=eq.inquiry&detail->>uid=eq.${uid}`)) return 'fail';
     const dr = await fetchFn(계정주소(uid), { method: 'DELETE', headers: 열쇠 });
     if (!dr.ok && dr.status !== 404) return 'fail';
     /* 카카오로 가입한 계정은 카카오 쪽 연결도 끊는다 - 못 끊어도 계정은 이미 지워졌다 */

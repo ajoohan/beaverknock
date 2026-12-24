@@ -137,7 +137,8 @@ export default async function handler(req, res) {
       headers: { ...sbHeaders(), Prefer: 'return=representation' },
       body: JSON.stringify({ user_id: null }),
     });
-    if (ar.ok) agent = (await ar.json()).length;
+    if (!ar.ok) throw new Error('파트너 신청을 떼어내지 못했습니다 ' + ar.status);
+    agent = (await ar.json()).length;
 
     /* ② 조건은 지운다. 이름·연락처가 들어 있고, 더 들고 있을 근거가 없다.
           붙어 있던 제안은 cascade 로 함께 사라진다 - 받는 사람이 떠났으니 맞다. */
@@ -174,6 +175,12 @@ export default async function handler(req, res) {
       }
       console.error('[kakao:unlink] bk_consent 없음 - 0023 을 실행해야 한다');
     }
+
+    /* ②-3 보낸 1:1 문의(메일 · 이름 · 글)도 지운다 - 다른 탈퇴 길과 같게 (2026-12-23) */
+    const qr = await fetch(sbUrl('bk_sys_event', `kind=eq.inquiry&detail->>uid=eq.${u.id}`), {
+      method: 'DELETE', headers: { ...sbHeaders(), Prefer: 'return=minimal' },
+    });
+    if (!qr.ok && !/does not exist|PGRST205/i.test(await qr.text().catch(() => ''))) throw new Error('1:1 문의를 지우지 못했습니다 ' + qr.status);
 
     /* ③ 계정을 지운다. 마지막이다 - 위 둘이 실패하면 여기까지 오지 않는다. */
     const ur = await fetch(admin('users/' + encodeURIComponent(u.id)), {

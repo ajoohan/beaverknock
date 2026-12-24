@@ -12,6 +12,7 @@ import { won } from './_notify.js';
 import { approvedAgent, anyFits, canBrowse, myListings } from './feed.js';
 import { notify } from './_notify.js';
 import { alimtalk } from './_kakao.js';
+import { 동만 } from './_addr.js';
 
 const str = (v, max = 200) => { const s = String(v ?? '').trim(); return s ? s.slice(0, max) : null; };
 const int = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
@@ -19,14 +20,7 @@ const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null
 /* 아파트 동만 받는다. 이 칸은 연결 전 손님에게 보인다 - 호수가 섞이면 안 된다
    (12-17 시험: '101동 1203호' 를 적자 손님에게 '101동 1203호동' 으로 보였다).
    '동' 글자 앞까지, 첫 띄어쓰기·붙임표 앞까지만 남기고, 호로 끝나면 버린다. */
-export const 동만 = v => {
-  let t = String(v ?? '').trim();
-  const i = t.indexOf('동'); if (i >= 0) t = t.slice(0, i);
-  t = t.split(/[\s\-·,\/_.]+/).filter(Boolean)[0] || '';
-  if (/호$/.test(t)) return null;
-  t = t.replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 10);
-  return t || null;
-};
+export { 동만 } from './_addr.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MINE = ['read', 'accepted', 'rejected', 'reported'];   /* 손님이 바꿀 수 있는 상태 */
@@ -262,7 +256,8 @@ export default async function handler(req, res) {
       bdong: 동만(b.bdong), htype: str(b.htype, 30),
       duplex: b.duplex === true,
       move_in: str(b.move_in, 40), park: str(b.park, 40), approved: str(b.approved, 20),
-      photos: 간단 ? 0 : int(b.photos) || 0, msg: str(b.msg, 간단 ? 300 : 500),
+      photos: 0,   /* 제안에는 사진 파일이 붙지 않는다 - 화면이 보낸 장수를 믿지 않는다 (2026-12-23) */
+      msg: str(b.msg, 간단 ? 300 : 500),
     };
     if (간단) for (const k of ['bname', 'dep', 'rent', 'fee', 'fee_type', 'fee_items', 'fee_basis', 'note', 'area_sup', 'area', 'rooms', 'baths', 'dir', 'dir_base', 'floor_mode', 'floor_no', 'band', 'bdong', 'htype', 'move_in', 'park', 'approved']) row[k] = null;
     if (간단) row.duplex = false;
@@ -376,7 +371,7 @@ async function patch(req, res, user, b) {
   try {
     /* 내 조건에 온 제안이 맞는지 본다 - 남의 제안을 건드리지 못하게 한다 */
     const pq = new URLSearchParams({
-      select: 'id,demand_id,status,agent_id,connected_at,addr,bname', id: 'eq.' + id, limit: '1',
+      select: '*', id: 'eq.' + id, limit: '1',
     });
     const pr = await fetch(sbUrl('bk_proposal', pq.toString()), { headers: sbHeaders() });
     if (!pr.ok) {
@@ -424,31 +419,38 @@ async function patch(req, res, user, b) {
     if (p.status === 'withdrawn') return res.status(409).json({ error: '중개사가 회수한 제안입니다' });
     /* 7일 동안 열지 않아 만료된 제안 - 자리가 이미 돌아갔다 (2026-11-11) */
     if (p.status === 'expired') return res.status(409).json({ error: '받은 지 7일이 지나 만료된 제안입니다' });
+    /* 거절 · 신고한 제안은 자리를 이미 돌려받았다 - 다시 연결하면 조건당 자리 수가 맞지 않는다 (2026-12-23) */
+    if (status === 'accepted' && (p.status === 'rejected' || p.status === 'reported')) return res.status(409).json({ error: '이미 거절하거나 신고하신 제안입니다' });
 
     /* 슬롯을 돌려줄 자리인지만 먼저 정해둔다. 실제로 돌려주는 것은
        저장이 끝난 뒤다 - 저장이 실패했는데 자리만 돌아가 있으면 안 된다. */
     const backable = (status === 'rejected' || status === 'reported')
-      && p.status !== 'rejected' && p.status !== 'reported';
+      && p.status !== 'rejected' && p.status !== 'reported'
+      && !p.listing_id;   /* '보고 싶어요' 로 만든 제안은 자리를 쓰지 않았다 - 돌려줄 것도 없다 (2026-12-23) */
     let refund = null;
 
     let agent = null;
     if (status === 'accepted') {
       const aq = new URLSearchParams({
-        select: 'id,role,name,phone,email,office,reg_no,addr', id: 'eq.' + p.agent_id, limit: '1',
+        select: 'id,role,status,name,phone,email,office,reg_no,addr', id: 'eq.' + p.agent_id, limit: '1',
       });
       const ar = await fetch(sbUrl('bk_agent', aq.toString()), { headers: sbHeaders() });
       if (!ar.ok) return res.status(502).json({ error: '연결할 곳을 확인하지 못했습니다' });
       agent = (await ar.json())[0];
       if (!agent) return res.status(404).json({ error: '연결할 곳을 찾지 못했습니다' });
+      /* 승인이 취소된 사무소에는 손님 이름 · 번호를 넘기지 않는다 (2026-12-23) */
+      if (agent.status !== 'approved') return res.status(409).json({ error: '지금은 연결할 수 없는 사무소입니다' });
     }
 
-    let ur = await fetch(sbUrl('bk_proposal', 'id=eq.' + id), {
-      method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=minimal' }, body: JSON.stringify(body),
+    /* 읽었을 때의 상태 그대로일 때만 바꾼다 - 회수 · 만료와 겹치면 자리가 두 번 돌아가거나 회수한 쪽에 번호가 갔다 (2026-12-23) */
+    const 이것 = `id=eq.${id}&status=eq.${encodeURIComponent(p.status)}`;
+    let ur = await fetch(sbUrl('bk_proposal', 이것), {
+      method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=representation' }, body: JSON.stringify(body),
     });
     /* contact_pref 칸(0037)이 아직 없으면 빼고 다시 쓴다 - 연결은 막지 않고, 연락 방법은 메일로만 간다 */
     if (!ur.ok && body.contact_pref) { const t = await ur.clone().text().catch(() => '');
       if (/contact_pref|42703|PGRST204/.test(t)) { const { contact_pref, ...rest } = body;
-        ur = await fetch(sbUrl('bk_proposal', 'id=eq.' + id), { method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=minimal' }, body: JSON.stringify(rest) }); } }
+        ur = await fetch(sbUrl('bk_proposal', 이것), { method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=representation' }, body: JSON.stringify(rest) }); } }
     if (!ur.ok) {
       const t = await ur.text().catch(() => '');
       if (/report_|reported_at|bk_proposal_status_check/.test(t)) {
@@ -457,6 +459,7 @@ async function patch(req, res, user, b) {
       console.error('[proposal:patch]', ur.status, t.slice(0, 160));
       return res.status(502).json({ error: '상태를 바꾸지 못했습니다' });
     }
+    if (!(await ur.json().catch(() => [])).length) return res.status(409).json({ error: '그 사이 제안 상태가 바뀌었습니다 - 새로 고친 뒤 다시 눌러 주세요' });
 
     /* 거절·신고는 슬롯을 돌려준다.
        조건당 2회까지다 - 무제한이면 마음에 안 드는 제안을 계속 물리면서
@@ -573,13 +576,16 @@ async function withdraw(req, res, user, b) {
 
   try {
     const pq = new URLSearchParams({
-      select: 'id,demand_id,status,agent_user', id: 'eq.' + id, limit: '1',
+      select: '*', id: 'eq.' + id, limit: '1',
     });
     const pr = await fetch(sbUrl('bk_proposal', pq.toString()), { headers: sbHeaders() });
     if (!pr.ok) return res.status(502).json({ error: '제안을 확인하지 못했습니다' });
     const p = (await pr.json())[0];
     if (!p) return res.status(404).json({ error: '없는 제안입니다' });
-    if (p.agent_user !== user.id) return res.status(403).json({ error: '내가 보낸 제안이 아닙니다' });
+    /* 사무소로 본다 - 대표가 직원이 보낸 제안을 거두지 못하고, 그만둔 직원은 거둘 수 있었다 (2026-12-23) */
+    const 나 = await approvedAgent(user);
+    if (나.error) return res.status(502).json({ error: '제안을 확인하지 못했습니다' });
+    if (!나.agent || p.agent_id !== 나.agent.id) return res.status(403).json({ error: '내가 보낸 제안이 아닙니다' });
 
     if (p.status === 'withdrawn') return res.status(200).json({ ok: true, status: 'withdrawn' });
     /* 손님이 거절·신고한 제안은 회수로 덮지 못한다 - 신고 기록이 지워지고 자리가 두 번 돌아갔다 (2026-11-03) */
@@ -605,7 +611,7 @@ async function withdraw(req, res, user, b) {
     /* 자리를 돌려준다. 손님이 물린 것이 아니라 보낸 쪽이 거두는 것이므로
        손님 몫의 반환 상한(2회)은 건드리지 않는다. */
     let left = null;
-    const dr = await fetch(sbUrl('bk_demand', `select=id,slots,slots_left&id=eq.${p.demand_id}&limit=1`), { headers: sbHeaders() });
+    const dr = p.listing_id ? { ok: false } : await fetch(sbUrl('bk_demand', `select=id,slots,slots_left&id=eq.${p.demand_id}&limit=1`), { headers: sbHeaders() });
     if (dr.ok) {
       const d = (await dr.json())[0];
       if (d) {
@@ -640,7 +646,7 @@ async function withdraw(req, res, user, b) {
 export const 만료일수 = 7;
 export async function 미열람만료(지금 = Date.now(), fetchFn = fetch) {
   const 전 = new Date(지금 - 만료일수 * 864e5).toISOString();
-  const r = await fetchFn(sbUrl('bk_proposal', `select=id,demand_id&status=eq.sent&created_at=lt.${encodeURIComponent(전)}&order=created_at&limit=300`), { headers: sbHeaders() });
+  const r = await fetchFn(sbUrl('bk_proposal', `select=*&status=eq.sent&created_at=lt.${encodeURIComponent(전)}&order=created_at&limit=300`), { headers: sbHeaders() });
   if (!r.ok) return { 만료: 0, error: true };
   let 만료 = 0;
   const 시작 = Date.now();
@@ -652,7 +658,7 @@ export async function 미열람만료(지금 = Date.now(), fetchFn = fetch) {
     if (!u.ok) { const t = await u.text().catch(() => ''); if (/bk_proposal_status_check|23514/.test(t)) return { 만료, need: '0038' }; continue; }
     if (!(await u.json().catch(() => [])).length) continue;
     만료++;
-    await 자리반환(p.demand_id, fetchFn).catch(() => null);
+    if (!p.listing_id) await 자리반환(p.demand_id, fetchFn).catch(() => null);
   }
   return { 만료 };
 }

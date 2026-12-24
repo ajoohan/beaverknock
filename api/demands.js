@@ -115,8 +115,8 @@ export default async function handler(req, res) {
     await logOps(req, opsUser, { action: 'inq-reply', detail: `${r.다시답 ? '답 고침' : '답함'} · 메일 ${메일}` });
     return res.status(200).json({ ok: true, mail: 메일 });
   }
-  if (payload.what === 'log')         return readLog(req, res, payload, opsUser);
-  if (payload.what === 'reports')     return readReports(req, res, payload, opsUser);
+  if (payload.what === 'log')         return readLog(req, res, { ...payload, __sub: 부 }, opsUser);
+  if (payload.what === 'reports')     return readReports(req, res, { ...payload, __sub: 부 }, opsUser);
   if (payload.what === 'report-mark') return markReport(req, res, payload, opsUser);
   if (payload.what === 'lreports')    return readListingReports(req, res, opsUser);
   if (payload.what === 'lreport-mark') return markListingReport(req, res, payload, opsUser);
@@ -212,7 +212,9 @@ export async function readLog(req, res, p, opsUser) {
       }
       return res.status(500).json({ error: '기록을 불러오지 못했습니다' });
     }
-    const rows = await r.json();
+    let rows = await r.json();
+    /* 부운영자에게는 메일 원문을 주지 않는다 (2026-12-23) */
+    if (p.__sub) rows = rows.map(x => ({ ...x, email: 메일가림(x.email) }));
     /* 최근 24시간 본인확인 거절 수는 **따로** 센다 (2026-10-09). 화면이 받은 rows 는
        최근 limit 줄뿐이고 '연락처 열어본 것만' 필터가 걸리면 거절 줄이 아예 빠진다 -
        그 안에서 세면 전부 거절되는 중에도 '켜짐' 이 떴다. 50 건이면 충분히 '많다' 다. */
@@ -281,7 +283,7 @@ async function readReports(req, res, p, opsUser) {
         dongs: where[x.demand_id] || '',
         agent: who[x.agent_id]
           ? { office: who[x.agent_id].office || who[x.agent_id].name || '-',
-              role: who[x.agent_id].role, phone: who[x.agent_id].phone || null,
+              role: who[x.agent_id].role, phone: p.__sub ? maskPhone(who[x.agent_id].phone) : who[x.agent_id].phone || null,
               status: who[x.agent_id].status }
           : null,
       })),
@@ -432,21 +434,27 @@ async function markSent(req, res, p, opsUser) {
 async function readStats(req, res, p, opsUser) {
   const days = Math.min(Math.max(parseInt(p.days, 10) || 30, 1), 365);
   const from = new Date(Date.now() - days * 864e5).toISOString();
+  /* DB 는 한 번에 1,000줄까지만 준다 - 쪽을 넘겨 만 줄까지 (2026-12-23) */
   const get = async (table, q) => {
-    const r = await fetch(sbUrl(table, q), { headers: sbHeaders() });
-    if (!r.ok) {
-      const t = await r.text().catch(() => '');
-      if (/does not exist|PGRST205/i.test(t)) return null;   /* 표가 아직 없다 */
-      throw new Error(table + ' ' + r.status);
+    const 모두 = [];
+    for (let 처음 = 0; 처음 < 10000; 처음 += 1000) {
+      const r = await fetch(sbUrl(table, `${q}&order=id&limit=1000&offset=${처음}`), { headers: sbHeaders() });
+      if (!r.ok) {
+        const t = await r.text().catch(() => '');
+        if (/does not exist|PGRST205/i.test(t)) return null;   /* 표가 아직 없다 */
+        throw new Error(table + ' ' + r.status);
+      }
+      const 쪽 = await r.json(); 모두.push(...쪽);
+      if (쪽.length < 1000) break;
     }
-    return r.json();
+    return 모두;
   };
 
   try {
     const [dem, pro, ag] = await Promise.all([
-      get('bk_demand',   new URLSearchParams({ select: 'id,created_at,status,slots,slots_left', created_at: 'gte.' + from, limit: '2000' }).toString()),
-      get('bk_proposal', new URLSearchParams({ select: 'id,demand_id,agent_id,status,read_at,created_at', created_at: 'gte.' + from, limit: '4000' }).toString()),
-      get('bk_agent',    new URLSearchParams({ select: 'id,status,role,created_at', limit: '2000' }).toString()),
+      get('bk_demand',   new URLSearchParams({ select: 'id,created_at,status,slots,slots_left', created_at: 'gte.' + from }).toString()),
+      get('bk_proposal', new URLSearchParams({ select: 'id,demand_id,agent_id,status,read_at,created_at', created_at: 'gte.' + from }).toString()),
+      get('bk_agent',    new URLSearchParams({ select: 'id,status,role,created_at' }).toString()),
     ]);
     if (dem === null) return res.status(200).json({ note: '조건 표가 아직 없습니다' });
 
@@ -466,14 +474,16 @@ async function readStats(req, res, p, opsUser) {
 
     /* 한도에 닿았으면 숫자가 실제보다 작다. 조용히 작은 것이 가장 나쁘다. */
     const capped = [];
-    if (dem.length >= 2000) capped.push('조건 2000건');
-    if (props.length >= 4000) capped.push('제안 4000건');
+    if (dem.length >= 10000) capped.push('조건 10000건');
+    if (props.length >= 10000) capped.push('제안 10000건');
 
     /* 막힌 곳 - 숫자만 보여주고 끝내지 않는다. 눌러서 그 목록으로 간다. */
     const DAY = 864e5, now = Date.now();
     const stuckNoProp = dem.filter(d => d.status !== 'closed' && !gotOne.has(d.id)
       && now - Date.parse(d.created_at) > 2 * DAY).length;
-    const waitAgent = (ag || []).filter(a => a.status === 'pending'
+    /* 승인 대기는 'new' · 'contacted' 다 - 'pending' 이라는 값은 없어 늘 0이었다 (2026-12-23) */
+    const 대기 = a => a.status === 'new' || a.status === 'contacted';
+    const waitAgent = (ag || []).filter(a => 대기(a)
       && now - Date.parse(a.created_at) > 3 * DAY).length;
     const unread = props.filter(x => x.status === 'sent' && !x.read_at
       && now - Date.parse(x.created_at) > 3 * DAY).length;
@@ -493,7 +503,7 @@ async function readStats(req, res, p, opsUser) {
       agents: (ag || []).length ? {
         all: ag.length,
         approved: ag.filter(a => a.status === 'approved').length,
-        pending:  ag.filter(a => a.status === 'pending').length,
+        pending:  ag.filter(대기).length,
         sent:     new Set(props.map(x => x.agent_id)).size,
       } : null,
       stuck: { noProp: stuckNoProp, waitAgent, unread },
@@ -572,7 +582,9 @@ async function readAgents(req, res, p, opsUser) {
     /* 사무소 안에서만 보는 것은 운영자에게도 내보내지 않는다 - 의뢰인 메모(lmemo) · 문자 기록 · 사무소 메모 · 다른 사무소 계약서 · 색인값 (2026-11-12 보안점검) */
     const 사무소만 = s => { if (!s || typeof s !== 'object') return s; const { lmemo, smsLog, memo, memoAt, ext, fieldq, nseen, ...남김 } = s; return 남김; };
     const 다듬 = x => { const { phone_idx, ...y } = x; return { ...y, settings: 사무소만(x.settings) }; };
-    const out = p.reveal ? rows.map(다듬) : rows.map(x => ({ ...다듬(x), phone: maskPhone(x.phone) }));
+    /* 부운영자에게는 신청자 메일 · 직원 이름과 메일도 가린다 (2026-12-23) */
+    const 부가림 = x => { const { staff, staff_log, ...s } = (x.settings && typeof x.settings === 'object') ? x.settings : {}; return { ...x, email: 메일가림(x.email), settings: x.settings ? s : x.settings }; };
+    const out = p.reveal ? rows.map(다듬) : rows.map(x => ({ ...(p.__sub ? 부가림(다듬(x)) : 다듬(x)), phone: maskPhone(x.phone) }));
     await logOps(req, opsUser, { action: 'agents', reveal: !!p.reveal, count: out.length });
     return res.status(200).json({ rows: out, at: new Date().toISOString() });
   } catch (e) {

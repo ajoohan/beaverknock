@@ -85,7 +85,8 @@ export async function userFrom(req) {
     const r = await fetch(`${BK_URL}/auth/v1/user`, {
       headers: { apikey: key, Authorization: 'Bearer ' + token },
     });
-    if (!r.ok) { cache.set(token, { at: Date.now(), user: null }); return null; }
+    /* 거절(401 · 403)만 기억한다 - 잠깐의 장애 · 몰림(5xx · 429)을 기억하면 1분 동안 로그인이 풀린 것처럼 보인다 (2026-12-23) */
+    if (!r.ok) { if (r.status === 401 || r.status === 403) cache.set(token, { at: Date.now(), user: null }); return null; }
     const j = await r.json();
     /* 메일 확인 시각도 담는다 - 운영자 명단을 메일로 대조할 때 확인을 마친 메일만 쓴다(opsAccount) */
     const user = j && j.id ? { id: j.id, email: j.email || null, email_confirmed_at: j.email_confirmed_at || j.confirmed_at || null,

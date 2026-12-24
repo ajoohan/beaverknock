@@ -98,7 +98,7 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
     const by = {};
     for (let off = 0; off < 20000; off += 1000) {
       const r = await fetch(sbUrl(table, `select=${col}&${col}=${inList}&order=id.asc&limit=1000&offset=${off}`), { headers: sbHeaders() });
-      if (!r.ok) return off ? by : null;
+      if (!r.ok) throw new Error(table + ' ' + r.status);   /* 못 센 것을 0건으로 보이지 않는다 (2026-12-23) */
       const rows = await r.json();
       for (const x of rows) by[x[col]] = (by[x[col]] || 0) + 1;
       if (rows.length < 1000) break;
@@ -110,7 +110,8 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
     const [who, props, lists, conts] = await Promise.all([
       (async () => {
         const r = await fetch(sbUrl('bk_agent', `select=id,name,office,role,status,user_id&id=${inList}`), { headers: sbHeaders() });
-        return r.ok ? await r.json() : [];
+        if (!r.ok) throw new Error('bk_agent ' + r.status);
+        return r.json();
       })(),
       get('bk_proposal', 'agent_id'),
       get('bk_listing', 'agent_id'),
@@ -133,8 +134,10 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
        처리방침은 '파트너 계정이 지워질 때 함께 파기'라고 적는다 - 지우기 전에 딸린 파일을 모아 두고, 지운 뒤에 치운다 */
     /* 한 번에 1,000줄까지만 온다(DB 설정) - 끝까지 넘겨 읽는다. 1,000건을 넘는 사무소의 파일이 남았다(12-01 코드리뷰) */
     const 모으기 = async (table, q) => { const 다 = [];
-      for (let off = 0; off < 20000; off += 1000) { const x = await fetch(sbUrl(table, `${q}&order=id.asc&limit=1000&offset=${off}`), { headers: sbHeaders() }).catch(() => null);
-        const 줄 = x && x.ok ? await x.json().catch(() => []) : []; 다.push(...줄); if (줄.length < 1000) break; }
+      for (let off = 0; off < 20000; off += 1000) { const x = await fetch(sbUrl(table, `${q}&order=id.asc&limit=1000&offset=${off}`), { headers: sbHeaders() });
+        /* 하나라도 못 읽으면 지우기 전에 멈춘다 - 경로를 모르는 채 지우면 파일이 주인 없이 남는다 (2026-12-23) */
+        if (!x.ok) { const t = await x.text().catch(() => ''); if (/does not exist|PGRST205|42P01|42703/i.test(t)) return 다; throw new Error(table + ' ' + x.status); }
+        const 줄 = await x.json(); 다.push(...줄); if (줄.length < 1000) break; }
       return 다; };
     const [계약들, 물건들, 말들] = await Promise.all([
       모으기('bk_contract', `select=id,agent_id,fpics:track->fpics&agent_id=${inList}`),
@@ -163,14 +166,14 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
     /* 딸린 파일 - 확정본 보관본 · 현장 사진 · 대화방 파일 · 매물 사진 · 다른 사무소 계약서 · 직원 자격증 · 사무소 서식 */
     let 치움 = 0;
     try {
-      const { 버킷지우기, 파일버킷, 서식버킷 } = await import('./_forms.js');
+      const { 파일치우기, 파일버킷, 서식버킷 } = await import('./_forms.js');
       const 폴더 = async (bucket, prefix) => { const x = await fetch(`${process.env.BK_URL}/storage/v1/object/list/${bucket}`, { method: 'POST', headers: { ...sbHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000 }) });
         const j = x.ok ? await x.json().catch(() => []) : []; return (Array.isArray(j) ? j : []).filter(v => v && v.name && v.id).map(v => prefix + v.name); };
       for (const id of ids) {
         파일.push(...await 폴더(파일버킷, `ext/${id}/`), ...await 폴더(파일버킷, `staffcert/${id}/`));
-        치움 += await 버킷지우기(서식버킷, await 폴더(서식버킷, `${id}/`));
+        치움 += await 파일치우기(서식버킷, await 폴더(서식버킷, `${id}/`));
       }
-      for (let i = 0; i < 파일.length; i += 500) 치움 += await 버킷지우기(파일버킷, 파일.slice(i, i + 500));
+      치움 += await 파일치우기(파일버킷, 파일);
     } catch (e) { console.error('[agent-status] 파일 치우기', e && e.message); }
     /* 로그인 계정 - 탈퇴 처리로 지울 때만(반려한 신청을 지울 때는 그분의 손님 계정을 건드리지 않는다) */
     const accounts = [];
@@ -182,6 +185,6 @@ async function agentOp(req, res, ids, op, opsUser, withdraw = false) {
     return res.status(200).json({ ok: true, count: gone, files: 치움, ...(withdraw ? { accounts } : {}) });
   } catch (e) {
     console.error('[agent-status:op]', e && e.message);
-    return res.status(502).json({ error: 'DB에 닿지 못했습니다' });
+    return res.status(502).json({ error: '딸린 자료를 확인하지 못해 멈췄습니다 - 목록을 새로 고친 뒤 다시 눌러 주세요' });
   }
 }

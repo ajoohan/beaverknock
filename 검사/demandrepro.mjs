@@ -218,6 +218,23 @@ console.log((fail ? fail + '개 실패' : '네 유형 모두 이상 없음'));
     if (!t8) fail++;
     console.log((t8 ? '  OK  ' : '  X   ') + '연타에 막힌 뒤에도 이미 저장된 전달은 "이미 받았다" 로 답한다 - 다시 누르는 손님이 갇히지 않는다 (' + 다시.code + ')');
   }
+  /* 본인확인 방식 규칙이 옛것인 표(0051 전) - 접수가 통째로 실패했다 (2026-12-23) */
+  {
+    const 들어간 = [];
+    globalThis.fetch = async (url, opt = {}) => {
+      const u = String(url), m = (opt.method || 'GET').toUpperCase();
+      if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id:'11111111-2222-3333-4444-555555555555' }), { status:200 });
+      if (m === 'POST' && /\/rest\/v1\/bk_demand/.test(u)) { const 행 = JSON.parse(opt.body); 들어간.push(행.verify_method);
+        return 행.verify_method === 'portone' ? new Response('{"code":"23514","message":"new row for relation \\"bk_demand\\" violates check constraint \\"bk_demand_verify_method_check\\""}', { status:400 }) : new Response('', { status:201 }); }
+      return new Response(m === 'POST' ? '' : '[]', { status: m === 'POST' ? 201 : 200 });
+    };
+    const body = mk({ ...KINDS.home, reqId:'rportone00001' }, 5); body.idv_token = signIdv({ name:'한상혁', phone:'01012345678', birth:'19850101', op:'SKT' }); body.elapsed = 9000; body.website = '';
+    const res = { code:0, body:null, setHeader(){}, status(c){ this.code=c; return this; }, json(b){ this.body=b; return this; } };
+    await handler({ method:'POST', headers:{ authorization:'Bearer ' + 'y'.repeat(40) }, socket:{ remoteAddress:'10.55.5.5' }, body }, res);
+    const t9 = res.code === 201 && 들어간[0] === 'portone' && 들어간[들어간.length - 1] === null;
+    if (!t9) fail++;
+    console.log((t9 ? '  OK  ' : '  X   ') + '본인확인을 마친 접수는 표의 방식 규칙이 옛것이어도 저장된다 (' + res.code + ' · ' + 들어간.join('→') + ')');
+  }
   const 칸없음 = await 보내기('r-test-0002abcd', '칸없음');
   const t3 = 칸없음.code === 201 && sentRow && !('client_req' in sentRow);
   if (!t3) fail++;

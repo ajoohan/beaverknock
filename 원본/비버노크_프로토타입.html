@@ -401,24 +401,6 @@ body.mo .scr .pad.opsPad{padding-left:16px;padding-right:16px}
 .opsHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;
   flex-wrap:wrap;margin-bottom:14px}
 
-/* ── 대시보드 ──
-   움직임은 값이 도착했다는 사실을 말할 때만 쓴다. 계속 움직이는 것은
-   '지금 손이 필요한 일' 의 점 하나뿐 - 나머지는 한 번 자리를 잡고 멈춘다. */
-.dash{display:grid;gap:12px}
-.dash .row{display:grid;gap:12px}
-.dash .row.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.dash .row.k2{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
-@media (max-width:1180px){ .dash .row.k4{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:1000px){ .dash .row.k2{grid-template-columns:minmax(0,1fr)} }
-/* 휴대폰에서도 둘씩 놓는다. 한 줄에 하나면 숫자 네 개를 보려고 화면 세 장을 내려야 했다
-   (2026-10-15). 설명 줄은 좁으면 접힌다. */
-@media (max-width:520px){
-  .dash .row.k4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .dash .kpi{padding:14px 14px 0}
-  .dash .kpi .big{font-size:26px}
-  .dash .kpi .sub{flex-wrap:wrap;gap:2px 6px;font-size:13px}
-}
-
 /* 손이 필요한 일 - 없으면 조용해야 한다 */
 .needBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   padding:14px 18px;border-radius:var(--r-lg);border:1px solid var(--n100);
@@ -439,24 +421,6 @@ body.mo .scr .pad.opsPad{padding-left:16px;padding-right:16px}
 .needBar .go .n{font-variant-numeric:tabular-nums}
 .needBar .calm{font-size:14.5px;color:var(--n500)}
 
-/* 지표 한 장 */
-.kpi{position:relative;overflow:hidden;text-align:left;cursor:pointer;padding:16px 18px 0;
-  background:var(--white);border:1px solid var(--n100);border-radius:var(--r-lg);box-shadow:var(--sh1);
-  transition:transform var(--t-mid) var(--e-out),box-shadow var(--t-mid) var(--e-out),border-color var(--t-mid) ease}
-.kpi:hover{transform:translate3d(0,-2px,0);box-shadow:var(--sh2);border-color:var(--ind100)}
-.kpi:active{transform:translate3d(0,0,0)}
-.kpi .cap{display:block;font-size:13.5px;font-weight:700;color:var(--n500);letter-spacing:-.01em}
-.kpi .big{display:block;margin-top:7px;font-size:30px;font-weight:800;letter-spacing:-.04em;
-  color:var(--n900);line-height:1;font-variant-numeric:tabular-nums}
-.kpi .sub{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:13.5px;
-  font-weight:700;color:var(--n500);min-height:17px}
-.kpi .dl{font-variant-numeric:tabular-nums;font-weight:700}
-.kpi .dl.up{color:var(--ok)} .kpi .dl.flat{color:var(--n500)}
-.kpi .spark{display:block;width:100%;height:38px;margin-top:8px}
-/* .dz-kpi(운영 대시보드 숫자 카드)에도 건다 - 빠져 있어 선 안쪽이 검게 칠해졌다(하루만 값이 있으면 검은 삼각형) (2026-11-10 디자인) */
-:is(.kpi,.dz-kpi) .spark path.ln{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
-  stroke-dasharray:1;stroke-dashoffset:1;animation:draw .8s var(--e-out) .12s both}
-:is(.kpi,.dz-kpi) .spark path.ar{opacity:0;animation:fade .5s ease .55s both}
 @keyframes draw{to{stroke-dashoffset:0}}
 
 /* 세로 막대 - 자라는 것은 growBars 가 맡는다(i 의 height:%) */
@@ -477,10 +441,7 @@ body.mo .scr .pad.opsPad{padding-left:16px;padding-right:16px}
   font-size:13.5px;font-weight:700;letter-spacing:-.005em;color:var(--n700);margin-bottom:6px}
 .prog .r .t b{font-size:14.5px;font-weight:700;color:var(--n900);font-variant-numeric:tabular-nums}
 .prog .trk{height:8px;border-radius:var(--r-full);background:var(--n100);overflow:hidden}
-.prog .trk i{display:block;height:100%;border-radius:var(--r-full);
-  background:linear-gradient(90deg,var(--ind300),var(--ind))}
-.prog .trk i.ok{background:linear-gradient(90deg,#4FA97A,var(--ok))}
-.prog .trk i.warn{background:linear-gradient(90deg,#D89040,var(--warn))}
+.prog .trk i{display:block;height:100%;border-radius:var(--r-full);background:var(--ind)}
 
 /* 최근 움직임 */
 .tl{display:flex;flex-direction:column;gap:0}
@@ -1465,9 +1426,6 @@ body.mo .hp-nav .right{gap:8px}
 .hm-cta .btn.pri{box-shadow:0 12px 28px -10px rgba(79,82,209,.6)}
 .hm .signupHint{font-size:14px;line-height:1.55;color:var(--n500)}
 .hm .signupHint b{color:var(--n700);font-weight:700}
-/* 2026-11-27 한실장님 '썰렁하다 - 비버가 손 흔드는 움직임, 자리와 정렬 다시' - 위 세 메뉴와 같은 폭, 비버를 키우고 팔만 흔든다(.bv-wave) */
-.hm-guide{display:flex;align-items:center;gap:18px;margin:4px 0 0;padding:14px 24px 14px 18px;border-radius:20px;width:100%;max-width:620px}
-.hm-guide img{filter:drop-shadow(0 4px 8px rgba(46,38,120,.18))}
 /* 손 흔드는 비버 (2026-11-27 한실장님 '손을 더 크게 · 눈 깜빡 · 꼬리도 가끔 · 잔영 없이') - 꼬리 · 몸 · 눈꺼풀 · 팔 네 겹(470×560 같은 판, tools/비버겹.py).
    팔은 어깨(72.3% 47.5%), 꼬리는 몸에 붙은 자리(72.8% 70.5%)를 축으로 돈다. 눈꺼풀은 잠깐 덮였다 걷힌다. transform · opacity 만 */
 .bv-wave{position:relative;display:block;flex:none;aspect-ratio:470/560}
@@ -1480,8 +1438,6 @@ body.mo .hp-nav .right{gap:8px}
 .bv-wave .bv-lid{opacity:0;animation:bvBlink 4.4s linear infinite}
 @keyframes bvBlink{0%,93.4%,97.6%,100%{opacity:0}94%,97%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.bv-wave .bv-arm,.bv-wave .bv-tail,.bv-wave .bv-lid{animation:none}}
-.hm-guide span:not(.bv-wave){display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.6;color:var(--n700);word-break:keep-all}
-.hm-guide b{font-size:16.5px;font-weight:800;color:var(--ind)}
 
 /* 실제 화면 - 창 하나와 휴대폰 하나가 겹친다 */
 .hm-stage{position:relative;padding:0 0 9% 9%}
@@ -1503,6 +1459,89 @@ body.mo .hp-nav .right{gap:8px}
 .hm-float.f2{right:6%;bottom:2%;animation-delay:-3s}
 .hm-float.f2 .hm-fi{background:var(--ok)}
 @keyframes hmBob{50%{transform:translateY(-6px)}}
+
+/* ── 손님 첫 화면 다듬기 (2026-12-23 한실장님 '비주얼 퀄리티 더 올려') ── .hm2 안에서만. 파트너 안내(.hp-*)는 그대로 둔다.
+   번지는 빛 세 색 → 보라 하나로 · 유리판 → 또렷한 흰 판 · 무게는 보라 무대 하나에만 */
+.hm2{background:#fff}
+.hm2 .hm-aura .a1{opacity:.5}.hm2 .hm-aura .a2,.hm2 .hm-aura .a3{display:none}
+.hm2 .lg{background:#fff;border:1px solid var(--n200);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 1px 2px rgba(29,24,80,.04)}
+.hm2 .lg::before{display:none}
+body.hm-scrolled .hm2 .hm-navwrap{background:rgba(255,255,255,.95);box-shadow:none}
+.hm2 .hm-hero{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px clamp(32px,4vw,64px);padding-top:clamp(24px,3.4vh,44px)}
+.hm2 .hm-copy{gap:22px}
+.hm2 .hm-h1{font-size:clamp(42px,4.3vw,64px);line-height:1.16;letter-spacing:-.045em}
+.hm2 .hm-lead{font-size:clamp(17px,1.25vw,19px)}
+.hm2 .hm-cta .btn.pri{height:60px;padding:0 34px;border-radius:16px;font-size:18px;font-weight:800;box-shadow:0 14px 26px -14px rgba(81,49,196,.8)}
+.hm2 .hm-h2{font-size:clamp(32px,3.1vw,46px);line-height:1.24}
+.hm2 .hm-sec{padding:clamp(52px,7vh,84px) 0}
+.h2-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);grid-template-rows:1fr auto;gap:0 28px;height:560px;padding:32px 32px 0;border-radius:32px;overflow:hidden;background:linear-gradient(150deg,#7450EA 0%,#4C2DBB 100%)}
+.h2-l{display:flex;flex-direction:column;min-width:0}
+.h2-card{border-radius:18px;background:#fff;padding:16px 18px}
+.h2-lb{display:block;font-size:12.5px;font-weight:700;color:var(--ind)}
+.h2-t{display:block;margin-top:3px;font-size:17px;font-weight:800;letter-spacing:-.03em;color:var(--n900)}
+.h2-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.h2-chips i{padding:4px 10px;border-radius:var(--r-ctl);background:var(--ind50);font-style:normal;font-size:13px;font-weight:600;color:var(--ind700)}
+.h2-down{display:flex;align-items:center;gap:8px;padding:12px 4px;font-size:14px;font-weight:600;color:#fff}
+.h2-pb strong{display:block;margin:2px 0 8px;font-size:15.5px;font-weight:800;color:var(--ind)}
+.h2-pb p{display:flex;align-items:center;gap:8px;margin:5px 0 0;font-size:13.5px;color:var(--n700)}
+.h2-pb em{flex:none;padding:2px 8px;border-radius:6px;font-style:normal;font-size:12px;font-weight:700}
+.h2-pb em.ok{background:var(--okbg);color:var(--ok)}.h2-pb em.no{background:var(--warnbg);color:var(--warn)}
+.h2-r{grid-column:2;grid-row:1/3;min-width:0;align-self:end}
+.h2-ph{width:100%;margin:0;padding:8px 8px 0;border-radius:36px 36px 0 0;background:#17152A}
+.h2-ph img{display:block;width:100%;height:auto;border-radius:28px 28px 0 0}
+.h2-bv{grid-column:1;grid-row:2;display:flex;align-items:flex-end;gap:14px;margin:0}
+.h2-bv>span:last-child{align-self:center;font-size:13.5px;line-height:1.55;color:#E9E3FF}
+.h2-bv b{display:block;font-size:15px;font-weight:800;color:#fff}
+.hm2 .hm-3{grid-column:1/-1;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--n200);border-radius:20px;background:#fff;overflow:hidden}
+.hm2 .hm-3i{display:flex;align-items:center;gap:14px;padding:18px 24px;border:0;border-radius:0;background:none;box-shadow:none}
+.hm2 .hm-3i+.hm-3i{border-left:1px solid var(--n200)}
+.hm2 .hm-3i:hover{background:var(--ind50);transform:none}
+.hm2 .hm-3i:focus-visible{outline-offset:-3px}
+.hm2 .hm-3g{width:44px;height:44px;border-radius:12px;background:var(--ind100);color:var(--ind)}
+.hm2 .hm-3i b{font-size:16.5px}.hm2 .hm-3i small{font-size:14px}
+/* 장점 - 넓고 좁은 칸이 엇갈린다 */
+.h2-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;margin-top:36px}
+.h2-bento article{display:grid;gap:24px;align-items:center;min-height:248px;padding:34px 36px;border-radius:28px;background:var(--ind50)}
+.h2-bento .b1,.h2-bento .b4{grid-column:span 7;grid-template-columns:minmax(0,1fr) minmax(0,270px)}
+.h2-bento .b2,.h2-bento .b3{grid-column:span 5;align-content:space-between;background:#fff;box-shadow:inset 0 0 0 1px var(--n200)}
+.h2-bento .b4{background:linear-gradient(130deg,#6A46E0 0%,#4C2DBB 100%)}
+.h2-bento h3{margin:0 0 10px;font-size:23px;font-weight:800;letter-spacing:-.035em;color:var(--n900)}
+.h2-bento p{margin:0;font-size:15.5px;line-height:1.7;color:var(--n700)}
+.h2-bento .b4 h3{color:#fff}.h2-bento .b4 p{color:#E9E3FF}
+.h2-form{display:grid;gap:10px}
+.h2-form p{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 18px;border-radius:14px;background:#fff;font-size:15px;box-shadow:0 8px 20px -14px rgba(46,38,120,.35)}
+.h2-form span{color:var(--n500)}.h2-form b{font-weight:800;color:var(--ind700)}
+.h2-five{display:grid;grid-template-columns:repeat(5,minmax(0,58px));gap:10px}
+.h2-five i{display:grid;place-items:center;aspect-ratio:1;border-radius:16px;background:var(--ind);font-style:normal;font-size:19px;font-weight:800;color:#fff}
+.h2-lock{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:var(--n50);font-size:17px}
+.h2-lock span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--ok);color:#fff}
+.h2-lock b{font-weight:800;color:var(--n900)}.h2-lock em{margin-left:auto;font-style:normal;font-weight:700;letter-spacing:.02em;color:var(--n500)}
+.h2-zero{font-size:clamp(110px,11vw,160px);font-weight:800;line-height:1;letter-spacing:-.05em;color:#fff;text-align:right}
+.h2-zero small{margin-left:4px;font-size:.32em;letter-spacing:-.02em}
+.hm2 .hm-shot{padding:24px;border:0;border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#EBE5FE 0%,#F6F3FE 100%)}
+.hm2 .hm-shot img{border-radius:14px;box-shadow:0 18px 40px -20px rgba(29,24,80,.35)}
+@media (max-width:1180px){
+  .h2-stage{grid-template-columns:minmax(0,1fr)}.h2-r{display:none}
+  .hm2 .hm-3i{padding:16px}
+  .h2-bento .b1,.h2-bento .b4{grid-template-columns:minmax(0,1fr) minmax(0,210px)}
+}
+@media (max-width:359px){body.mo .hm2 .hm-nav .right{gap:6px!important}body.mo .hm2 .hm-nav .right .eqb{gap:6px}body.mo .hm2 .hm-nav .right .btn{padding-left:8px;padding-right:8px;font-size:12.5px}}
+body.mo .hm2 .hm-hero{gap:24px}
+body.mo .hm2 .hm-copy{gap:18px}
+body.mo .hm2 .hm-h1{font-size:clamp(29px,8.6vw,38px);line-height:1.24}
+body.mo .hm2 .hm-h2{font-size:27px}
+body.mo .hm2 .hm-sec{padding:44px 0}
+body.mo .hm2 .hm-3{grid-template-columns:minmax(0,1fr);border-radius:18px}
+body.mo .hm2 .hm-3i{padding:14px 16px;text-align:left}
+body.mo .hm2 .hm-3i+.hm-3i{border-left:0;border-top:1px solid var(--n200)}
+body.mo .h2-stage{display:flex;flex-direction:column;align-items:center;gap:20px;height:500px;padding:20px 20px 0;border-radius:24px}
+body.mo .h2-bv{order:-1;align-items:center;width:100%;text-align:left}
+body.mo .h2-r{display:block;width:248px}
+body.mo .h2-bento{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:24px}
+body.mo .h2-bento article{grid-column:auto;grid-template-columns:minmax(0,1fr);min-height:0;gap:20px;padding:24px 22px;border-radius:22px}
+body.mo .h2-bento h3{font-size:20px}body.mo .h2-bento p{font-size:15px}
+body.mo .h2-zero{font-size:96px;text-align:left}
+body.mo .hm2 .hm-shot{padding:12px;border-radius:22px}
 
 /* 마디 */
 .hm-sec{padding:clamp(56px,8vh,104px) 0}
@@ -1844,9 +1883,6 @@ body.mo .hm-lead{font-size:15px;max-width:30ch}
 body.mo .hm-cta{flex-direction:column;align-self:stretch;gap:10px}
 body.mo .hm-cta .btn{width:100%}
 body.mo .hm .signupHint{font-size:13px}
-body.mo .hm-guide{text-align:left;align-self:stretch;max-width:none;gap:14px;padding:12px 16px 12px 12px}
-body.mo .hm-guide span:not(.bv-wave){font-size:13.5px}
-body.mo .hm-guide b{font-size:15px}
 body.mo .hm-stage{padding:0 10% 0;display:flex;justify-content:center}
 body.mo .hm-phone{position:relative;width:min(240px,64vw);left:auto;bottom:auto}
 body.mo .hm-float.f1{right:-2%;top:12%}
@@ -2819,6 +2855,18 @@ body.mo .scr:has(> .tabbar) .ctw-foot{bottom:calc(74px + env(safe-area-inset-bot
 .lk-tag.dk{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.08);color:#fff}
 /* 중개사 아래 탭 - 왼쪽 메뉴의 켜진 칸처럼, 켜진 탭 그림 뒤에 옅은 남색 알약 */
 .tabbar.pt a{position:relative}
+/* 휴대폰 전체 메뉴 (2026-12-24) */
+.am-g + .am-g{margin-top:20px}
+.am-g h2{margin:0 0 8px 4px;font-size:14px;font-weight:700;color:var(--n500);letter-spacing:-.02em}
+.am-l{background:#fff;border:1px solid var(--n100);border-radius:14px;overflow:hidden}
+.am-i{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;color:var(--n900);text-decoration:none;cursor:pointer}
+.am-i + .am-i{border-top:1px solid var(--n100)}
+.am-i:active{background:var(--n50)}
+.am-ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--ind50);color:var(--ind);display:grid;place-items:center}
+.am-t{flex:1;min-width:0}
+.am-t b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.02em}
+.am-t small{display:block;margin-top:1px;font-size:13px;color:var(--n500)}
+.am-i .ar-r{color:var(--n400)}
 .tabbar.pt a svg{position:relative;z-index:1}
 .tabbar.pt a.on{color:var(--ind700)}
 .tabbar.pt a.on::before{content:'';position:absolute;top:2px;left:50%;width:56px;height:30px;margin-left:-28px;border-radius:999px;
@@ -3091,15 +3139,14 @@ body.mo .rp-l{grid-column:1/-1}
 .ct-tbl tbody tr:hover{background:var(--ind50)}
 .ct-tbl tbody tr:focus-visible{outline:2px solid var(--ind);outline-offset:-2px}
 .ct-tbl-note{font-size:12.5px;margin:6px 2px 0}
-.dz-perf{margin-top:18px}
 .dz-perf-s{font-size:12.5px;color:var(--n500)}
 .dz-perf-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-top:6px}
-.dz-perf-g .cap{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--n500);font-weight:600}
-.dz-perf-g b{display:block;font-size:30px;margin:4px 0 2px}
+.dz-perf-g .cap{display:flex;align-items:center;gap:8px;height:24px;font-size:13px;color:var(--n500);font-weight:600}
+.dz-perf-g b{display:block;font-size:32px;letter-spacing:-.04em;margin:2px 0}
 .dz-perf-g b small{font-size:15px;margin-left:3px;color:var(--n500)}
 .dz-perf-g b.mute{color:var(--n300);font-size:22px}
 .dz-perf-g .sub{font-size:12.5px}
-.dz-perf-t{font-size:12px;color:var(--ind700)}
+.dz-perf-t{margin:-10px 0;font-size:12px;color:var(--ind700)}
 /* 사무소 메모 · 자동 보관 (2026-11-10) */
 .dz-memo textarea{width:100%;resize:vertical;min-height:96px;font-size:14px;line-height:1.6}
 .dz-memo-s{font-size:12.5px;color:var(--n500)}
@@ -3233,7 +3280,7 @@ button.rm-file:hover{border-color:var(--ind200);background:var(--ind50)}
 .ext-file{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 .ct-icsb{display:flex;gap:6px;flex-wrap:wrap}
 /* 대시보드 작은 달력 (2026-11-10) */
-.dz-cal{padding:16px 16px 14px}
+.dz-cal{padding:18px 18px 16px}
 .dz-cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .dz-cal-h b{font-size:15px}
 body.mo .dz-cal-n{width:40px;height:40px}   /* 휴대폰 손가락 자리 (2026-11-22 UI 점검) */
@@ -3260,7 +3307,7 @@ body.mo .dz-cal-n{width:40px;height:40px}   /* 휴대폰 손가락 자리 (2026-
 .dz-cal-e em{margin-top:7px;flex:none}
 .dz-cal-0{margin:0;font-size:13px;color:var(--n500)}
 /* 대시보드 잔금 완료 확인 (2026-11-10) */
-.dz-settle{margin-bottom:18px;border:1px solid var(--warnbd,#F1D9B5);background:linear-gradient(0deg,rgba(255,248,236,.9),rgba(255,248,236,.9)),var(--white)}
+.dz-settle{margin-bottom:20px;border:1px solid var(--warnbd,#F1D9B5);background:#FFF9EE}
 .dz-settle .dz-ct{display:inline-flex;align-items:center;gap:8px}
 .dz-settle-s{font-size:13px;color:var(--n500)}
 .dz-settle-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(152,81,7,.12);flex-wrap:wrap}
@@ -3765,7 +3812,8 @@ body.mo .scan-st{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ls-card{display:flex;flex-direction:column;gap:12px}
 /* 가입 첫 화면 - 역할 고르기 (2026-11-12) */
 /* 시작 가이드 (2026-11-12) */
-.gd-card{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:18px 22px;border-radius:20px;background:linear-gradient(120deg,#FFF 0%,#F5F1FF 60%,#EFE8FF 100%);border:1px solid #E1D8FB;box-shadow:0 8px 24px rgba(74,47,180,.08)}
+.gd-card{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:18px 24px;border-radius:14px;background:var(--white);border:1px solid var(--dzcard-line);box-shadow:var(--dzsh)}
+.dz-main > .gd-card{margin-bottom:20px} body.mo .dz-main > .gd-card{margin-bottom:14px}
 body.mo .gd-card{grid-template-columns:auto 1fr;padding:16px}
 body.mo .gd-ca{grid-column:1 / -1}
 .gd-cm{width:84px;height:84px;object-fit:contain;margin:-10px 0}
@@ -3984,8 +4032,8 @@ body.mo .ct-qbox .inp{min-height:44px;font-size:16px}
 }
 
 /* ── 대시보드 틀 (2026-10-29 대표님 시안) ── 넓은 화면만. 휴대폰은 위 머리 + 아래 탭 */
-:root{--dzbg:#F4F3F9;--dzside:linear-gradient(180deg,#2A1F78 0%,#221962 55%,#1B1452 100%);   /* 레퍼런스의 진한 남보라 메뉴 (2026-11-07) */--dzsh:0 14px 34px -20px rgba(17,19,32,.30);
-  --dzcard-line:#E2E4E9;--dzcard-sh:0 1px 2px rgba(22,23,29,.05), 0 10px 26px -14px rgba(17,19,32,.18)}
+:root{--dzbg:#F1EFF7;--dzside:linear-gradient(180deg,#2A1F78 0%,#221962 55%,#1B1452 100%);   /* 레퍼런스의 진한 남보라 메뉴 (2026-11-07) */--dzsh:0 1px 2px rgba(23,15,69,.05);
+  --dzcard-line:#E3DFEE;--dzcard-sh:0 1px 2px rgba(23,15,69,.05)}
 /* 본문 바탕과 카드 · 표를 가른다 (2026-11-06 대표님 '배경과 표 영역 색 구분이 없어 이상해') - 바탕을 한 단계 내리고, 흰 카드에 또렷한 테두리 · 그림자 */
 body:not(.mo) .dz-scr .card, body:not(.mo) .scr:has(> .psb) .card, body:not(.mo) .scr:has(> .psb) .ctw,
 body:not(.mo) .scr:has(> .psb) .ct-sum-c, body:not(.mo) .scr:has(> .psb) .ctx-side{border:1px solid var(--dzcard-line);box-shadow:var(--dzcard-sh)}
@@ -4171,53 +4219,77 @@ body:not(.mo) .ct-table .ct-row,.ct-th{display:grid;grid-template-columns:minmax
 .dz-wx svg{width:18px;height:18px;flex:none;color:var(--ind)}
 .dz-wx b{font-weight:700;color:var(--n900)}
 .dz-hr{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--n500)}
-.dz-grid{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:22px;align-items:stretch}
-.dz-col{display:flex;flex-direction:column;gap:18px;min-width:0}
-.dz-aside{display:flex;flex-direction:column;gap:18px}
-/* 두 칸 중 짧은 쪽의 마지막 카드가 늘어나 아래 빈칸을 없앤다 - 할 일 · 새로 걸린 조건 */
-.dz-aside > .dz-todo{flex:1}
+.dz-grid{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:20px;align-items:stretch}
+.dz-col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.dz-aside{display:flex;flex-direction:column;gap:20px;min-width:0}
+/* 두 칸 중 짧은 쪽의 마지막 카드가 늘어나 아래 빈칸을 없앤다 - 사무소 메모(글 칸이 자란다) · 새로 걸린 조건 */
+.dz-aside > :last-child{flex:1}
+.dz-aside > .dz-memo{display:flex;flex-direction:column} .dz-aside > .dz-memo textarea{flex:1}
 .dz-col > .dz-recent{flex:1}
-.dz-card{position:relative;background:var(--white);border:1px solid rgba(106,70,224,.07);border-radius:14px;padding:20px 22px;box-shadow:var(--dzsh);min-width:0}
-.dz-k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.dz-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;overflow:hidden;
-  transition:transform var(--t-fast) ease,box-shadow var(--t-fast) ease}
+.dz-card{position:relative;background:var(--white);border:1px solid var(--dzcard-line);border-radius:14px;padding:22px 24px;box-shadow:var(--dzsh);min-width:0}
+/* 숫자 판 (2026-12-23 한실장님 '대시보드 비쥬얼 퀄리티') - 똑같은 흰 상자 여섯 대신 한 판을 가는 선으로 나눈다. 이름 → 큰 숫자 → 설명 */
+.dz-k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-bottom:20px;overflow:hidden;background:var(--n100);
+  border:1px solid var(--dzcard-line);border-radius:14px;box-shadow:var(--dzsh)}
+.dz-k4.k6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dz-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:20px 20px 18px;border:0;border-radius:0;background:var(--white);
+  text-align:left;font:inherit;color:inherit;cursor:pointer;transition:background var(--t-fast) ease}
 div.dz-kpi{cursor:default}
-button.dz-kpi:hover{transform:translateY(-2px);box-shadow:0 20px 40px -22px rgba(17,19,32,.38)}
-.dz-kt{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:14px}
-.dz-ic{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:var(--ind50);color:var(--ind)}
-.dz-big{font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1.1;color:var(--n900)}
-.dz-lab{font-size:14.5px;font-weight:600;color:var(--n700)}
-.dz-sub{font-size:13.5px;color:var(--n500);margin-top:2px}
-.dz-kpi .spark{display:block;width:100%;height:34px;margin-top:10px}
+button.dz-kpi:hover{background:var(--ind50)}
+button.dz-kpi:focus-visible{outline:2px solid var(--ind);outline-offset:-3px}
+.dz-lab{display:flex;align-items:center;gap:6px;max-width:100%;font-size:14px;font-weight:600;color:var(--n700)}
+.dz-lab svg{flex:none;color:var(--ind)}
+.dz-kv{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.dz-big{font-size:36px;font-weight:800;letter-spacing:-.045em;line-height:1.15;color:var(--n900)}
+.dz-sub{font-size:13px;line-height:1.45;color:var(--n500)}
+/* 14일 작은 막대 - 오늘만 진하게 */
+.dz-mini{display:flex;align-items:flex-end;gap:3px;width:100%;height:32px;margin-top:auto;padding-top:6px}
+.dz-mini i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--ind200)}
+.dz-mini i:last-child{background:var(--ind)}
 .dz-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--n100);color:var(--n700);font-variant-numeric:tabular-nums;white-space:nowrap}
 .dz-pill.up{background:var(--okbg);color:var(--ok)}
 .dz-pill.dn{background:var(--dangerbg);color:var(--danger)}
-.dz-r2{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.6fr);gap:16px;align-items:stretch}
-.dz-stack{display:flex;flex-direction:column;gap:16px}
-.dz-stack .dz-kpi{flex:1}
-.dz-chh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.dz-ct{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--n900)}
+.dz-chh{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin-bottom:14px}
+.dz-ct{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--n900)}
 .dz-cs{margin-left:auto;font-size:13.5px;color:var(--n500)}
-.dz-leg{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--n500)}
-.dz-leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-left:8px}
-.dz-leg i.a, .dz-chart .dz-chh span i[style*="--ind)"]{background:var(--ind)}
-.dz-leg i.b{background:var(--n900)}
-.dz-lw{position:relative;padding-left:34px}
-.dz-yl{position:absolute;left:0;top:0;bottom:0;width:28px}
+.dz-leg{display:flex;align-items:center;gap:14px;font-size:13.5px;font-weight:600;color:var(--n700)}
+.dz-leg span{display:inline-flex;align-items:center;gap:6px}
+.dz-leg i{width:10px;height:10px;border-radius:3px;background:var(--ind)}
+.dz-leg i.b{background:var(--dzbar2)}
+/* 날마다 막대 - 하루 몇 건인지는 점을 이은 물결보다 막대가 곧다. 겹(over) = 뒤 막대 안의 일부(보낸 제안 가운데 열람) */
+:root{--dzbar2:#BFAEF2}
+.dz-bw{position:relative;flex:1;display:flex;flex-direction:column;min-height:236px;padding-left:30px}
+.dz-plot{position:relative;flex:1;min-height:200px}
+.dz-yl{position:absolute;left:-30px;top:0;bottom:0;width:20px}
 .dz-yl span{position:absolute;right:0;transform:translateY(-50%);font-size:13px;color:var(--n500);font-variant-numeric:tabular-nums}
-.dz-chart .axis{padding-left:34px}
-.dz-line{display:block;width:100%;height:190px}
-.dz-line .g{stroke:var(--n100);stroke-width:1}
-.dz-line .ln{fill:none;stroke-width:2.6;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.dz-line .ln.a{stroke:var(--ind)} .dz-line .ln.b{stroke:var(--n900);opacity:.75}
-.dz-line .pt{stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke} .dz-line .pt.a{fill:var(--ind)} .dz-line .pt.b{fill:var(--n900)}
-.dz-chart .axis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:6px;font-size:13px;color:var(--n500);text-align:center}
+.dz-gl{position:absolute;left:0;right:0;height:1px;background:var(--n100)}
+.dz-gl:last-of-type{background:var(--n200)}
+.dz-bars{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.dz-b{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%;border-radius:8px 8px 0 0}
+.dz-b i{display:block;width:34%;max-width:14px;border-radius:4px 4px 0 0;background:var(--ind)}
+.dz-b i.b{background:var(--dzbar2)}
+.dz-over .dz-b i{position:absolute;bottom:0;left:50%;width:56%;max-width:26px;transform:translateX(-50%)}
+.dz-b:hover{background:var(--ind50)}
+.dz-tip{position:absolute;z-index:2;left:50%;top:0;transform:translateX(-50%);padding:6px 10px;border-radius:8px;background:var(--n900);color:#fff;font-size:12.5px;font-weight:600;line-height:1.5;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .12s ease}
+.dz-b:hover .dz-tip{opacity:1}
+.dz-b:nth-child(-n+2) .dz-tip{left:0;transform:none} .dz-b:nth-last-child(-n+2) .dz-tip{left:auto;right:0;transform:none}
+.dz-bw .axis{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:8px;font-size:13px;color:var(--n500);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dz-bw .axis span:last-child{font-weight:700;color:var(--ind)}
 body.mo .dz-more{position:relative}
 body.mo .dz-more::after{content:"";position:absolute;left:-6px;right:-6px;top:-5px;bottom:-5px}
 .dz-more{margin-left:auto;font-size:14px;font-weight:700;color:var(--ind);cursor:pointer;padding:10px 4px;margin-top:-10px;margin-bottom:-10px}
-.dz-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 8px;border-radius:8px;cursor:pointer}
+.dz-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 8px;margin:0 -8px;border-radius:10px;cursor:pointer}
+.dz-row + .dz-row::before{content:"";position:absolute;left:8px;right:8px;top:0;height:1px;background:var(--n100)}
+.dz-row{position:relative}
 .dz-row:hover{background:var(--n50)}
-.dz-av{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--ind50);color:var(--ind)}
+/* 줄 맨 앞 - 줄마다 같은 그림 대신 그 줄에서 먼저 볼 값(다음 일정 날짜 · 일치율 · 거래 종류) */
+.dz-av{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:46px;border-radius:10px;background:var(--dzbg);color:var(--n900)}
+.dz-av b{font-size:15px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.dz-av small{font-size:12px;font-weight:600;line-height:1.2;color:var(--n500)}
+.dz-av.on{background:var(--ind100);color:var(--ind700)} .dz-av.on small{color:var(--ind700)}
+/* 새로 걸린 조건은 두 줄로 나란히 - 한 줄에 하나면 카드가 길고 가운데가 비었다 */
+body:not(.mo) .dz-2c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+.dz-2c .dz-row:nth-child(2)::before{display:none} body.mo .dz-2c .dz-row:nth-child(2)::before{display:block}
 .dz-rt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dz-rt b{font-size:15px;font-weight:700;color:var(--n900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dz-rt span{font-size:13.5px;color:var(--n500);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4270,12 +4342,12 @@ body.mo .gm-side{max-height:none}
 .dz-trk{height:10px;margin:14px 0 12px;border-radius:999px;background:var(--n100);overflow:hidden}
 .dz-trk i{display:block;height:100%;border-radius:999px;background:var(--ind)}
 .dz-sn{margin:0 0 14px;font-size:13.5px;line-height:1.6;color:var(--n500)}
-.dz-todo{display:flex;flex-direction:column;gap:4px}
+.dz-todo{display:flex;flex-direction:column;gap:0}
 .dz-todo .dz-ct{margin-bottom:8px}
 .dz-quick{margin-top:auto;padding-top:16px;border-top:1px solid var(--n100)}
 .dz-todo > .dz-calm + .dz-quick, .dz-todo > .dz-ti + .dz-quick{margin-top:auto}
 .dz-qh{display:block;margin:0 0 8px;font-size:13px;font-weight:700;color:var(--n500)}
-.dz-qg{display:flex;flex-direction:column;gap:6px}
+.dz-qg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dz-q{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid var(--n200);border-radius:var(--r-ctl);background:var(--white);
   font-size:13.5px;font-weight:600;color:var(--n900);cursor:pointer;transition:background var(--t-fast) ease,border-color var(--t-fast) ease}
 .dz-q svg{flex:none;color:var(--ind)}
@@ -4309,29 +4381,29 @@ body.mo #ck{padding:10px}
 body.mo .ck-foot{display:none}
 @media (prefers-reduced-motion: reduce){.ck-box,.ck-veil,.ck-it{transition:none !important;animation:none !important}}
 
-/* ── 오늘의 브리핑 (2026-11-07 레퍼런스) - 진한 보라 위에 오른쪽 위 따뜻한 빛 ── */
-.brief{position:relative;overflow:hidden;margin:0 0 22px;padding:22px 26px 20px;border-radius:18px;color:#fff;
-  background:radial-gradient(70% 120% at 92% -10%,rgba(255,210,140,.55) 0%,rgba(255,190,150,.18) 38%,rgba(255,190,150,0) 62%),
-    radial-gradient(60% 90% at 70% 120%,rgba(160,120,255,.45) 0%,rgba(160,120,255,0) 60%),linear-gradient(118deg,#221962 0%,#2E237F 46%,#5B3FC9 100%);
-  box-shadow:0 14px 34px rgba(34,25,98,.22)}
-.brief-k{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:#D9D0FF}
-.brief-h{margin:8px 0 16px;font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.4;color:#CFC6F5}
+/* ── 오늘의 브리핑 ── 진한 보라 한 판 위에 흰 카드 (2026-12-23 - 살구빛 번짐 · 반투명 칸을 걷어 내고 글자를 또렷하게). 파트너 · 운영이 같이 쓴다 */
+.brief{position:relative;margin:0 0 20px;padding:26px 28px 28px;border-radius:14px;color:#fff;background:linear-gradient(112deg,#221962 0%,#33258A 58%,#4631AE 100%)}
+.brief-k{display:block;font-size:13px;font-weight:600;color:#CFC6F5}
+.brief-h{margin:6px 0 20px;font-size:26px;font-weight:700;letter-spacing:-.035em;line-height:1.35;color:#CFC6F5;text-wrap:balance}
+.brief-h:last-child{margin-bottom:0}
 .brief-h b{color:#fff;font-weight:800}
-.brief-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.brief-c{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border-radius:12px;text-align:left;color:#fff;
-  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);transition:background var(--t-fast) ease,transform var(--t-fast) var(--e-out)}
-.brief-c:hover{background:rgba(255,255,255,.15);transform:translateY(-1px)}
-.brief-c > .dz-i{flex:none;opacity:.7}
-.brief-ci{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.14)}
-.brief-ci.hot{background:#F6C76A;color:#3B2600}
-.brief-ct{display:flex;flex-direction:column;min-width:0;flex:1}
-.brief-ct b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brief-ct span{font-size:12.5px;color:#CFC6F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mo .brief{margin:0 0 16px;padding:18px 18px 16px;border-radius:16px}
-body.mo .brief-h{font-size:18px;margin:6px 0 14px}
-body.mo .brief-chips{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 2px;scrollbar-width:none}
-body.mo .brief-chips::-webkit-scrollbar{display:none}
-body.mo .brief-c{flex:0 0 78%;scroll-snap-align:start}
+.brief-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.brief-c{display:flex;align-items:center;gap:12px;min-width:0;min-height:64px;padding:12px 14px;border:0;border-radius:10px;text-align:left;font:inherit;color:var(--n900);background:#fff;cursor:pointer;transition:background var(--t-fast) ease}
+.brief-c:hover{background:var(--ind100)}
+.brief-c:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.brief-c > .dz-i{flex:none;color:var(--n500)}
+.brief-ci{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--ind100);color:var(--ind)}
+.brief-ci.hot{background:#FFD166;color:#24164F}
+.brief-ct{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.brief-ct b{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brief-ct span{font-size:13px;color:var(--n500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brief-n{flex:none;font-size:28px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--n900)}
+.brief-n.zero{color:var(--n500)}
+body.mo .brief{margin:0 0 14px;padding:20px 18px 18px}
+body.mo .brief-h{font-size:21px;margin:4px 0 16px}
+/* 휴대폰은 옆으로 미는 대신 세로로 쌓는다 - 둘째 칸이 잘려 무엇인지 읽히지 않았다 */
+body.mo .brief-chips{grid-template-columns:minmax(0,1fr);gap:8px}
+body.mo .brief-ct b,body.mo .brief-ct span{white-space:nowrap}
 /* ── 종 · 바로 찾기 칸 ── */
 .nt-bell{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--n700);background:var(--white);border:1px solid var(--n200);transition:background var(--t-fast) ease}
 .nt-bell:hover{background:var(--ind50);color:var(--ind)}
@@ -4339,7 +4411,8 @@ body.mo .brief-c{flex:0 0 78%;scroll-snap-align:start}
 .ck-pill{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 12px;min-width:260px;border-radius:12px;background:var(--white);border:1px solid var(--n200);color:var(--n500);font-size:14px;transition:border-color var(--t-fast) ease,box-shadow var(--t-fast) ease}
 .ck-pill:hover{border-color:var(--ind200);box-shadow:0 0 0 3px var(--ind50)}
 /* 768~900px 에서 찾기 · 알림 · 인증됨 · 내 이름이 한 줄을 27px 넘쳤다(2026-11-10 전수점검) - 찾기는 아이콘만(Ctrl K 는 그대로), 인증됨 꼬리표는 뺀다 */
-@media (max-width:900px){.ck-pill{min-width:0;padding:0 11px}.ck-pill span,.ck-pill kbd{display:none}.ptop-r > .badge.b-ok{display:none}}
+/* 1180px 까지 넓힘 (2026-12-23) - 1100px 에서 날짜 · 시간 · 날씨가 세 줄로 접혔다 */
+@media (max-width:1180px){.ck-pill{min-width:0;padding:0 11px}.ck-pill span,.ck-pill kbd{display:none}.ptop-r > .badge.b-ok{display:none}}
 .ck-pill span{flex:1;text-align:left}
 .ck-pill kbd,.ck-foot kbd{font-family:inherit;font-size:12px;font-weight:700;color:var(--n500);background:var(--n50);border:1px solid var(--n200);border-radius:6px;padding:2px 6px}
 body.mo .ptn-nav .nt-bell{width:38px;height:38px;border:none;background:none}
@@ -4377,12 +4450,10 @@ body.mo .ptn-nav .nt-bell{width:38px;height:38px;border:none;background:none}
 /* ── 대시보드 첫 등장 - 카드는 차례로, 선은 왼쪽에서 그려진다 ── */
 .dz-in{animation:dzRise .5s var(--e-out) both;animation-delay:calc(var(--di,0) * 50ms)}
 @keyframes dzRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.dz-line.draw{animation:dzDraw 1s var(--e-out) .25s both}
-@keyframes dzDraw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 /* 목록 줄 - 마우스를 올리면 연보라(레퍼런스의 고른 줄) */
 .dz-row,.rm-li,.agt tbody tr td{transition:background var(--t-fast) ease}
 .dz-row:hover,.rm-li:hover,.agt tbody tr:hover td{background:var(--ind50)}
-@media (prefers-reduced-motion: reduce){.dz-in,.dz-line.draw,.nt-list li,#ntPanel,.brief-c{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion: reduce){.dz-in,.nt-list li,#ntPanel,.brief-c{animation:none !important;transition:none !important}}
 
 /* ── 운영 - 공급자 신청 표 (2026-11-07) ── */
 .agt{width:100%;border-collapse:collapse;font-size:14.5px}
@@ -4500,24 +4571,24 @@ body.mo .rm-steps li span{font-size:13px;white-space:nowrap}
 body.mo .rm-h{padding:12px 14px}
 .dz-q:hover{background:var(--ind50);border-color:var(--ind200)}
 .dz-q::after{content:"";margin-left:auto;width:6px;height:6px;border-top:1.5px solid var(--n500);border-right:1.5px solid var(--n500);transform:rotate(45deg)}
-/* 제안 흐름 - 옆 칸 높이만큼 그래프가 늘어난다(카드 아래 빈칸 없이) */
 .dz-chart{display:flex;flex-direction:column}
-.dz-chart .dz-lw{flex:1;display:flex;min-height:190px}
-.dz-chart .dz-line{flex:1;height:auto;min-height:190px}
 .dz-chempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:190px;margin-top:12px;padding:20px;
   border:1px dashed var(--n200);border-radius:var(--r-sm);background:var(--n50);text-align:center}
 .dz-chempty svg{margin-bottom:4px}
 .dz-chempty b{font-size:15px;font-weight:700;color:var(--n900)}
 .dz-chempty span{max-width:34ch;font-size:13.5px;line-height:1.55;color:var(--n500)}
 .dz-chempty .btn{margin-top:8px}
-.dz-ti{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 6px;
+.dz-ti{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;width:calc(100% + 16px);min-height:56px;margin:0 -8px;padding:11px 8px;
   border:none;border-radius:8px;background:transparent;font:inherit;text-align:left;cursor:pointer}
-.dz-ti:hover{background:var(--n50)}
-.dz-tic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:8px;background:var(--n50);color:var(--ind)}
+.dz-ti + .dz-ti{background:linear-gradient(var(--n100),var(--n100)) center top/calc(100% - 16px) 1px no-repeat}
+.dz-ti:hover{background-color:var(--n50)}
+.dz-tic{display:inline-flex;align-items:center;justify-content:center;color:var(--n500)}
+.dz-ti.hot .dz-tic{color:var(--danger)}
 .dz-tt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dz-tt b{font-size:14.5px;font-weight:700;color:var(--n900)}
 .dz-tt span{font-size:13px;line-height:1.45;color:var(--n500)}
-.dz-tn{min-width:28px;padding:2px 9px;border-radius:999px;background:var(--dangerbg);color:var(--danger);font-size:13.5px;font-weight:800;text-align:center}
+.dz-tn{min-width:28px;padding:2px 9px;border-radius:999px;background:var(--ind100);color:var(--ind700);font-size:13.5px;font-weight:800;text-align:center}
+.dz-ti.hot .dz-tn{background:var(--dangerbg);color:var(--danger)}
 .dz-calm{margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--n500);display:flex;align-items:flex-start;gap:9px}
 .dz-ck{flex:none;margin-top:0}
 .dz-ck circle,.dz-ck path{fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
@@ -4530,30 +4601,27 @@ body.mo .rm-h{padding:12px 14px}
 .op-row{animation:dzRise .36s var(--e-out) both;animation-delay:calc(var(--i,0) * 28ms)}
 @media (prefers-reduced-motion: reduce){.opsPane.op-in,.op-row,.dz-calm.draw .dz-ck *{animation:none !important}}
 .dz-fine{margin:0;max-width:46em;font-size:13.5px;line-height:1.7;color:var(--n500)}
-.dz-prog .prog{display:flex;flex-direction:column;gap:14px}
-@media (max-width:1320px){ .dz-grid{grid-template-columns:minmax(0,1fr)} .dz-aside{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:1180px){ .dz-k4{grid-template-columns:repeat(2,minmax(0,1fr))} .dz-r2{grid-template-columns:minmax(0,1fr)} .dz-stack{flex-direction:row} }
+.dz-prog .prog{display:flex;flex-direction:column;gap:22px}
+@media (max-width:1320px){ .dz-k4.k6{grid-template-columns:repeat(3,minmax(0,1fr))} .dz-grid{grid-template-columns:minmax(0,1fr)} .dz-aside{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} .dz-aside > :last-child:nth-child(odd){grid-column:1 / -1} }
+@media (max-width:1180px){ .dz-k4{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:1000px){ body:not(.mo) .dz-scr, body:not(.mo) .scr:has(> .psb){grid-template-columns:220px minmax(0,1fr)} }
 body.mo .dz-main{padding-top:18px!important}
 body.mo .dz-h1{font-size:22px}
 body.mo .dz-grid, body.mo .dz-aside{display:flex;flex-direction:column;gap:14px}
-body.mo .dz-k4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-body.mo .dz-card{padding:16px;border-radius:18px}
-body.mo .dz-big{font-size:24px}
-body.mo .dz-ic{width:38px;height:38px;border-radius:12px}
-body.mo .dz-kt{margin-bottom:10px}
-body.mo .dz-r2{display:flex;flex-direction:column;gap:10px}
-body.mo .dz-stack{flex-direction:row;gap:10px}
-body.mo .dz-stack .dz-kpi{flex:1 1 0}
+body.mo .dz-k4,body.mo .dz-k4.k6{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+body.mo .dz-card{padding:18px}
+body.mo .dz-big{font-size:28px}
 body.mo .dz-kpi .dz-sub{display:none}
-/* 휴대폰 숫자 카드 - 그림을 오른쪽 위 구석으로 빼서 카드 높이를 절반으로 (2026-11-08 디자인 · 숫자 여섯 개가 한 화면을 다 먹었다) */
-body.mo .dz-kpi{padding:14px 14px 13px;gap:1px}
-body.mo .dz-kpi .dz-kt{position:absolute;top:12px;right:12px;width:auto;margin:0;gap:6px;flex-direction:row-reverse}
-body.mo .dz-kpi .dz-ic{width:32px;height:32px;border-radius:10px}
-body.mo .dz-kpi .dz-ic svg{width:17px;height:17px}
+body.mo .dz-kpi{padding:14px 16px;gap:2px}
+body.mo .dz-col{gap:14px}
+body.mo .dz-scr:not(.ops) .dz-head{flex-wrap:nowrap;align-items:flex-start;gap:8px;margin-bottom:16px}
+/* 카드 머리 - 이름과 '전체 보기' 를 한 줄에, 꼬리표 · 설명은 다음 줄에 */
+body.mo .dz-chh .dz-more{order:1}
+body.mo .dz-chh > :is(.dz-cs,.dz-cst-n){order:2;flex-basis:100%;margin-left:0}
+body.mo .dz-cst .dz-rw{max-width:80px;white-space:normal;text-align:right;line-height:1.4}
 body.mo .dz-kpi .dz-pill{padding:2px 8px;font-size:12px}
-body.mo .dz-kpi .dz-big{margin-top:2px}
-body.mo .dz-kpi .dz-lab{font-size:13.5px;padding-right:4px}
+body.mo .dz-kpi .dz-lab{font-size:13.5px}
+body.mo .dz-bars .dz-tip{display:none}
 /* ── 나란히 놓인 버튼은 같은 폭 (2026-11-02 대표님 '버튼 가로 사이즈가 제각각이면 이쁘지 않아. 같은 크기로 모두 맞춰') ──
    묶음(.eqb) 안의 버튼은 가장 긴 버튼의 폭에 모두 맞춘다. 칸을 1fr 로 두고 묶음 폭을 내용만큼(max-content)으로 잡으면
    칸마다 가장 넓은 버튼 폭이 되어 다 같아진다 - 줄을 꽉 채우지 않고 버튼만큼만 차지한다.
@@ -5605,8 +5673,8 @@ function tabbar(active, role){
   if(!isMo()) return '';
   const items = role==='p'
     /* 맨 앞은 대시보드(홈). 다섯 칸을 넘지 않게 중개사는 '내 물건' 을 홈 카드로 보내고, 소유자는 계약서가 없다 */
-    ? [['#/partner/home','홈','h'],['#/partner/demands',ownerSide()?'맞는 손님':'1:1제안','d'],...(ownerSide()?[['#/partner/listings','내 물건','l']]:[]),['#/partner/matching','매물매칭','p'],...(계약막힘()?[]:[['#/partner/contracts','계약서','ct']]),...(직원()?[]:[['#/partner/settings','설정','s']])]
-    : [['#/','홈','home'],['#/my','대시보드','my'],['#/map','매물지도','map'],['#/matched','맞춤매물','match'],['#/inbox','1:1 제안','inbox']];
+    ? [['#/partner/home','홈','h'],['#/partner/demands',ownerSide()?'맞는 손님':'1:1 제안','d'],...(ownerSide()?[['#/partner/listings','내 물건','l']]:[]),['#/partner/matching','매물매칭','p'],...(계약막힘()?[]:[['#/partner/contracts','계약서','ct']]),['#/partner/menu','전체','all']]
+    : [['#/','홈','home'],['#/my','내 현황','my'],['#/map','매물지도','map'],['#/matched','맞춤매물','match'],['#/inbox','1:1 제안','inbox']];
   const ico = {
     home:'M4 11 L12 4 L20 11 M6.5 9.5 V19 h11 V9.5',
     my:'M5 5 h14 M5 12 h14 M5 19 h9',
@@ -5617,8 +5685,10 @@ function tabbar(active, role){
     h:'M4 4 h7 v7 H4 Z M13 4 h7 v7 h-7 Z M4 13 h7 v7 H4 Z M13 13 h7 v7 h-7 Z',
     d:'M4 6 h16 M4 12 h16 M4 18 h10', p:'M5 4 h9 l5 5 v11 H5 Z M14 4 v5 h5',
     l:'M4 11 L12 4 L20 11 M6.5 9.5 V19 h11 V9.5 M10 19 v-5 h4 v5',
-    s:'M12 15.5 a3.5 3.5 0 1 0 0 -7 a3.5 3.5 0 0 0 0 7 M12 2 v3 M12 19 v3 M2 12 h3 M19 12 h3 M5 5 l2 2 M17 17 l2 2 M19 5 l-2 2 M7 17 l-2 2'
+    all:'M4 6.5 h16 M4 12 h16 M4 17.5 h16'
   };
+  /* 탭에 없는 화면(매물장부 · 성과 · 설정 …)에서는 '전체' 를 켠다 - 어디서 왔는지 보인다 */
+  if(role === 'p' && active !== 'help' && !items.some(x => x[2] === active)) active = 'all';
   return `<nav class="tabbar${role==='p' ? ' pt' : ''}">${items.map(([href,label,k])=>{
     const on = active===k;
     return `<a data-go="${href}" class="${on?'on':''}">
@@ -5631,7 +5701,7 @@ function navUser(active){ return `
   <a data-go="#/" style="flex:none">${logoLockup({h:25,tag:!isMo()})}</a>
   <div class="items mid">
     ${/* 손님 메뉴 (2026-11-13 파트너 기획 E4 '대시보드 · 매물지도 · 맞춤매물 · 1:1 제안 · 고객센터 · 도움말') - 매물지도는 지도 키를 받으면 더한다 */''}
-    <a data-go="#/my" class="${active==='my'?'on':''}">대시보드</a>
+    <a data-go="#/my" class="${active==='my'?'on':''}">내 현황</a>
     <a data-go="#/map" class="${active==='map'?'on':''}">매물지도</a>
     <a data-go="#/matched" class="${active==='match'?'on':''}">맞춤매물</a>
     <a data-go="#/inbox" class="${active==='inbox'?'on':''}">1:1 제안${새제안표(새제안수())}</a>
@@ -5720,7 +5790,7 @@ function navPartner(active, 탭있음 = true){
     ${own||직원()?'':`<a data-go="#/partner/settings" class="${active==='s'?'on':''}">사무소 설정</a>`}
     ${권한('stats') ? `<a data-go="#/partner/stats" class="${active==='st'?'on':''}">성과</a>` : ''}
     <a data-go="#/partner/proposals" class="${active==='p'?'on':''}">보낸 제안</a>
-    ${own || !권한('room') ?'':`<a data-go="#/partner/rooms" class="${active==='rm'?'on':''}">손님 대화</a>`}
+    ${own || !권한('room') ?'':`<a data-go="#/partner/rooms" class="${active==='rm'?'on':''}">계약 손님</a>`}
     ${계약막힘()?'':`<a data-go="#/partner/contracts" class="${active==='ct'?'on':''}">계약서</a>`}
   </div>
   <div class="right" style="gap:10px">
@@ -5938,8 +6008,8 @@ function 뼈대(종류 = 'lines', n = 3){
   if(종류 === 'doc') return 겉(`<div class="card pad sk-doc">${줄('42%', 22)}${줄('28%', 12)}<span class="sk-gap"></span>${Array.from({ length: n < 6 ? 8 : n }, (_, i) => 줄(W[i % 8], 13)).join('')}</div>`);
   if(종류 === 'chat') return 겉(`<div class="sk-chat">${[['l', '62%'], ['r', '48%'], ['l', '74%'], ['r', '36%']].map(([a, w]) => `<span class="sk sk-bub ${a}" style="width:${w}"></span>`).join('')}</div>`);
   if(종류 === 'dash') return 겉(`<div class="dz-head">${줄('220px', 26)}${줄('140px', 14)}</div>
-    <div class="dz-k4">${[0, 1, 2, 3].map(i => `<div class="dz-card sk-kpi">${줄('36%', 12)}${줄('48%', 30)}${줄('100%', 30, ';border-radius:8px')}</div>`).join('')}</div>
-    <div class="dz-grid" style="margin-top:22px"><div class="dz-card sk-pan">${줄('30%', 16)}${Array.from({ length: 5 }, (_, i) => `<div class="sk-li"><span class="sk sk-av"></span><div class="skt">${줄(W[i % 8], 13)}${줄(W[(i + 4) % 8], 11)}</div></div>`).join('')}</div>
+    <div class="dz-k4">${[0, 1, 2, 3].map(i => `<div class="dz-kpi sk-kpi">${줄('36%', 12)}${줄('48%', 30)}${줄('100%', 30, ';border-radius:8px')}</div>`).join('')}</div>
+    <div class="dz-grid"><div class="dz-card sk-pan">${줄('30%', 16)}${Array.from({ length: 5 }, (_, i) => `<div class="sk-li"><span class="sk sk-av"></span><div class="skt">${줄(W[i % 8], 13)}${줄(W[(i + 4) % 8], 11)}</div></div>`).join('')}</div>
       <div class="dz-aside"><div class="dz-card sk-pan">${줄('40%', 16)}${칸(120)}</div><div class="dz-card sk-pan">${줄('36%', 16)}${줄('90%', 12)}${줄('72%', 12)}${줄('80%', 12)}</div></div></div>`, 'sk-dash');
   return 겉(`<div class="card pad sk-lines">${Array.from({ length: n }, (_, i) => 줄(W[i % 8], 13)).join('')}</div>`);
 }
@@ -6058,10 +6128,12 @@ function loadListings(force){
       S.listings = (j.rows||[]).map(listingFromRow);
       if(changed('listings', S.listings)) render(); else 알림종새로();
     }))
-    .catch(() => { S.lsLoading = false; S.lsReady = true; render(); });
+    .catch(() => { S.lsLoading = false; S.lsAt = Date.now(); S.lsReady = true; toast('네트워크 문제로 매물장부를 불러오지 못했습니다'); render(); });   /* 시각을 찍어야 다시 그릴 때마다 또 부르지 않는다 (2026-12-23) */
 }
 
 /* 제안 금액 한 줄 - 원 단위를 '1억 / 월 100만' 으로(운영 표 · 카드와 같은 won). 보내자마자 넣는 줄과 서버가 다시 준 줄이 같은 말을 하게 (2026-11-10 리뷰) */
+/* 손님이 보는 제안 가격 - 매매 조건에 온 제안이 '전세 ○억' 으로 보였다 (2026-12-23) */
+const 제안가격 = p => p.rent ? `보증금 ${won(p.dep)} / 월 ${won(p.rent)}` : `${p.deal === '매매' ? '매매' : p.deal === '전세' || !p.deal ? '전세' : '보증금'} ${won(p.dep)}`;
 const 제안값 = (dep, rent, fee) => `보증금 ${won(+dep||0)}${+rent?` / 월 ${won(+rent)}`:''}${+fee?` · 관리비 ${won(+fee)}`:''}`;
 function myPropFromRow(x){
   const want = x.want ? 제안값(x.want.dep, x.want.rent) : '';
@@ -6100,14 +6172,15 @@ function loadMyProps(force){
       S.mpErr = ''; S.myprops = (j.rows||[]).map(myPropFromRow);
       if(changed('myprops', S.myprops.map(x=>({id:x.id+':'+x.status})))) render();
     }))
-    .catch(() => { S.mpLoading=false; S.mpReady=true; S.mpErr='네트워크 문제로 보낸 제안을 불러오지 못했습니다'; delete SIGS.myprops; render(); });
+    .catch(() => { S.mpLoading=false; S.mpAt=Date.now(); S.mpReady=true; S.mpErr='네트워크 문제로 보낸 제안을 불러오지 못했습니다'; delete SIGS.myprops; render(); });
 }
 
 function propFromRow(p){
   return {
     id:p.id, cond:p.demand_id, isNew:p.status==='sent', read:p.status!=='sent',
     quick:!!p.quick, askAt:p.ask_at||null,
-    photos:p.photos||0, title:p.quick ? '간단 제안' : p.bname || p.addr_area || '물건', dong:p.addr_area||'', addrManual: !p.quick && p.addr_manual === true,
+    photos:0, deal:p.deal||'',   /* 제안에는 사진 파일이 붙지 않는다 - 없는 사진을 '사진 N장' 으로 보이지 않게 (2026-12-23) */
+    title:p.quick ? '간단 제안' : p.bname || p.addr_area || '물건', dong:p.addr_area||'', addrManual: !p.quick && p.addr_manual === true,
     dep:p.dep, rent:p.rent, fee:p.fee, feeType:p.fee_type||'',
     /* 전에는 공급면적 하나만 받아 '전용' 이라고 적어 보여줬다. 둘은 다른 숫자다 */
     area:+p.area||0, areaSup:+p.area_sup||0, py:pyOf(p.area||p.area_sup),
@@ -6243,11 +6316,11 @@ function loadMine(force){
       S.props = (j.proposals||[]).map(propFromRow);
       if(S.conds.length && !S.conds.some(c=>c.id===S.inboxCond)) S.inboxCond = S.conds[0].id;
       /* 제안의 상태(읽음·연결)까지 같아야 같은 것이다 */
-      const a = changed('mine.c', S.conds);
+      const a = changed('mine.c', S.conds.map(c => ({ id: JSON.stringify([c.id, c.status, c.expires, c.pct, c.title, c.lines]) })));   /* 고친 내용도 같아야 같은 것이다 (2026-12-23) */
       const b = changed('mine.p', S.props.map(x=>({id:x.id+':'+x.status})));
       if(a || b) render();
     }))
-    .catch(()=>{ S.mineLoading=false; S.mineReady=true; render(); });
+    .catch(()=>{ S.mineLoading=false; S.mineAt=Date.now(); S.mineReady=true; S.mineErr='네트워크 문제로 내 조건을 불러오지 못했습니다'; render(); });
 }
 
 /* 화면은 '주거 전월세' 로 말하고 서버는 home 으로 말한다.
@@ -6305,7 +6378,7 @@ function loadFeed(force){
       S.feedHidden = j.hidden || {region:0, slot:0};
       if(changed('feed', S.demands.map(x=>({id:x.id+':'+x.slotsLeft})))) render();
     }))
-    .catch(()=>{ S.feedLoading=false; S.feedErr='네트워크 문제로 불러오지 못했습니다'; delete SIGS.feed; render(); });
+    .catch(()=>{ S.feedLoading=false; S.feedAt=Date.now(); S.feedErr='네트워크 문제로 불러오지 못했습니다'; delete SIGS.feed; render(); });
 }
 
 /* ---------- 조건 요약 생성 ---------- */
@@ -6402,7 +6475,7 @@ const STEP_ALL  = (HOME_STEPS.length - 1) * STEP_ONE + STEP_FILL + 0.45 + 1.2;
 
 /* ---------- D-01 랜딩 ---------- */
 V['#/'] = () => `
-<div class="scr fade hm">
+<div class="scr fade hm hm2">
   <!-- 메인 (2026-11-10 대표님 '비버 캐릭터를 주인공처럼 크게 넣지 말고 조그맣게 안내 · 사이트 스크린샷과 장점으로 재구성 · 리퀴드 글래스로 고급스럽게').
        전에는 한 화면(문구 / 300px 비버 / 파트너 칸)으로 끝났다. 이제 내려 읽는다:
        첫 화면(문구 + 실제 화면 두 장) → 장점 넷 → 손님 화면 → 파트너 화면 → 네 걸음 → 마무리.
@@ -6438,12 +6511,8 @@ V['#/'] = () => `
         ${S.user ? '' : `<span class="signupHint"><b>30초 간편가입</b> · 무료서비스</span>`}
       </div>
       ${hm손님메뉴()}
-      ${hm안내()}
     </div>
-    <div class="hm-stage">
-      <figure class="hm-phone"><img src="img/home/inbox-m.v2.webp" width="560" height="1106" alt="비버노크 제안함 화면 - 받은 제안마다 사진 · 금액 · 내 조건과 다른 점 · 일치하는 점이 표시된다" fetchpriority="high"></figure>
-      ${hm떠있는('새 제안 도착', '미사강변 ○○아파트 · 3룸', 'bell', 'f1')}
-    </div>
+    ${hm무대()}
   </section>
   ${hm장점()}
   ${hm손님()}
@@ -6473,18 +6542,9 @@ V['#/'] = () => `
         <button class="btn pri" data-go="#/kind">내 조건 걸어두기</button>
         ${S.user ? '' : `<span class="signupHint"><b>30초 간편가입</b><br>무료서비스</span>`}
       </div>
-      ${hm손님메뉴()}
-      ${hm안내()}
     </div>
-    <div class="hm-stage">
-      <figure class="hm-win lg">
-        <div class="hm-bar" aria-hidden="true"><i></i><i></i><i></i><span>beaverknock.co.kr · 제안함</span></div>
-        <img src="img/home/inbox.v2.webp" width="1600" height="975" alt="비버노크 제안함 - 내 조건 옆에 중개사가 보낸 제안이 사진 · 금액 · 다른 점 · 일치하는 점과 함께 놓인다" fetchpriority="high">
-      </figure>
-      <figure class="hm-phone"><img src="img/home/proposal-m.v2.webp" width="560" height="1106" alt="휴대폰 제안 상세 - 사진, 보증금 · 월세, 내 조건과 비교"></figure>
-      ${hm떠있는('새 제안 도착', '미사강변 ○○아파트 · 3룸', 'bell', 'f1')}
-      ${hm떠있는('연락처는 가려서', '연결을 누를 때만 오갑니다', 'lock', 'f2')}
-    </div>
+    ${hm무대()}
+    ${hm손님메뉴()}
   </section>
   ${hm장점()}
   ${hm손님()}
@@ -6528,35 +6588,54 @@ const HM_그림 = {
   doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9 15 2 2 4-4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  map: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/>',
 };
 const hm그림 = (k, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HM_그림[k]}</svg>`;
-/* 비버는 주인공이 아니라 안내 - 작은 얼굴 하나와 말풍선 한 줄 */
-const hm안내 = () => `<p class="hm-guide lg">${beaverlyWave(isMo() ? 60 : 84)}<span><b>비버가 대신 기다려요</b>조건에 맞는 물건이 생기면, 그 물건을 가진 중개사가 문을 두드립니다.</span></p>`;
+/* 첫 화면 무대 (2026-12-23 한실장님 '비주얼 퀄리티 더 올려') - 작은 창 그림 대신, 건 조건 → 도착한 제안을 글자 그대로 크게.
+   겹치거나 기울이지 않는다. 휴대폰 폭에서는 비버 한 줄 + 제안함 화면만 */
+const hm무대 = () => `<div class="h2-stage">
+      ${isMo() ? '' : `<div class="h2-l" aria-hidden="true">
+        <div class="h2-card"><span class="h2-lb">내가 건 조건</span><b class="h2-t">미사1·2동 · 월세 · 3룸 이상</b>
+          <div class="h2-chips"><i>보증금 1,000만</i><i>월 75만까지</i><i>9월 중순 입주</i></div></div>
+        <div class="h2-down">${hm그림('bell', 18)}<span>맞는 물건을 가진 중개사가 보냅니다</span></div>
+        <div class="h2-card h2-pb"><span class="h2-lb">도착한 제안</span><b class="h2-t">미사강변 ○○아파트</b><strong class="num">보증금 1,000만 / 월 65만</strong>
+            <p><em class="ok">일치</em>지역 · 예산 · 방 수</p><p><em class="no">다름</em>입주일이 2주 늦습니다</p></div>
+      </div>`}
+      <div class="h2-r">
+        <figure class="h2-ph"><img src="img/home/inbox-m.v2.webp" width="560" height="1106" alt="비버노크 제안함 화면 - 받은 제안마다 사진 · 금액 · 내 조건과 다른 점 · 일치하는 점이 표시된다" fetchpriority="high"></figure>
+      </div>
+      <p class="h2-bv">${beaverlyWave(isMo() ? 74 : 132)}<span><b>비버가 대신 기다려요</b>맞는 물건이 생기면, 그 물건을 가진 중개사가 문을 두드립니다.</span></p>
+    </div>`;
 /* 손님 메인 머리 (2026-11-24 파트너 '두 가지가 같은 레벨로') - 2026-11-27 한실장님: 둘째 문구는 아래 hm계약 구역으로 옮김 */
 const hm두머리 = () => `<h1 class="t hm-h1 hm-h1s"><span class="hm-h1l">찾아다니지 마세요.<br>조건을 걸어두면 <span class="accentWord">문을 두드립니다.</span></span></h1>`;
 /* 손님 메뉴 셋 - 첫 화면에서 바로 (2026-11-24 파트너 '1:1 제안 · 매물매칭 · 직접매물찾기') */
 const hm손님메뉴 = () => `<nav class="hm-3" aria-label="손님 메뉴">${[
     ['bell', '1:1 제안 받기', '조건을 걸어두면 중개사가 먼저 제안', '#/kind'],
-    ['target', '매물매칭', '중개사가 등록한 매물 중 내 조건에 맞는 것', '#/matched'],
-    ['search', '직접 매물찾기', '지도에서 매물 찾기', 'map-all']].map(([g, t, d, h]) =>
+    ['target', '맞춤매물', '중개사가 등록한 매물 중 내 조건에 맞는 것', '#/matched'],
+    ['map', '매물지도', '지도에서 직접 매물 찾기', 'map-all']].map(([g, t, d, h]) =>
     `<a class="hm-3i" ${h === 'map-all' ? 'data-act="mp-all"' : `data-go="${h}"`}><span class="hm-3g">${hm그림(g, 20)}</span><span><b>${t}</b><small>${d}</small></span></a>`).join('')}</nav>`;
 const hm떠있는 = (제목, 말, 그림, 자리) => `<div class="hm-float lg ${자리}" aria-hidden="true"><span class="hm-fi">${hm그림(그림, 18)}</span><span><b>${제목}</b><small>${말}</small></span></div>`;
 const hm목록 = 줄들 => `<ul class="hm-list">${줄들.map(t => `<li>${hm그림('check', 18)}<span>${t}</span></li>`).join('')}</ul>`;
 function hm장점(){
+  /* 똑같은 흰 카드 넷 대신 말하는 내용을 그림으로 (2026-12-23) */
   const 칸 = [
-    ['search', '검색 대신 조건 한 번', '동네 · 예산 · 시기만 남기면 됩니다. 맞는 매물만 골라 보여 드리니, 목록을 뒤지며 다닐 필요가 없습니다.'],
-    ['target', '맞는 중개사만, 최대 5곳', '조건에 맞는 지역의 공인중개사에게만 갑니다. 전체 공개가 아니라 광고 전화가 쏟아지지 않습니다.'],
-    ['shield', '연락처는 내가 열 때만', '조건을 걸어둔 동안 이름 · 연락처는 가려져 있습니다. 연결을 누를 때 비로소 서로 오갑니다.'],
-    ['coin', '손님도 중개사도 무료', '이용료도, 성사 수수료도 받지 않습니다. 본인확인으로 허위 조건을 막아 좋은 제안만 옵니다.'],
+    ['b1', '검색 대신 조건 한 번', '동네 · 예산 · 시기만 남기면 됩니다. 맞는 매물만 골라 보여 드리니, 목록을 뒤지며 다닐 필요가 없습니다.',
+      `<div class="h2-form"><p><span>동네</span><b>미사1·2동</b></p><p><span>예산</span><b>월 75만까지</b></p><p><span>시기</span><b>9월 중순</b></p></div>`],
+    ['b2', '맞는 중개사만, 최대 5곳', '조건에 맞는 지역의 공인중개사에게만 갑니다. 전체 공개가 아니라 광고 전화가 쏟아지지 않습니다.',
+      `<div class="h2-five">${[1, 2, 3, 4, 5].map(n => `<i>${n}</i>`).join('')}</div>`],
+    ['b3', '연락처는 내가 열 때만', '조건을 걸어둔 동안 이름 · 연락처는 가려져 있습니다. 연결을 누를 때 비로소 서로 오갑니다.',
+      `<div class="h2-lock"><span>${hm그림('lock', 20)}</span><b>김○○</b><em class="num">010-••••-••••</em></div>`],
+    ['b4', '손님도 중개사도 무료', '이용료도, 성사 수수료도 받지 않습니다. 본인확인으로 허위 조건을 막아 좋은 제안만 옵니다.',
+      `<div class="h2-zero num">0<small>원</small></div>`],
   ];
   return `<section class="hm-sec">
     <div class="hm-in">
       <p class="hm-k">왜 비버노크인가요</p>
       <h2 class="hm-h2">매물을 뒤지는 대신,<br>맞는 제안만 받습니다</h2>
-      <div class="hm-grid">${칸.map(([g, t, d]) => `<article class="hm-card lg"><span class="hm-ic">${hm그림(g)}</span><h3>${t}</h3><p>${d}</p></article>`).join('')}</div>
+      <div class="h2-bento">${칸.map(([c, t, d, 그림]) => `<article class="${c}"><div><h3>${t}</h3><p>${d}</p></div><div class="h2-vis" aria-hidden="true">${그림}</div></article>`).join('')}</div>
     </div>
   </section>`;
 }
@@ -6915,45 +6994,27 @@ const maskEmail = e => {
   return head + '*'.repeat(Math.max(1, id.length - head.length)) + '@' + dom;
 };
 
+/* 아이디 · 비밀번호 찾기 (2026-12-23 전수점검) - 서버에 아무것도 묻지 않으면서 '가입된 이메일' 과 '메일을 보냈습니다' 를 보여 주고 있었다.
+   메일로 재설정하는 길을 붙이기 전까지는 사람이 확인해 드린다고 사실대로 안내한다 */
 V['#/find-id'] = () => findShell('아이디 찾기',
-  '가입할 때 확인하신 <b style="color:var(--n900)">휴대폰 번호</b>로 찾아드립니다.',
-  S.foundEmail ? `
-    <div class="card pad hi">
-      <span style="display:block;font-size:13.5px;font-weight:700;color:var(--n500);margin-bottom:6px">가입된 이메일</span>
-      <b class="num" style="display:block;font-size:21px;font-weight:800;color:var(--ind);letter-spacing:-.02em">${esc(maskEmail(S.foundEmail))}</b>
-      <p style="margin:10px 0 0;font-size:13.5px;line-height:1.75;color:var(--n700)">
-        보안을 위해 일부만 보여드립니다. 전체가 기억나지 않으시면 비밀번호 찾기에서 이 번호로 다시 확인하실 수 있습니다.</p>
+  '카카오 · 네이버 · Google 로 가입하셨다면 <b style="color:var(--n900)">같은 단추로</b> 바로 로그인하실 수 있습니다.',
+  `
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <p style="margin:0;font-size:14.5px;line-height:1.75;color:var(--n700)">이메일로 가입하셨는데 주소가 기억나지 않으시면 알려 주세요. 본인 확인 뒤 담당자가 찾아 드립니다.</p>
+      <a class="btn pri" href="mailto:${esc(CORP.mail)}" style="width:100%">${esc(CORP.mail)} 로 메일 보내기</a>
+      <a class="btn sec" href="tel:${esc(CORP.tel.replace(/-/g,''))}" style="width:100%">고객센터 ${esc(CORP.tel)}</a>
     </div>
-    <button class="btn pri" data-go="#/login" style="width:100%">로그인하러 가기</button>
-    <a data-go="#/reset-pw" style="text-align:center;font-size:14.5px;color:var(--n700)">비밀번호도 잊으셨나요?</a>`
-  : `
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <input class="inp" data-in="findName" value="${esc(S.findName||'')}" placeholder="이름" aria-label="이름">
-      <input class="inp num" data-in="findPhone" inputmode="numeric" value="${esc(S.findPhone||'')}"
-        placeholder="010-1234-5678" maxlength="13" aria-label="휴대폰 번호">
-      <span data-warn="find" class="warn">${S.findErr||''}</span>
-      <button class="btn pri" data-act="do-find-id" style="width:100%">아이디 찾기</button>
-    </div>`);
+    <button class="btn ghost" data-go="#/login" style="width:100%">로그인으로 돌아가기</button>`);
 
 V['#/reset-pw'] = () => findShell('비밀번호 찾기',
-  '가입하신 이메일로 <b style="color:var(--n900)">재설정 링크</b>를 보내드립니다.',
-  S.resetSent ? `
-    <div class="card pad" style="background:var(--okbg);border-color:var(--okline);box-shadow:none">
-      <b style="display:block;font-size:15px;font-weight:700;color:var(--ok);margin-bottom:6px">메일을 보냈습니다</b>
-      <p style="margin:0;font-size:14.5px;line-height:1.75;color:var(--n700)">
-        <b style="color:var(--n900)">${esc(S.resetSent)}</b> 로 재설정 링크를 보냈습니다.
-        메일이 보이지 않으면 스팸함도 확인해 주세요. 링크는 30분 동안 유효합니다.</p>
+  '카카오 · 네이버 · Google 로 가입하셨다면 비밀번호 없이 <b style="color:var(--n900)">같은 단추로</b> 로그인하시면 됩니다.',
+  `
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <p style="margin:0;font-size:14.5px;line-height:1.75;color:var(--n700)">이메일로 가입하신 분은 가입하신 주소로 메일을 보내 주세요. 본인 확인 뒤 담당자가 비밀번호 재설정을 도와드립니다.</p>
+      <a class="btn pri" href="mailto:${esc(CORP.mail)}" style="width:100%">${esc(CORP.mail)} 로 메일 보내기</a>
+      <a class="btn sec" href="tel:${esc(CORP.tel.replace(/-/g,''))}" style="width:100%">고객센터 ${esc(CORP.tel)}</a>
     </div>
-    <button class="btn pri" data-go="#/login" style="width:100%">로그인으로 돌아가기</button>
-    <a data-act="reset-again" style="text-align:center;font-size:14.5px;color:var(--n700)">다른 주소로 다시 보내기</a>`
-  : `
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <input class="inp" data-in="resetEmail" type="email" value="${esc(S.resetEmail||'')}"
-        placeholder="가입하신 이메일" autocomplete="email" aria-label="이메일">
-      <span data-warn="reset" class="warn">${S.resetErr||''}</span>
-      <button class="btn pri" data-act="do-reset" style="width:100%">재설정 링크 보내기</button>
-    </div>
-    <a class="tapx" data-go="#/find-id" style="text-align:center;font-size:14.5px;color:var(--n700)">아이디가 기억나지 않으세요?</a>`);
+    <button class="btn ghost" data-go="#/login" style="width:100%">로그인으로 돌아가기</button>`);
 
 /* ---------- D-02 유형 선택 ---------- */
 V['#/kind'] = () => `
@@ -9087,13 +9148,13 @@ V['#/my'] = () => {
           <!-- 오른쪽 링크는 누를 자리가 44px 이라 키가 크다 - 가운데로 맞춰야 왼쪽 글과 한 줄에 선다 -->
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px;margin-bottom:4px">
             <span style="font-size:13px;font-weight:700;color:var(--ind)">조건 입력 ${c.pct}%</span>
-            <a class="tapx" data-go="#/detail" style="font-size:13.5px;color:var(--n500);text-decoration:underline">더 채우면 맞는 제안이 옵니다</a>
+            <a class="tapx" data-act="cond-edit" data-v="${c.id}" style="font-size:13.5px;color:var(--n500);text-decoration:underline">더 채우면 맞는 제안이 옵니다</a>
           </div><div class="gauge" style="height:5px"><i style="width:${c.pct}%"></i></div>
         </div>
         ${cnt===0 && (c.status==='expiring'||c.expires<10)? `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--warnbg);padding:12px 16px;margin-bottom:14px">
           <span style="font-size:14.5px;line-height:1.45;color:var(--n700)">아직 제안이 없습니다 - 지금 조건에 맞는 물건이 없을 수 있어요.</span>
-          <button class="btn pri sm" data-go="#/relax" style="flex:none">실거래로 확인</button></div>`:''}
+          <button class="btn pri sm" data-act="cond-edit" data-v="${c.id}" style="flex:none">조건 고치기</button></div>`:''}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <span style="font-size:13.5px;color:var(--n500)">등록 ${esc(c.at)} · 만료까지 ${c.expires}일</span>
           <div class="eqb fill" style="gap:8px">
@@ -9110,7 +9171,7 @@ V['#/my'] = () => {
   ${navUser('my')}
   <div class="pad" style="flex:1;padding-top:${isMo()?20:32}px;display:flex;flex-direction:column;gap:14px;max-width:${isMo()?'none':'1000px'};margin:0 auto;width:100%">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <div><h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:8px">대시보드</h1></div>
+      <div><h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:8px">내 현황</h1></div>
       <button class="btn sec sm" data-act="restart">+ 조건 등록</button>
     </div>
     ${손님요약HTML()}
@@ -9180,11 +9241,11 @@ V['#/inbox'] = () => {
       </div>
       <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
         <div><b style="display:block;font-size:15px;font-weight:700;letter-spacing:-.02em">${esc(p.title)} ${demoTag(p,'vertical-align:middle')}</b>
-        <span class="num" style="font-size:14.5px;color:var(--n700)">${p.rent? `보증금 ${won(p.dep)} / 월 ${won(p.rent)}` : `전세 ${won(p.dep)}`} · 관리비 ${won(p.fee)}</span>
+        <span class="num" style="font-size:14.5px;color:var(--n700)">${제안가격(p)} · 관리비 ${won(p.fee)}</span>
         <span style="display:block;font-size:13.5px;color:var(--n500)">${esc(p.dong)} · 전용 ${esc(+p.py ? `${평제곱(p.py)}㎡(${p.py}평)` : '')} · ${esc(p.floor)} · 주차 ${esc(p.parking)}</span></div>
         <div style="border-top:1px solid var(--n100);padding-top:10px;display:flex;flex-direction:column;gap:6px">
           ${p.diff.map(t=>`<div style="display:flex;align-items:flex-start;gap:8px"><span class="badge b-warn" style="flex:none;font-size:13px;padding:2px 8px">다름</span><span style="font-size:13.5px;line-height:1.45;color:var(--n700)">${esc(t)}</span></div>`).join('')}
-          <div style="display:flex;align-items:flex-start;gap:8px"><span class="badge b-ok" style="flex:none;font-size:13px;padding:2px 8px">일치</span><span style="font-size:13.5px;line-height:1.45;color:var(--n700)">${p.match.map(esc).join(' · ')}</span></div>
+          ${p.match.length ? `<div style="display:flex;align-items:flex-start;gap:8px"><span class="badge b-ok" style="flex:none;font-size:13px;padding:2px 8px">일치</span><span style="font-size:13.5px;line-height:1.45;color:var(--n700)">${p.match.map(esc).join(' · ')}</span></div>` : ''}
         </div>
         ${p.status==='selected'&&p.contact&&p.contact.phone? `<div style="background:var(--okbg);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <span style="font-size:13px;font-weight:700;color:var(--ok)">연결됨</span>
@@ -9201,9 +9262,9 @@ V['#/inbox'] = () => {
       <span style="display:flex;justify-content:center;margin-bottom:8px">${beaverly(126, over ? 'thinking' : 'phone')}</span>
       <p style="margin:0 0 8px;font-size:15px;font-weight:700">${over?'아직 도착한 제안이 없습니다':'조건이 중개사에게 전달됐습니다'}</p>
       <p style="margin:0 auto 18px;max-width:420px;font-size:14.5px;line-height:1.6;color:var(--n500)">
-        ${over?'지금 조건에 맞는 물건이 시장에 없을 수 있습니다. 실제 거래 데이터로 확인해 보세요.':'제안이 오면 카카오톡과 가입하신 메일로 알려드립니다. 들어와서 기다리실 필요 없습니다.'}</p>
-      ${over? `<button class="btn pri md" data-go="#/relax">어떻게 하면 제안이 올까요?</button>`
-            : `<button class="btn sec md" data-go="#/detail">조건 더 채우기</button>`}
+        ${over?'지금 조건에 맞는 물건이 시장에 없을 수 있습니다. 예산이나 지역을 조금 넓히면 제안이 올 수 있습니다.':'제안이 오면 카카오톡과 가입하신 메일로 알려드립니다. 들어와서 기다리실 필요 없습니다.'}</p>
+      ${over? `<button class="btn pri md" data-act="cond-edit" data-v="${cond.id}">조건 고치기</button>`
+            : `${cond ? `<button class="btn sec md" data-act="cond-edit" data-v="${cond.id}">조건 더 채우기</button>` : ''}`}
     </div>`;};
   return `
 <div class="scr fade">
@@ -9250,7 +9311,7 @@ function mtLoad(force){
   apiFetch('/api/my', { method:'POST', body: JSON.stringify({ what:'matched' }) })
     .then(r => r.json().catch(() => ({})).then(j => { MT.loading = false; MT.loaded = true; MT.at = Date.now();
       if(r.ok && j.ok){ MT.groups = j.groups || []; MT.need = j.need || ''; } render(); }))
-    .catch(() => { MT.loading = false; MT.loaded = true; render(); });
+    .catch(() => { MT.loading = false; MT.loaded = true; MT.at = Date.now(); toast('네트워크 문제로 맞춤매물을 불러오지 못했습니다'); render(); });
 }
 async function mtWant(did, lid, 직접 = false){
   if(MT.busy) return; MT.busy = lid; render();
@@ -9270,7 +9331,7 @@ V['#/matched'] = () => {
   const 막대 = (이름, 점, 만) => `<div class="mt-bar"><span>${이름}</span><i><b style="width:${Math.round(점 / 만 * 100)}%"></b></i><em class="num">${점} / ${만}</em></div>`;
   const 카드 = L => { const s = L.score || {}, 열림 = !!MT.open[L.id];
     const 값 = `${L.deal === '매매' ? '매매 ' : '보증금 '}${won(L.dep)}${+L.rent ? ` / ${L.deal === '연세' ? '연' : '월'} ${won(L.rent)}` : ''}${+L.fee ? ` · 관리비 ${won(L.fee)}` : ''}`;
-    const 줄 = [L.dong, L.bdong ? `${L.bdong}동` : '', +L.area ? `전용 ${(+L.area).toFixed(1).replace(/\.0$/, '')}㎡(${pyOf(L.area)}평)` : '', +L.rooms ? `방 ${L.rooms}` : '', +L.baths ? `욕실 ${L.baths}` : '', L.band || (L.floor_no ? `${L.floor_no}층` : ''), L.dir ? (/향$/.test(L.dir) ? L.dir : `${L.dir}향`) : '', L.move_in ? `입주 ${L.move_in}` : ''].filter(Boolean).join(' · ');
+    const 줄 = [L.dong, 동만(L.bdong) ? `${동만(L.bdong)}동` : '', +L.area ? `전용 ${(+L.area).toFixed(1).replace(/\.0$/, '')}㎡(${pyOf(L.area)}평)` : '', +L.rooms ? `방 ${L.rooms}` : '', +L.baths ? `욕실 ${L.baths}` : '', L.band || (L.floor_no ? `${L.floor_no}층` : ''), L.dir ? (/향$/.test(L.dir) ? L.dir : `${L.dir}향`) : '', L.move_in ? `입주 ${L.move_in}` : ''].filter(Boolean).join(' · ');
     const 더 = MT.pics[L.id];
     return `<article class="card pad mt-card fade">
       ${L.pic ? `<div class="mt-pics">${(더 && 더.length ? 더 : [L.pic]).map((u, i) => `<img src="${esc(u)}" alt="매물 사진 ${i + 1}" loading="lazy">`).join('')}${!더 && L.photos > 1 ? `<button type="button" class="mt-pn" data-act="mt-pics" data-v="${L.id}">사진 ${L.photos}장 모두 보기</button>` : ''}</div>` : ''}
@@ -9335,7 +9396,7 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
     p.seed ? `<div class="kv"><dt>융자금</dt><dd class="num">${p.loan?won(p.loan):'없음'}</dd></div>` : '',
   ].filter(Boolean).join('');
   const info = `
-    <div class="card pad">
+    <div class="card pad" ${p.diff.length || p.match.length ? '' : 'hidden'}>
       <span class="sect">내 조건과 비교</span>
       ${p.diff.map(t=>`<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px"><span class="badge b-warn" style="flex:none">다름</span><span style="font-size:14.5px;line-height:1.6;color:var(--n700)">${esc(t)}</span></div>`).join('')}
       <div style="display:flex;align-items:flex-start;gap:10px"><span class="badge b-ok" style="flex:none">일치</span><span style="font-size:14.5px;line-height:1.6;color:var(--n700)">${p.match.map(esc).join(' · ')}</span></div>
@@ -9381,7 +9442,7 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
     <div style="flex:1;display:flex;flex-direction:column;gap:14px;min-width:0;${isMo()?'padding:16px 24px 0':''}">
       <div>
         <h1 class="t" style="font-size:${isMo()?21:25}px">${esc(p.title)} ${demoTag(p,'vertical-align:middle')}</h1>
-        <p class="num" style="margin:8px 0 0;font-size:${isMo()?16:21}px;font-weight:800;color:var(--ind)">${p.rent? `보증금 ${won(p.dep)} / 월 ${won(p.rent)}` : `전세 ${won(p.dep)}`}
+        <p class="num" style="margin:8px 0 0;font-size:${isMo()?16:21}px;font-weight:800;color:var(--ind)">${제안가격(p)}
           <span style="font-size:14.5px;font-weight:600;color:var(--n500)">관리비 ${won(p.fee)} (${esc(p.feeType)})</span></p>
         <p style="margin:6px 0 0;font-size:14.5px;color:var(--n500)">${[
           esc(p.dong),   /* 중개사가 적은 소재지에서 온다 - 꼭 거른다(2026-11-03 보안점검: 거르지 않아 손님 화면에서 스크립트가 돌 수 있었다) */
@@ -9505,34 +9566,7 @@ V['#/report'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p) return V['#
   </div>
 </div>`;};
 
-/* ---------- D-12 조건 완화 ---------- */
-V['#/relax'] = () => `
-<div class="scr fade">
-  <div class="nav solid pad"><a data-go="#/" style="flex:none">${logoLockup({h:25,tag:!isMo()})}</a><a class="back" data-go="#/my"><i class="ar-l" aria-hidden="true"></i>내 조건</a></div>
-  <div class="pad" style="flex:1;display:flex;${isMo()?'flex-direction:column;':''}align-items:center;justify-content:center;gap:${isMo()?20:60}px;padding-top:${isMo()?20:0}px;padding-bottom:24px">
-    <div style="width:${isMo()?'100%':'500px'};display:flex;flex-direction:column;gap:16px">
-      <h1 class="t" style="font-size:${isMo()?21:31}px">조건에 맞는 자리가<br>아직 없습니다</h1>
-      <p style="margin:0;font-size:14.5px;line-height:1.75;color:var(--n700)">미사역 상권에서 <b>최근 3개월 실제 거래</b>를 보면 이렇습니다.</p>
-      <div class="card" style="padding:6px 24px">
-        ${[['1층 · 40~60㎡(12~18평) · 월 180 이하','1건',false],['1층 · 40~60㎡(12~18평) · 월 210까지','9건',true],['2층 이상도 받으면','16건',false]]
-          .map(([l,n,hi],i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;${i<2?'border-bottom:1px solid var(--n100)':''}">
-            <span style="font-size:14.5px;${hi?'font-weight:700;color:var(--ind)':'color:var(--n700)'}">${l}</span>
-            <span class="num" style="font-size:15px;font-weight:${hi?700:400};${hi?'color:var(--ind)':''}">${n}${hi?' <span class="badge b-ind" style="font-size:13px">여기</span>':''}</span></div>`).join('')}
-      </div>
-      <p style="margin:0;font-size:13.5px;color:var(--n500)">국토교통부 실거래가 공개시스템 - 참고 지표이며 실제와 다를 수 있습니다.</p>
-    </div>
-    <div style="width:${isMo()?'100%':'440px'};display:flex;flex-direction:column;gap:12px">
-      <span style="font-size:15px;font-weight:700">한 가지만 바꿔보시겠어요?</span>
-      ${[['월세 210까지 올리기','맞는 자리가 1건 → 9건으로 늘어납니다'],
-         ['2층도 받기','카페는 2층 성공 사례가 많은 상권입니다 · +7건'],
-         ['하남시청역 상권 추가하기','10분 거리 · 거래 5건 추가']].map(([t,d])=>`
-        <button class="card clickable" data-act="relax" data-v="${esc(t)}" style="padding:18px 24px;text-align:left">
-          <b style="display:block;font-size:15px;font-weight:700;color:var(--ind);margin-bottom:4px">${t}</b>
-          <span style="font-size:14.5px;color:var(--n500)">${d}</span></button>`).join('')}
-      <button class="btn ghost" data-go="#/inbox">그냥 기다릴게요</button>
-    </div>
-  </div>
-</div>`;
+
 
 /* ---------- S-01 공급자 랜딩 ---------- */
 V['#/partner'] = () => `
@@ -9837,7 +9871,7 @@ V['#/partner/demand'] = (id) => { const d=S.demands.find(x=>x.id===id); if(!d) r
         <p style="margin:10px 0 0;font-size:13.5px;color:var(--n700)">불러오면 금액·면적·층이 자동으로 채워집니다.</p></div>`;})()}
     <div style="margin-top:auto;padding-top:8px">
       ${!권한('propose') ? '<p class="sub" style="margin:0;font-size:13.5px">제안 보내기는 대표님이 꺼 두셨습니다</p>' : ''}<button class="btn pri blk" data-act="start-propose" data-v="${d.id}" ${권한('propose') ? '' : 'disabled hidden'}>${listingsFor(d).length?'새로 작성해서 제안하기':'이 손님에게 제안하기'} (약 90초)</button>
-      <p style="margin:10px 0 0;text-align:center;font-size:13.5px;color:var(--n500)">누르면 슬롯 1건이 15분간 예약됩니다 · 손님의 성함·연락처는 연결 확정 전까지 표시되지 않습니다</p>
+      <p style="margin:10px 0 0;text-align:center;font-size:13.5px;color:var(--n500)">자리는 제안을 보내는 순간 정해집니다(작성 시간 15분) · 손님의 성함·연락처는 연결 확정 전까지 표시되지 않습니다</p>
       ${권한('propose') && !d.locked && !ownerSide() ? `<div class="qk-row eqb">
         <button class="btn sec md" data-act="qk-open" data-v="${d.id}" ${d.mine ? 'disabled' : ''}>${d.mine ? '이미 제안한 조건' : '간단 제안 (한마디만)'}</button>
         <button class="btn sec md" data-act="hd-open" data-v="${d.id}">${d.myHard ? `구하기 어려워요 · ‘${esc(d.myHard)}’ 답함` : '구하기 어려워요'}</button></div>
@@ -9946,17 +9980,7 @@ V['#/partner/propose'] = (id) => { const d=S.demands.find(x=>x.id===id); if(!d) 
           ${chipsHTML(['없음','전용주차시설','공용주차시설','그 밖의 주차시설'], g('park'),'park',false)}</div>
       </div>
       <div class="card pad">
-        <span class="sect st-n"><span class="ctw-n">3</span>사진 <span style="font-weight:600;color:var(--n500)">${f.photos||0}/5 · 3장 이상이면 열람률이 크게 올라갑니다</span></span>
-        <div style="display:flex;gap:10px;margin-bottom:16px">
-          ${[0,1,2,3,4].map(i=>{ const 찼다 = i < (f.photos||0);
-            return `<button data-act="photo" data-v="${i}"
-            aria-label="${찼다 ? `${i+1}번째 사진 - 누르면 지웁니다` : `${i+1}번째 사진 넣기`}"
-            style="width:64px;height:52px;border-radius:var(--r-sm);
-            ${찼다?'background:var(--ind100);border:1.5px solid var(--ind);color:var(--ind)'
-                  :'border:1.5px dashed var(--n300);color:var(--n500)'};
-            display:flex;align-items:center;justify-content:center">${찼다 ? ICO.photo : ICO.plus}</button>`;}).join('')}
-        </div>
-        <span class="sect st-n"><span class="ctw-n">4</span>한마디 <span style="font-weight:600;color:var(--n500)">다른 점을 먼저, 솔직하게</span></span>
+        <span class="sect st-n"><span class="ctw-n">3</span>한마디 <span style="font-weight:600;color:var(--n500)">다른 점을 먼저, 솔직하게</span></span>
         <textarea class="inp" rows="3" data-in="msg" style="resize:vertical;line-height:1.6;${f.msg?'border-color:var(--ind)':''}"
           placeholder="요청하신 조건 중 지역·예산·방수는 맞고, 엘리베이터는 없습니다. 대신 2층이라…">${esc(g('msg'))}</textarea>
         <p data-msgcount style="margin:6px 0 0;text-align:right;font-size:13.5px;color:var(--n500)" class="num">${(f.msg||'').length}/200</p>
@@ -9973,7 +9997,7 @@ V['#/partner/propose'] = (id) => { const d=S.demands.find(x=>x.id===id); if(!d) 
         </div>
         <div style="display:flex;gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--n100)">
           ${beaverlyMini(46)}
-          <p style="margin:0;font-size:13.5px;line-height:1.6;color:var(--n500)">발송 후 수정은 불가합니다 - 열람 전 회수만 가능합니다. 작성 내용은 30초마다 자동 저장됩니다.</p></div>
+          <p style="margin:0;font-size:13.5px;line-height:1.6;color:var(--n500)">발송 후 수정은 불가합니다 - 열람 전 회수만 가능합니다. 작성하던 내용은 저장되지 않으니 이 화면에서 마무리해 주세요.</p></div>
       </div>
       <button class="btn pri blk" data-act="send-proposal" data-v="${d.id}" ${S.timeLeft>0 ?'':'disabled'}>제안 보내기</button>
       <span style="text-align:center;font-size:13px;color:var(--n500)">${S.timeLeft===0?'슬롯 예약이 만료됐습니다 - 수요 상세에서 다시 시도하세요':'즉시 전달됩니다 - 검증 대기 없음'}</span>
@@ -10256,7 +10280,7 @@ function sendVerify(){
       S.agVerifying = false;
       if(!r.ok){ render(); return toast(j.error || '자격을 확인하지 못했습니다'); }
       /* 서버가 올려준 상태를 그대로 받는다 - 화면이 멋대로 승인했다고 하지 않는다 */
-      if(S.agent) S.agent.status = j.status || S.agent.status;
+      if(S.agent){ S.agent.status = j.status || S.agent.status; S.agent.reg_no = f['j-reg'] || S.agent.reg_no; }
       S.feedAt = 0;                      /* 다음에 목록을 열 때 전문으로 새로 받는다 */
       toast(j.status === 'approved' ? '확인됐습니다 · 이제 조건 전문이 보입니다' : '접수했습니다 · 담당자가 확인한 뒤 조건 전문이 열립니다');
       go('#/partner/demands');
@@ -10388,12 +10412,13 @@ function verifyBody(){
       ${f.jDone==='준공 예정'? `<p style="margin:10px 0 0;background:var(--dangerbg);padding:12px 16px;font-size:13.5px;line-height:1.6;color:var(--danger);font-weight:700">
         준공 전 물건은 등록할 수 없습니다. 준공 후 다시 신청해 주세요.</p>`:''}</div>
     <div style="margin-top:16px"><span class="lab">인증 서류</span>
-      <button class="card clickable" style="width:100%;padding:24px;border-style:dashed;text-align:center;font-size:14.5px;font-weight:700;color:var(--n500)">
-        + 분양신고 수리 통보서 또는 입주자모집공고 승인서<br><span style="font-weight:500;font-size:13px">PDF · 이미지 · 10MB 이하</span></button></div>
+      <p class="sub" style="margin:0;font-size:14px;line-height:1.7">분양신고 수리 통보서 또는 입주자모집공고 승인서를 <a class="lnk" href="mailto:${esc(CORP.mail)}">${esc(CORP.mail)}</a> 로 보내 주세요.</p></div>
     <button class="btn pri blk" style="margin-top:18px" data-act="j-confirm" ${f.jDev && f.jDone==='준공 완료' ?'':'disabled'}>심사 요청하기</button>`;
   return body;
 }
 
+/* 등록번호를 내고 담당자 확인을 기다리는 중 (2026-12-23) - 접수한 뒤에도 처음처럼 다시 물었다 */
+const 자격접수됨 = () => !!(S.agent && S.agent.role === 'agent' && S.agent.reg_no && S.agent.status !== 'approved');
 V['#/partner/verify'] = () => `
 <div class="scr fade">
   <div class="nav pad"><a data-go="#/" style="flex:none">${logoLockup({h:25,tag:!isMo()})}</a>
@@ -10406,6 +10431,9 @@ V['#/partner/verify'] = () => `
           손님이 적은 사정과 연락처가 걸린 문이라, 자격을 확인한 분께만 엽니다.
           확인되면 바로 조건 전문을 보고 제안하실 수 있습니다.</span>
       </div>
+      ${자격접수됨() ? `<div class="card pad" style="background:var(--okbg);border-color:var(--okline)">
+        <b style="display:block;font-size:15px;font-weight:700;color:var(--ok);margin-bottom:4px">접수됐습니다 · 담당자가 확인하고 있습니다</b>
+        <span style="font-size:14.5px;line-height:1.7;color:var(--n700)">등록번호 ${esc(S.agent.reg_no)} 로 받았습니다. 번호를 잘못 적으셨을 때만 아래에서 다시 보내 주세요.</span></div>` : ''}
       ${verifyBody()}
     </div>
   </div>
@@ -10736,7 +10764,6 @@ V["#/partner/settings"] = () => {
   const sc = S.scope;
   const base = reachCount({...sc, excluded:[]});
   const now  = reachCount(sc);
-  const week = Math.max(0, Math.round(now * 0.6));
   const drop = base > 0 && now <= base/2;
   /* 탭 (2026-11-13 파트너 기획 A4 '사무소 설정(정보 · 알림 · 기능)') - 한 화면에 섞여 있던 것을 넷으로. 고른 탭은 이 기기에 기억 */
   const 탭들 = [...(own ? [['info','사무소 정보'],['noti','알림'],['func','기능']] : [['info','사무소 정보'],['scope','활동 조건'],['noti','알림'],['func','기능']]), ...(S.agent && S.agent.staff ? [] : [['data','자료 내려받기']])];   /* 자료 내려받기 2026-11-28 · 대표만(12-01) */
@@ -10808,13 +10835,13 @@ V["#/partner/settings"] = () => {
           <span style="display:block;font-size:13.5px;font-weight:700;color:var(--n500)">지금 이 설정이면</span>
           <p style="margin:14px 0 2px;font-size:14.5px;color:var(--n700)">대기 중인 손님</p>
           <p class="num" style="margin:0;font-size:31px;font-weight:800;letter-spacing:-.03em;color:${now?'var(--ind)':'var(--danger)'}">${now}건</p>
-          <p style="margin:6px 0 14px;font-size:14.5px;color:var(--n700)">이번 주 새 조건 ${week}건</p>
+          <div style="height:14px"></div>
           <div class="gauge" style="height:5px"><i style="width:${base?Math.round(now/Math.max(base,1)*100):0}%"></i></div>
           <p style="margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--n500)">설정을 바꾸면 숫자가 바로 바뀝니다</p>
         </div>
         ${now===0 ? `<div class="card pad" style="border-color:var(--warnline);background:var(--warnbg);box-shadow:none">
           <b style="display:block;font-size:14.5px;color:var(--warn);margin-bottom:6px">이 설정으로는 알림이 오지 않습니다</b>
-          <span style="font-size:13.5px;line-height:1.6;color:var(--n700)">서울·경기에서 이번 주 ${S.demands.length}건이 등록됐습니다.
+          <span style="font-size:13.5px;line-height:1.6;color:var(--n700)">지금 대기 중인 조건은 모두 ${S.demands.length}건입니다.
             <b style="color:var(--n900)">취급 유형·예산 하한·취급 불가 항목</b>을 조금 넓혀보세요.</span></div>` : ''}
         ${sc.paused ? `<div class="card pad" style="border-color:var(--n300);background:var(--n100);box-shadow:none">
           <b style="font-size:14.5px">알림 중단 중</b>
@@ -10847,13 +10874,13 @@ const floorTag = L => L.floorNo ? (/^[0-9]+$/.test(L.floorNo) ? `${L.floorNo}층
 /* 아파트 동은 보인다 - 같은 단지라도 동에 따라 조망·소음·동선이 다르다.
    호는 여기 없다. 중개사 본인 화면(아래 hoTag)에서만 보인다. */
 /* 동 칸에는 동만 남긴다 - 손님에게 보이는 칸이라 호수가 섞이면 안 된다(12-17).
-   서버 api/proposal.js 의 동만 과 같은 규칙: '동' 앞까지, 첫 띄어쓰기·붙임표 앞까지, 호로 끝나면 버림. */
+   서버 api/_addr.js 의 동만 과 같은 규칙: '동' 앞까지, 글자 · 숫자가 아닌 것 앞까지, 호가 든 값은 버림. */
 function 동만(v){
-  let t = String(v == null ? '' : v).trim();
+  let t = String(v ?? '').trim();
   const i = t.indexOf('동'); if(i >= 0) t = t.slice(0, i);
-  t = t.split(/[\s\-·,\/_.]+/).filter(Boolean)[0] || '';
-  if(/호$/.test(t)) return '';
-  return t.replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 10);
+  t = t.split(/[^0-9A-Za-z가-힣]+/).filter(Boolean)[0] || '';
+  if(/[0-9A-Za-z]\s*호/.test(t) || /호$/.test(t)) return '';
+  return t.slice(0, 10);
 }
 const bdongTag = L => { const d = 동만(L.bdong); return d ? `${d}동` : ''; };
 /* 중개사와 운영자에게만 보이는 꼬리. 손님 화면에서는 절대 부르지 않는다. */
@@ -11132,7 +11159,7 @@ function mpLoad(){
   if(MP.loading || !세션있음()) return; MP.loading = true; MP.err = '';
   apiFetch('/api/my', { method: 'POST', body: JSON.stringify({ what: 'browse', kind: MP.kind }) }).then(r => r.json().then(j => ({ ok: r.ok, j })))
     .then(({ ok, j }) => { MP.loading = false; MP.at = Date.now(); if(ok && j.ok){ MP.rows = j.rows || []; MP.closed = !!j.closed; } else { MP.rows = MP.rows || []; MP.err = j.error || '매물을 불러오지 못했습니다'; } if(S.route === '#/map' || S.route === '#/partner/map') render(); })
-    .catch(() => { MP.loading = false; MP.err = '네트워크 문제로 매물을 불러오지 못했습니다'; if(S.route === '#/map' || S.route === '#/partner/map') render(); });
+    .catch(() => { MP.loading = false; MP.at = Date.now(); MP.rows = MP.rows || []; MP.err = '네트워크 문제로 매물을 불러오지 못했습니다'; if(S.route === '#/map' || S.route === '#/partner/map') render(); });
 }
 const mp모드 = () => MP.mode || ((S.conds || []).some(c => !c.seed) ? 'match' : 'all');
 const mp보고싶어 = r => `<button type="button" class="btn pri sm" data-act="mp-want" data-v="${esc(r.id)}|${esc(r.kind || '')}|${esc(r.deal || '')}">이 집 보고 싶어요</button>`;
@@ -11398,12 +11425,12 @@ V["#/partner/listings"] = () => {
   ${navPartner(등록 ? 'lr' : 'l')}
   <div class="pad adm-page" style="flex:1;padding-top:${isMo()?18:30}px;padding-bottom:24px;max-width:${isMo()?'none':'1240px'};margin:0 auto;width:100%;display:flex;flex-direction:column;gap:14px">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
-      <div><h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:8px">${등록 ? '매물등록 현황' : 물건이름()} <span style="color:var(--ind)">${목록.length}건</span></h1>
+      <div><h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:8px">${등록 ? '등록 매물' : 물건이름()} <span style="color:var(--ind)">${목록.length}건</span></h1>
         ${등록 ? '<p class="sub" style="font-size:14.5px">손님과 다른 중개사에게 보이는 매물과, 노출을 앞둔 매물입니다. <b style="color:var(--n900)">등록실패</b>는 소유자 확인이나 필수 항목이 조금 모자란 물건 - 채우면 바로 노출할 수 있습니다. 많이 덜 채운 물건은 매물장부에 있습니다.</p>' : ''}
         <p class="sub" style="font-size:14.5px"${등록 ? ' hidden' : ''}>우리 사무소 안에서만 보는 장부입니다. 올려두면 들어와 있는 조건과 <b style="color:var(--n900)">바로 대조</b>하고, 기준을 다 채운 물건은 손님에게 <b style="color:var(--n900)">노출</b>할 수 있습니다.</p></div>
       ${쓸수 ? `<button class="btn pri sm" data-act="lg-new">${등록 ? '+ 매물 등록' : '+ 장부에 새로 적기'}</button>` : ''}
     </div>
-    ${ownerSide() ? '' : `<div class="lg-sw" role="tablist" aria-label="매물장부 · 매물등록">${[['#/partner/listings', '매물장부', !등록], ['#/partner/listings/open', '매물등록', 등록]].map(([h, t, on]) => `<button type="button" class="chip${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-go="${h}">${t}</button>`).join('')}</div>`}
+    ${ownerSide() ? '' : `<div class="lg-sw" role="tablist" aria-label="매물장부 · 등록 매물">${[['#/partner/listings', '매물장부', !등록], ['#/partner/listings/open', '등록 매물', 등록]].map(([h, t, on]) => `<button type="button" class="chip${on ? ' on' : ''}" role="tab" aria-selected="${on}" data-go="${h}">${t}</button>`).join('')}</div>`}
     <div class="lg-tiles${등록 ? ' n5' : ''}">${등록 ? (() => { const 수 = k => 목록.filter(L => (등록상태(L) || {}).k === k).length;
       return 타일('', '전체', 목록.length, '등록 현황의 매물') + 타일('open', '등록중 · 노출', 수('open'), '손님 · 다른 중개사에게 보임') + 타일('wait', '임시저장', 수('wait'), '다 채움 · 노출 전') + 타일('end', '노출종료', 수('end'), '거래완료 · 노출 끝') + 타일('fail', '등록실패', 수('fail'), '소유자 확인 · 필수 항목 부족'); })()
       : 타일('', '전체', 목록.length, '목록에 있는 물건') + 타일('open', '노출 중', 세.open, '손님 · 다른 중개사에게 보임') + 타일('private', '장부만', 목록.length - 세.open - 세.done, '우리 사무소만 봄') + 타일('done', '거래완료', 세.done, '계약으로 끝난 물건')}</div>
@@ -12322,6 +12349,7 @@ function modalHTML(){
       <p style="margin:0 0 16px;font-size:14px;color:var(--n500)">지금 쓰시는 버전은 <b style="color:var(--n900)">${esc(BK_VER.v)}</b> · ${버전날짜(BK_VER.날)}입니다.</p>
       <ul class="ver-list">${BK_변경.map(x => `<li><div class="vh"><b>버전 ${esc(x.v)}</b><span>${버전날짜(x.날)}</span></div>
         <ul>${x.줄.map(t => `<li>${esc(t)}</li>`).join('')}</ul></li>`).join('')}</ul>
+      ${BK_변경받음 ? '' : `<p class="sub" role="status" style="margin:12px 0 0">${esc(S.modal.err || '지난 내역을 불러오는 중…')}</p>`}
       <button class="btn sec" data-act="modal-close" style="margin-top:16px;width:100%">닫기</button>
     </div></div>`;
   if(S.modal.type==='sf-sms'){
@@ -13064,7 +13092,7 @@ function userPanel(){
           </tr>`).join('')}</tbody>
       </table></div>`}
     <p style="margin:10px 0 0;font-size:13.5px;line-height:1.7;color:var(--n500)">
-      로그인 계정 목록입니다. 조건을 낸 사람만 보시려면 <b style="color:var(--n700)">조건관리</b>로 가세요.</p>`;
+      로그인 계정 목록입니다. 조건을 낸 사람만 보시려면 <b style="color:var(--n700)">손님 조건</b>으로 가세요.</p>`;
   });
 }
 
@@ -13426,7 +13454,7 @@ function inqPanel(){
         <b style="font-size:14px">${esc([r.office, r.name].filter(Boolean).join(' · ') || '이름 없음')}</b><span class="sub num" style="font-size:13px">${esc(r.email || '')}</span>
         <span class="aq-at num">${esc(sy때(r.at))}</span><span class="badge ${r.done ? 'b-ok' : 'b-warn'}">${r.done ? '답함' : '답 안 함'}</span></div>
       <p class="aq-q">${esc(r.text)}</p>
-      ${r.topic === '탈퇴 신청' ? '<p class="aq-note">처리 방법: 자료를 내려받으셨는지 답으로 확인한 뒤, 회원관리의 중개사 목록에서 이 사무소를 골라 ‘지우기’ → ‘로그인 계정도 지우기(사무소 탈퇴 처리)’를 켜고 지웁니다.</p>' : ''}
+      ${r.topic === '탈퇴 신청' ? '<p class="aq-note">처리 방법: 자료를 내려받으셨는지 답으로 확인한 뒤, 회원 메뉴의 중개사 목록에서 이 사무소를 골라 ‘지우기’ → ‘로그인 계정도 지우기(사무소 탈퇴 처리)’를 켜고 지웁니다.</p>' : ''}
       ${r.done && r.reply && IQ.edit !== r.id ? `<div class="aq-a"><b>보낸 답</b><span class="num">${esc(sy때(r.reply_at))}${r.by ? ` · ${esc(r.by)}` : ''}</span><p>${esc(r.reply)}</p>
         <span style="display:flex;justify-content:flex-end"><button class="btn tool sm" data-act="iq-edit" data-v="${esc(r.id)}">답 고쳐 다시 보내기</button></span></div>` : ''}
       ${쓰기 ? `<label class="aq-lab" for="iq-${esc(r.id)}">답</label><textarea id="iq-${esc(r.id)}" class="inp aq-text" data-in="iq:${esc(r.id)}" rows="4" maxlength="3000" placeholder="손님 메일과 1:1 문의 화면으로 갑니다">${esc(IQ.ans[r.id] != null ? IQ.ans[r.id] : (IQ.edit === r.id ? r.reply : ''))}</textarea>
@@ -13692,13 +13720,13 @@ function demandPanel(){
 const OPS_MENU = [
   { g:'현황' },
   { k:'home',    t:'대시보드' },
-  { k:'stats',   t:'지표' },
+  { k:'stats',   t:'통계' },
   { g:'관리' },
-  { k:'member',  t:'회원관리',  n:()=>AG.rows && AG.rows.length,
-    subs:[ {v:'agent', t:'공급자 신청'}, {v:'user', t:'손님 계정'} ] },
-  { k:'demand',  t:'조건관리',  n:()=>OPS.rows && OPS.rows.length,
+  { k:'member',  t:'회원',      n:()=>AG.rows && AG.rows.filter(r => r.status === 'new').length,
+    subs:[ {v:'agent', t:'파트너 신청'}, {v:'user', t:'손님 계정'} ] },
+  { k:'demand',  t:'손님 조건',  n:()=>OPS.rows && OPS.rows.filter(r => !OPS.sent[r.id]).length,
     subs:[ {v:'', t:'전체'}, {v:'todo', t:'안 보낸 것'}, {v:'new', t:'새로 온 것'} ] },
-  { k:'listing', t:'매물관리',  n:()=>LS2.rows && LS2.rows.length,
+  { k:'listing', t:'매물',
     subs:[ {v:'active', t:'올려둔 것'}, {v:'', t:'내린 것까지'} ] },
   { k:'report',  t:'신고',      n:()=>RP.rows && RP.rows.length,
     subs:[ {v:'todo', t:'미확인만'}, {v:'', t:'전체'} ] },
@@ -13715,8 +13743,8 @@ const OPS_MENU = [
 const opsSubNow = k => k==='member' ? (OPS.msub||'agent')
   : k==='demand' ? (OPS.only||'') : k==='listing' ? (LS2.only||'')
   : k==='report' ? (RP.only||'')  : k==='inq' ? (IQ.only||'') : k==='log' ? (LG.only||'') : k==='sys' ? (SY.only||'') : '';
-const OPS_TITLE = { home:'대시보드', stats:'지표', member:'회원관리', demand:'조건관리',
-  listing:'매물관리', report:'신고', inq:'1:1 문의', log:'열람 기록', sys:'시스템', setting:'설정' };
+const OPS_TITLE = { home:'대시보드', stats:'통계', member:'회원', demand:'손님 조건',
+  listing:'매물', report:'신고', inq:'1:1 문의', log:'열람 기록', sys:'시스템', setting:'설정' };
 
 /* ── 대시보드 ──
    운영자가 하루에 처음 보는 화면이다. 여기서 "오늘 손댈 게 있나" 가
@@ -13755,37 +13783,6 @@ function dashSeries(rows, days, field){
   return out;
 }
 
-/* 스파크라인. pathLength="1" 을 쓰면 실제 길이를 재지 않고도
-   dasharray 1 로 정확히 그릴 수 있다 - 자바스크립트가 필요 없다. */
-function sparkPath(vals, w, h, pad){
-  const n = vals.length; if(n < 2) return null;
-  const max = Math.max(1, ...vals);
-  const x = i => pad + i*(w-pad*2)/(n-1);
-  const y = v => h-pad - (v/max)*(h-pad*2);
-  const pts = vals.map((v,i)=>[x(i), y(v)]);
-  /* 모서리를 둥글게 - 꺾인 선은 값보다 눈에 먼저 들어온다 */
-  let d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
-  for(let i=1;i<n;i++){
-    const px = pts[i-1][0], py = pts[i-1][1], cx = pts[i][0], cy = pts[i][1], mx = (px+cx)/2;
-    d += ' C' + mx.toFixed(1) + ',' + py.toFixed(1) + ' ' + mx.toFixed(1) + ',' + cy.toFixed(1)
-       + ' ' + cx.toFixed(1) + ',' + cy.toFixed(1);
-  }
-  return { line:d, area:d + ' L' + pts[n-1][0].toFixed(1) + ',' + h
-                     + ' L' + pts[0][0].toFixed(1) + ',' + h + ' Z' };
-}
-
-function dashSpark(vals, id){
-  const p = sparkPath(vals, 200, 38, 4);
-  if(!p) return '<span class="spark"></span>';
-  return `<svg class="spark" viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="var(--ind)" stop-opacity=".16"/>
-      <stop offset="100%" stop-color="var(--ind)" stop-opacity="0"/></linearGradient></defs>
-    <path class="ar" d="${p.area}" fill="url(#${id})"/>
-    <path class="ln" d="${p.line}" pathLength="1" stroke="var(--ind300)"/>
-  </svg>`;
-}
-
 /* 지난 7일과 그 앞 7일을 견준다. '이번 주가 지난주보다' 는 대개
    맞는 질문이고, 어제 하루와 견주는 것은 대개 잡음이다. */
 function dashDelta(vals){
@@ -13795,63 +13792,28 @@ function dashDelta(vals){
   return { now, d: now-was };
 }
 
-function dashKpi(o){
-  if(o.rows == null) return `<div class="kpi" style="padding-bottom:16px;cursor:default">
-    <span class="cap">${esc(o.cap)}</span>
-    <span class="sk" style="width:64px;height:30px;margin-top:7px"></span>
-    <span class="sk" style="width:96px;height:12px;margin-top:9px"></span>
-    <span class="sk" style="width:100%;height:38px;margin-top:8px"></span></div>`;
-  const vals = dashSeries(o.rows, o.days, 'created_at');
-  const d = dashDelta(vals).d;
-  /* 색만으로 말하지 않는다 - 기호를 함께 둔다 */
-  const dl = d > 0 ? `<span class="dl up">▲ ${d}</span>`
-           : d < 0 ? `<span class="dl">▼ ${-d}</span>`
-                   : `<span class="dl flat">= 0</span>`;
-  return `<button class="kpi" data-act="ops-tab" data-v="${o.go}"
-    aria-label="${esc(o.cap)} ${o.rows.length}건">
-    <span class="cap">${esc(o.cap)}</span>
-    <b class="big num">${o.rows.length.toLocaleString('ko-KR')}</b>
-    <span class="sub">${dl}<span>지난 7일 · 그 앞 7일 대비</span></span>
-    ${dashSpark(vals, 'sp'+o.key)}</button>`;
-}
-
 function dashFlow(days){
   const dem = dashSeries(OPS.rows, days, 'created_at');
   const lst = LS2.rows ? dashSeries(LS2.rows, days, 'created_at') : days.map(()=>0);
-  const max = Math.max(1, ...days.map((_,i)=>dem[i]+lst[i]));
   const tot = dem.reduce((a,b)=>a+b,0), tot2 = lst.reduce((a,b)=>a+b,0);
   return `<div class="dz-card dz-chart">
     <div class="dz-chh">
       <b class="dz-ct">최근 ${DASH_DAYS}일 흐름</b>
-      <span style="display:flex;gap:12px;font-size:13.5px;font-weight:700;color:var(--n500)">
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--ind);vertical-align:-1px;margin-right:5px"></i>조건 ${tot}</span>
-        <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--ind200);vertical-align:-1px;margin-right:5px"></i>매물 ${tot2}</span>
-      </span>
+      <span class="dz-leg"><span><i></i>조건 <b class="num">${tot}</b></span><span><i class="b"></i>매물 <b class="num">${tot2}</b></span></span>
     </div>
-    ${tot + tot2 === 0 ? dzEmpty(`최근 ${DASH_DAYS}일 동안 새로 들어온 조건 · 매물이 없습니다`, '손님이 조건을 걸거나 중개사가 매물을 올리면 날마다 그려집니다.') : `${dzLine([{ name:'조건', v:dem }, { name:'매물', v:lst }])}
-    <!-- 처음과 끝만 숫자이고 사이는 점이라 '어느 날 막대인지' 를 셀 수가 없었다(2026-10-15).
-         날마다 날짜를 단다 - 휴대폰은 하루 걸러, 끝은 '오늘', 처음과 달이 바뀌는 날은 월도 함께. -->
-    <!-- 월은 '보이는 첫 날짜' 와 '달이 바뀐 뒤 처음 보이는 날짜' 에 붙인다. 처음·1일에만 붙이면
-         휴대폰에서 그 칸이 건너뛰어질 때 월이 아예 안 보였다(2026-10-15 리뷰). -->
-    <div class="axis">${(()=>{ let 앞달 = null; return days.map((x,i)=>{
-      const 끝 = i === days.length-1;
-      const 건너뜀 = isMo() && !끝 && (days.length-1-i) % 2;
-      if(건너뜀) return `<span></span>`;
-      const 글 = 끝 ? '오늘' : x.mon !== 앞달 ? `${x.mon}/${x.lab}` : x.lab;
-      앞달 = x.mon;
-      return `<span>${esc(글)}</span>`; }).join(''); })()}</div>`}
+    ${tot + tot2 === 0 ? dzEmpty(`최근 ${DASH_DAYS}일 동안 새로 들어온 조건 · 매물이 없습니다`, '손님이 조건을 걸거나 중개사가 매물을 올리면 날마다 그려집니다.') : dzBars([{ name:'조건', v:dem }, { name:'매물', v:lst }], days, { 좁게: isMo() })}
     ${OPS.rows && !OPS.rows.length ? `<p style="margin:12px 0 0;font-size:13.5px;color:var(--n500)">아직 접수된 조건이 없습니다.</p>` : ''}
   </div>`;
 }
 
 function dashProg(){
-  const row = (t, a, b, cls, note) => {
+  const row = (t, a, b, note) => {
     if(b == null) return `<div class="r"><div class="t"><span>${esc(t)}</span></div>
       <span class="sk" style="height:8px"></span></div>`;
     const pct = b ? Math.round(a/b*100) : 0;
     return `<div class="r">
       <div class="t"><span>${esc(t)}</span><b>${a}<span style="color:var(--n500);font-weight:700">/${b}</span> · ${pct}%</b></div>
-      <div class="trk"><i class="${cls}" style="width:${pct}%"></i></div>
+      <div class="trk"><i style="width:${pct}%"></i></div>
       ${note?`<span style="display:block;margin-top:5px;font-size:13.5px;color:var(--n500)">${esc(note)}</span>`:''}
     </div>`;
   };
@@ -13860,11 +13822,11 @@ function dashProg(){
   const back = US.rows ? US.rows.filter(u=>u.last_sign_in_at &&
     new Date(u.last_sign_in_at) - new Date(u.created_at) > 6e4).length : null;
   return `<div class="dz-card dz-prog">
-    <b class="dz-ct" style="display:block;margin-bottom:14px">처리 현황</b>
+    <b class="dz-ct" style="display:block;margin-bottom:18px">처리 현황</b>
     <div class="prog">
-      ${row('제안 보낸 조건', sent, OPS.rows ? OPS.rows.length : null, '', '전달 여부는 이 브라우저에만 남습니다')}
-      ${row('승인한 공급자', appr, AG.rows && AG.rows.length, 'ok')}
-      ${row('다시 들어온 손님', back, US.rows && US.rows.length, 'warn', '가입한 뒤 한 번 이상 다시 들어온 계정')}
+      ${row('제안 보낸 조건', sent, OPS.rows ? OPS.rows.length : null, '전달 여부는 이 브라우저에만 남습니다')}
+      ${row('승인한 파트너', appr, AG.rows && AG.rows.length)}
+      ${row('다시 들어온 손님', back, US.rows && US.rows.length, '가입한 뒤 한 번 이상 다시 들어온 계정')}
     </div>
   </div>`;
 }
@@ -13885,14 +13847,13 @@ const logWho = r => r.action === 'demand-edit' ? `손님 ${r.email || ''}`.trim(
 
 function dashRecent(){
   if(LG.recent == null) return `<div class="dz-card dz-recent">
-    <b style="display:block;font-size:14.5px;font-weight:700;color:var(--n900);margin-bottom:12px">최근 움직임</b>
+    <b class="dz-ct" style="display:block;margin-bottom:12px">최근 움직임</b>
     ${[0,1,2,3].map(()=>`<span class="sk" style="height:14px;margin-bottom:10px"></span>`).join('')}</div>`;
   const rows = LG.recent.slice(0, 7);
   return `<div class="dz-card dz-recent">
     <div class="dz-chh">
       <b class="dz-ct">최근 움직임</b>
-      <button data-act="ops-tab" data-v="log"
-        style="border:none;background:none;padding:14px 6px;margin:-14px -6px;color:var(--ind);font-size:13.5px;font-weight:700;cursor:pointer">전체 기록<i class="ar-r" aria-hidden="true"></i></button>
+      <a class="dz-more" data-act="ops-tab" data-v="log">전체 기록<i class="ar-r" aria-hidden="true"></i></a>
     </div>
     ${rows.length ? `<div class="tl">${rows.map(r=>{
       const d = new Date(r.at);
@@ -13928,13 +13889,10 @@ function opsHomePanel(){
   const todo = RP.rows ? RP.rows.filter(r=>!r.report_status).length : null;
   const un   = OPS.rows ? OPS.rows.filter(r=>!OPS.sent[r.id]).length : 0;
 
-  /* 손이 필요한 일만 띄운다. 없으면 없다고 말한다 - 빈 자리보다 낫다. */
-  const need = [
-    wait ? {t:'확인 안 한 가입', n:wait, go:'member'} : null,
-    todo ? {t:'미확인 신고',     n:todo, go:'report'} : null,
-    un   ? {t:'제안 안 보낸 조건', n:un,  go:'demand'} : null,
-  ].filter(Boolean);
-  const loading = AG.rows==null || RP.rows==null;
+  /* 맨 위 브리핑 - 손이 필요한 일 셋을 늘 같은 자리에 (2026-12-23). 숫자 카드 두 장과 오른쪽 할 일 카드가 같은 수를 되풀이하던 것을 하나로 */
+  const 할일 = [['확인 안 한 가입', '파트너 승인', wait, 'member', 'users'], ['미확인 신고', '내용 확인 · 처리', todo, 'report', 'flag'],
+    ['제안 안 보낸 조건', '중개사에게 전달', OPS.rows ? un : null, 'demand', 'send']];
+  const 모름 = 할일.some(x => x[2] == null), 합 = 할일.reduce((a, x) => a + (x[2] || 0), 0);
 
   /* 숫자가 바뀐 그때 한 번만 움직인다 - 다시 받아올 때마다 세어 올라가면 산만하다 */
   const sig = [OPS.rows&&OPS.rows.length, AG.rows&&AG.rows.length, LS2.rows&&LS2.rows.length,
@@ -13945,36 +13903,29 @@ function opsHomePanel(){
     if(rows == null) return dzKpi({ ico, cap, v:null });
     const vals = dashSeries(rows, days, 'created_at');
     return dzKpi({ ico, cap, v: rows.length, act:'ops-tab', v2: go, pill: dzPill(dashDelta(vals).d),
-      sub:'지난 7일 · 그 앞 7일 대비', extra: dashSpark(vals, 'sp'+key) });
+      sub:'지난 7일 · 그 앞 7일 대비', extra: dzMini(vals) });
   };
-  const 할일 = need.map(x => ({ t:x.t, s:'눌러서 그 목록으로', n:x.n, act:'ops-tab', v:x.go,
-    ico: x.go === 'member' ? 'users' : x.go === 'report' ? 'flag' : 'send' }));
-
-  return `<div class="dz-grid" id="opsDash" data-sig="${esc(sig)}">
-    <div class="dz-col">
-      <div class="dz-k4">
-        ${kp('걸린 조건',   OPS.rows, 'demand',  'd', 'list')}
-        ${kp('공급자 신청', AG.rows,  'member',  'a', 'users')}
-        ${kp('올라온 매물', LS2.rows, 'listing', 'l', 'building')}
-        ${kp('손님 계정',   US.rows,  'member',  'u', 'user')}
-      </div>
-      <div class="dz-r2">
-        <div class="dz-stack">
-          ${dzKpi({ ico:'flag', cap:'미확인 신고', v: todo, act:'ops-tab', v2:'report',
-              pill: todo ? '<span class="dz-pill dn">확인 필요</span>' : '' })}
-          ${dzKpi({ ico:'send', cap:'제안 안 보낸 조건', v: OPS.rows ? un : null, act:'ops-tab', v2:'demand',
-              pill: un ? '<span class="dz-pill dn">전달 필요</span>' : '' })}
-        </div>
-        ${dashFlow(days)}
-      </div>
-      ${dashRecent()}
-      <p class="dz-fine">손님 계정은 한 쪽(50개)까지만 세어 실제보다 적을 수 있습니다.
-        아직 못 받아온 값은 0 이 아니라 회색 띠로 둡니다 - 없는 것을 없다고 단정하지 않기 위해서입니다.</p>
+  return `<div id="opsDash" data-sig="${esc(sig)}">
+    <section class="brief" aria-label="운영 브리핑">
+      <span class="brief-k">운영 브리핑</span>
+      <h2 class="brief-h">${합 ? `확인할 일이 <b><span class="num">${합.toLocaleString('ko-KR')}</span>건</b> 있습니다.` : 모름 ? '아직 다 불러오지 못했습니다.' : '<b>지금 확인할 일은 없습니다.</b>'}</h2>
+      <div class="brief-chips">${할일.map(([t, s, n, go, ico]) => `<button type="button" class="brief-c" data-act="ops-tab" data-v="${go}" aria-label="${t} ${n == null ? '불러오지 못함' : n + '건'}">
+        <span class="brief-ci ${n && go === 'report' ? 'hot' : ''}">${dzIco(ico, 19)}</span><span class="brief-ct"><b>${t}</b><span>${s}</span></span>
+        ${n == null ? '<span class="sk" style="width:34px;height:26px"></span>' : `<b class="brief-n num${n ? '' : ' zero'}">${n.toLocaleString('ko-KR')}</b>`}</button>`).join('')}</div>
+    </section>
+    <div class="dz-k4">
+      ${kp('걸린 조건',   OPS.rows, 'demand',  'd', 'list')}
+      ${kp('파트너 신청', AG.rows,  'member',  'a', 'users')}
+      ${kp('올라온 매물', LS2.rows, 'listing', 'l', 'building')}
+      ${kp('손님 계정',   US.rows,  'member',  'u', 'user')}
     </div>
-    <aside class="dz-aside">
-      ${dashProg()}
-      ${dzTodo(loading ? [] : 할일, loading ? '불러오는 중입니다…' : '가입 승인 · 신고 · 조건 전달이 모두 끝나 있습니다.')}
-    </aside>
+    <div class="dz-grid" style="margin-bottom:20px">
+      <div class="dz-col">${dashFlow(days)}</div>
+      <aside class="dz-aside">${dashProg()}</aside>
+    </div>
+    ${dashRecent()}
+    <p class="dz-fine" style="margin-top:14px">손님 계정은 한 쪽(50개)까지만 세어 실제보다 적을 수 있습니다.
+      아직 못 받아온 값은 0 이 아니라 회색 띠로 둡니다 - 없는 것을 없다고 단정하지 않기 위해서입니다.</p>
   </div>`;
 }
 
@@ -13982,7 +13933,7 @@ function memberPanel(){
   const sub = OPS.msub || 'agent';
   return `
     <div class="chips" style="gap:6px;margin-bottom:14px">
-      <button class="chip ${sub==='agent'?'on':''}" data-act="ops-msub" data-v="agent" style="padding:8px 16px;font-size:13.5px">공급자 신청${AG.rows?` ${AG.rows.length}`:''}</button>
+      <button class="chip ${sub==='agent'?'on':''}" data-act="ops-msub" data-v="agent" style="padding:8px 16px;font-size:13.5px">파트너 신청${AG.rows?` ${AG.rows.length}`:''}</button>
       <button class="chip ${sub==='user'?'on':''}" data-act="ops-msub" data-v="user" style="padding:8px 16px;font-size:13.5px">손님 계정${US.rows?` ${US.rows.length}`:''}</button>
     </div>
     ${sub==='user' ? userPanel() : agentPanel()}`;
@@ -14012,7 +13963,7 @@ function statsPanel(){
 
   const stuck = [
     ['제안을 못 받은 조건', d.stuck.noProp, '이틀이 지나도 제안이 0건', 'demand', 'todo'],
-    ['승인 대기 공급자',   d.stuck.waitAgent, '사흘 넘게 기다리는 신청', 'member', 'agent'],
+    ['승인 대기 파트너',   d.stuck.waitAgent, '사흘 넘게 기다리는 신청', 'member', 'agent'],
     ['안 열린 제안',       d.stuck.unread, '보낸 지 사흘이 지나도 미열람', null, null],
   ];
 
@@ -14030,8 +13981,8 @@ function statsPanel(){
 
   <div style="display:grid;grid-template-columns:repeat(${isMo()?2:4},minmax(0,1fr));gap:12px;margin-bottom:14px">
     ${[['보낸 제안', d.props.all, ''], ['열람된 제안', d.props.read, ''], ['연결된 제안', d.props.accepted, ''],
-       ['제안을 보낸 공급자', d.agents ? d.agents.sent : '-',
-        d.agents ? `이 기간 기준 · 승인된 공급자는 누적 ${d.agents.approved}명` : '']]
+       ['제안을 보낸 파트너', d.agents ? d.agents.sent : '-',
+        d.agents ? `이 기간 기준 · 승인된 파트너는 누적 ${d.agents.approved}명` : '']]
       .map(([k,v,sub])=>`<div class="card" style="padding:16px">
         <span style="display:block;font-size:13.5px;font-weight:700;color:var(--n500)">${k}</span>
         <span class="num" style="font-size:24px;font-weight:800;letter-spacing:-.02em">${v}</span>
@@ -14193,7 +14144,7 @@ V[OPS_HOME] = () => {
         const now = opsSubNow(m.k);
         return `<button class="${here?'on':''}" data-act="ops-tab" data-v="${m.k}" ${here?'aria-current="page"':''}>
           ${isMo() ? (m.subs?`<i class="car ${here?'open':''}"></i>`:'') : dzIco(OPS_ICO[m.k])}<span>${esc(m.t)}</span>
-          ${c!=null?`<span class="cnt">${c}</span>`:''}</button>
+          ${c?`<span class="cnt" aria-label="손댈 것 ${c}건">${c}</span>`:''}</button>
         ${here && m.subs ? `<div class="opsSub">${m.subs.map(sb=>`
           <button class="${now===sb.v?'on':''}" data-act="ops-sub" data-v="${m.k}|${sb.v}">${esc(sb.t)}</button>`).join('')}</div>` : ''}`;
       })()).join('');
@@ -14424,8 +14375,8 @@ function animateData(root){
   if(REDUCED() || document.visibilityState !== 'visible') return;
   growBars(root);
   /* 카드는 50ms 간격으로 차례로 올라온다(레퍼런스의 첫 화면). 다시 그릴 때는 새 노드라 클래스가 없어 다시 움직이지 않는다 */
-  [...root.querySelectorAll('.brief, .dz-card')].forEach((el, i) => { el.style.setProperty('--di', Math.min(i, 10)); el.classList.add('dz-in'); });
-  root.querySelectorAll('.dz-line, .dz-calm').forEach(el => el.classList.add('draw'));
+  [...root.querySelectorAll('.brief, .dz-k4, .dz-card')].forEach((el, i) => { el.style.setProperty('--di', Math.min(i, 10)); el.classList.add('dz-in'); });
+  root.querySelectorAll('.dz-calm').forEach(el => el.classList.add('draw'));
   const nums = [...root.querySelectorAll('.num')];
   let i = 0;
   nums.forEach(el => {
@@ -14520,8 +14471,8 @@ function userMenu(opt = {}){
         ${계정표(S.user.method)}
       </div>
       ${줄('#/account', '마이페이지', 'M12 12 a4 4 0 1 0 0 -8 a4 4 0 0 0 0 8 M4.5 20 a7.5 7.5 0 0 1 15 0')}
-      ${관리 ? '' : `${줄('#/my', '내 조건', 'M5 6 h14 M5 12 h14 M5 18 h9', 조건수)}
-      ${줄('#/inbox', '받은 제안', 'M3 12 h5 l2 3 h4 l2 -3 h5 M3 12 V7 a2 2 0 0 1 2 -2 h14 a2 2 0 0 1 2 2 v5 M3 12 v5 a2 2 0 0 0 2 2 h14 a2 2 0 0 0 2 -2 v-5', 0, 새제안표(새, '새 제안'))}
+      ${관리 ? '' : `${줄('#/my', '내 현황', 'M5 6 h14 M5 12 h14 M5 18 h9', 조건수)}
+      ${줄('#/inbox', '1:1 제안', 'M3 12 h5 l2 3 h4 l2 -3 h5 M3 12 V7 a2 2 0 0 1 2 -2 h14 a2 2 0 0 1 2 2 v5 M3 12 v5 a2 2 0 0 0 2 2 h14 a2 2 0 0 0 2 -2 v-5', 0, 새제안표(새, '새 제안'))}
       ${파트너줄(줄)}`}
       <div class="sep"></div>
       <button class="it out" data-act="logout">
@@ -14672,7 +14623,7 @@ const PHELP = [
     ['직원 초대', '내 사무소 › 직원 · 권한에서 메일 주소로 초대합니다. 메일을 못 봤으면 ‘문자로 초대 알리기’를 누르세요. 그 메일로 로그인하면 우리 사무소로 들어옵니다.'],
     ['자격증 확인', '직원이 첫 화면에서 자격증을 올리면 이 화면에서 ‘보기’ · ‘확인함’을 누릅니다.'],
     ['역할 고르기', '공인중개사 또는 중개보조원을 고릅니다. 중개보조원은 법에 따라 계약서 기능을 쓸 수 없습니다.'],
-    ['기능마다 켜고 끄기', '‘권한’을 누르면 계약서 보기 · 작성 · 확정본 저장 · 메일, 제안 보내기, 내 물건, 손님 대화, 성과를 하나씩 켜고 끌 수 있습니다.'],
+    ['기능마다 켜고 끄기', '‘권한’을 누르면 계약서 보기 · 작성 · 확정본 저장 · 메일, 제안 보내기, 내 물건, 계약 손님, 성과를 하나씩 켜고 끌 수 있습니다.'],
     ['대표만 하는 일', '직원 관리, 사무소 주소, 활동 지역, 영구 삭제는 대표만 할 수 있습니다.'] ] },
   { g:'매물장부', id:'listing', t:'매물장부에 물건 적고 맞는 손님 찾기', steps:[
     ['물건 적기', '영업 › 매물장부에서 ‘장부에 새로 적기’를 누르고 금액 · 면적 · 층 · 입주 가능일을 적습니다. 건축물대장 사진을 올리면 건물명 · 동 · 호 · 면적이 채워집니다.'],
@@ -14728,7 +14679,7 @@ const PHELP = [
   { g:'계약 진행', id:'room', ct:true, room:true, t:'손님 초대 · 카카오톡 채널 상담', steps:[
     ['초대 링크 보내기', '계약서(체결문자 뒤 작성 중이거나 확정본)의 ‘일정·체크’ 탭 › 손님 초대에서 당사자마다 ‘초대 링크’를 눌러 문자 · 카톡으로 보냅니다. 손님은 계약 일정 · 계약서를 비버노크에서 봅니다.'],
     ['상담은 카카오톡 채널로', '사이트 안 대화는 쓰지 않습니다. 계약서 목록 › 알림 설정의 ‘손님 상담 카카오톡 채널’에 사무소 채널 주소를 넣으면 손님 화면에 상담 단추가 생깁니다.'],
-    ['대리인 초대', '본인 대신 챙기는 분이 있으면 ‘대리인 초대’로 한 분을 더 부릅니다. 같은 방에서 대화합니다.'],
+    ['대리인 초대', '본인 대신 챙기는 분이 있으면 ‘대리인 초대’로 한 분을 더 부릅니다. 본인과 같은 계약 일정 · 계약서를 봅니다.'],
     ['예전 대화', '영업 › 계약 손님에서 예전에 나눈 대화와 파일을 읽을 수 있습니다(파일은 잔금 뒤 1년 보관).'],
     ['잔금 준비물 안내', '매매 방에서는 ‘잔금 준비물 안내’ 단추가 매도인 · 매수인 몫의 글을 채웁니다. 보내면 잔금안내 체크도 됩니다.'] ] },
   { g:'계약 진행', id:'extra', ct:true, t:'영수증 · 잔금정산서 만들기', steps:[
@@ -14836,18 +14787,18 @@ function 가이드카드HTML(){
     <button type="button" class="tapx gd-x" data-act="gd-off" aria-label="시작 가이드 카드 닫기">닫기</button></section>`;
 }
 const GD_핀 = [
-  [12.4, 34, '왼쪽 메뉴', '영업 · 계약 · 내 사무소 세 묶음입니다. 휴대폰에서는 아래 탭과 오른쪽 위 내 계정 메뉴에 같은 것이 있습니다.'],
-  [76, 3.6, '찾기 · 알림 · ?', '손님 · 주소 · 계약서를 찾고(Ctrl K), 종에 새 소식이 모입니다. ? 를 누르면 지금 화면 설명이 열립니다.'],
-  [46, 14.5, '오늘의 브리핑', '지금 직접 보셔야 할 일을 한 줄로 알려 줍니다. 누르면 그 화면으로 갑니다.'],
-  [29.5, 33, '숫자 카드', '내 지역 조건 · 보낸 제안 · 연결된 손님 · 계약서 수입니다. 누르면 목록이 열립니다.'],
-  [55, 64, '제안 흐름', '최근 14일 동안 보낸 제안과 그중 손님이 열어 본 수입니다. 열람이 낮으면 조건을 다시 보세요.'],
-  [88.5, 63, '달력 · 일정', '계약일 · 중도금 · 잔금 · 신고 기한이 달력에 표시됩니다. 날짜를 누르면 그날 일정이 보입니다.'],
+  [11.2, 34, '왼쪽 메뉴', '영업 · 계약 · 내 사무소 세 묶음입니다. 휴대폰에서는 아래 탭과 오른쪽 위 내 계정 메뉴에 같은 것이 있습니다.'],
+  [58.2, 3.7, '찾기 · 알림 · ?', '손님 · 주소 · 계약서를 찾고(Ctrl K), 종에 새 소식이 모입니다. ? 를 누르면 지금 화면 설명이 열립니다.'],
+  [50.5, 15, '오늘의 브리핑', '지금 직접 보셔야 할 일을 한 줄로 알려 줍니다. 누르면 그 화면으로 갑니다.'],
+  [26, 38, '숫자 판', '내 지역 조건 · 보낸 제안 · 연결된 손님 · 계약서 · 매물장부 수와 열람률입니다. 누르면 목록이 열립니다.'],
+  [35, 51, '제안 흐름', '최근 14일 동안 보낸 제안과 그중 손님이 열어 본 수입니다. 열람이 낮으면 조건을 다시 보세요.'],
+  [91, 51, '할 일 · 달력', '직접 챙기실 일과 건수입니다. 누르면 그 화면으로 갑니다. 그 아래 달력에는 계약일 · 잔금 · 신고 기한이 표시됩니다.'],
 ];
 const GD_메뉴 = () => [
   ['영업', 'users', '손님을 찾고 제안하는 곳', [
     ['1:1 제안', '#/partner/demands', '활동 지역에 걸린 손님 조건 · 수락하면 진행 시작 · 보낸 제안과 진행 상황'],
     ['매물장부', '#/partner/listings', '우리 사무소 물건 장부. 기준을 채우면 손님에게 노출됩니다'],
-    ['매물등록', '#/partner/listings/open', '노출 중이거나 바로 노출할 수 있는 매물만 모아 봅니다'],
+    ['등록 매물', '#/partner/listings/open', '노출 중이거나 바로 노출할 수 있는 매물만 모아 봅니다'],
     ['매물매칭', '#/partner/matching', '내 매물과 맞는 손님 · 손님이 보고 싶어요 누른 매물 · 진행 상황'],
     ...(권한('room') ? [['계약 손님', '#/partner/rooms', '초대한 계약 손님과 진행 상황']] : [])]],
   ...(계약막힘() ? [] : [['계약', 'doc', '계약서부터 잔금까지', [
@@ -14896,7 +14847,7 @@ V['#/partner/guide'] = () => {
 
     <section class="card pad gd-sec"><h2><span class="gd-sn">2</span>대시보드 한눈에 보기</h2>
       <p class="sub">로그인하면 처음 보이는 화면입니다. 번호를 눌러 보세요.</p>
-      <div class="gd-map"><img src="img/home/dash.v3.webp" alt="파트너 대시보드 예시 화면" width="1600" height="956" loading="lazy" decoding="async">
+      <div class="gd-map"><img src="img/home/dash.v5.webp" alt="파트너 대시보드 예시 화면" width="1600" height="956" loading="lazy" decoding="async">
         ${GD_핀.map(([x, y, t], i) => `<button type="button" class="gd-pin${GD.pin === i ? ' on' : ''}" style="left:${x}%;top:${y}%" data-act="gd-pin" data-v="${i}" aria-label="${i + 1}. ${t}">${i + 1}</button>`).join('')}</div>
       <ol class="gd-legend">${GD_핀.map(([, , t, s], i) => `<li class="${GD.pin === i ? 'on' : ''}"><span class="gd-ln num">${i + 1}</span><div><b>${t}</b><p>${s}</p></div></li>`).join('')}</ol>
       <p class="sub" style="margin:0;font-size:12.5px">그림은 시험 계정의 예시 화면입니다. 숫자는 사무소마다 다릅니다.</p></section>
@@ -15203,9 +15154,9 @@ function 키보드로도닿게(뿌리){
 document.addEventListener('keydown', e => {
   if(e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
   if(e.altKey || e.ctrlKey || e.metaKey) return;
-  const el = e.target.closest && e.target.closest('a[tabindex="0"][role], [tabindex="0"][role="button"]');
+  const el = e.target.closest && e.target.closest('a[tabindex="0"][role], [tabindex="0"][role="button"], [tabindex="0"][role="checkbox"], tr[data-act][tabindex="0"]');
   if(!el || el.hasAttribute('href') || document.activeElement !== el) return;
-  const 버튼 = el.getAttribute('role') === 'button';
+  const 버튼 = el.getAttribute('role') !== 'link';
   if(e.key !== 'Enter' && !버튼) return;               /* 링크는 띄어쓰기로 눌리지 않는다 */
   e.preventDefault();                                   /* 띄어쓰기로 화면이 내려가지 않게 */
   el.click();
@@ -15295,49 +15246,46 @@ function dzNowHTML(){
 const dzPill = (d, 단위 = '') => d > 0 ? `<span class="dz-pill up">▲ ${d}${단위}</span>`
   : d < 0 ? `<span class="dz-pill dn">▼ ${-d}${단위}</span>` : '<span class="dz-pill">변동 없음</span>';
 
-/* 숫자 카드 - 아이콘 · 큰 숫자 · 이름 · (증감) */
+/* 숫자 칸 - 이름(그림) · 큰 숫자와 증감 · 설명. 여럿을 .dz-k4 한 판에 담는다 */
 function dzKpi(o){
   const 속 = `
-    <span class="dz-kt"><span class="dz-ic">${dzIco(o.ico, 21)}</span>${o.pill || ''}</span>
-    ${o.v == null ? `<span class="sk" style="width:70px;height:30px;margin-top:14px"></span>`
-                  : `<b class="dz-big num">${typeof o.v === 'number' ? o.v.toLocaleString('ko-KR') : esc(String(o.v))}</b>`}
-    <span class="dz-lab">${esc(o.cap)}</span>
+    <span class="dz-lab">${dzIco(o.ico, 16)}${esc(o.cap)}</span>
+    <span class="dz-kv">${o.v == null ? `<span class="sk" style="width:70px;height:34px"></span>`
+                  : `<b class="dz-big num">${typeof o.v === 'number' ? o.v.toLocaleString('ko-KR') : esc(String(o.v))}</b>`}${o.pill || ''}</span>
     ${o.sub ? `<span class="dz-sub">${o.sub}</span>` : ''}${o.extra || ''}`;
   return o.act || o.go
-    ? `<button type="button" class="dz-card dz-kpi" ${o.act ? `data-act="${o.act}" data-v="${esc(o.v2 || '')}"` : `data-go="${o.go}"`} aria-label="${esc(o.cap)} ${o.v == null ? '불러오는 중' : o.v}">${속}</button>`
-    : `<div class="dz-card dz-kpi">${속}</div>`;
+    ? `<button type="button" class="dz-kpi" ${o.act ? `data-act="${o.act}" data-v="${esc(o.v2 || '')}"` : `data-go="${o.go}"`} aria-label="${esc(o.cap)} ${o.v == null ? '불러오는 중' : o.v}">${속}</button>`
+    : `<div class="dz-kpi">${속}</div>`;
 }
+/* 숫자 아래 14일 작은 막대 */
+const dzMini = v => { const m = Math.max(1, ...v); return `<span class="dz-mini" aria-hidden="true">${v.map(n => `<i style="height:${Math.round(n / m * 100)}%"></i>`).join('')}</span>`; };
 
-/* 선 그래프 - 두 줄까지. 점과 점 사이를 부드럽게(Catmull-Rom → 베지어). 값이 모두 0 이면 바닥에 깐다 */
-/* 그래프에 그릴 것이 없을 때 - 바닥에 붙은 선 하나 대신 무엇을 하면 채워지는지 (파트너 · 운영 대시보드가 같이 쓴다, 2026-11-10 리뷰) */
+/* 그래프에 그릴 것이 없을 때 - 무엇을 하면 채워지는지 (파트너 · 운영 대시보드가 같이 쓴다, 2026-11-10 리뷰) */
 const dzEmpty = (제목, 말, 단추 = '') => `<div class="dz-chempty"><svg viewBox="0 0 120 48" width="120" height="48" aria-hidden="true"><path d="M4 40 26 30l18 6 22-18 20 8 30-20" fill="none" stroke="var(--ind200)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"/></svg>
   <b>${esc(제목)}</b><span>${esc(말)}</span>${단추}</div>`;
-function dzLine(series, w = 640, h = 180){
-  const all = series.flatMap(s => s.v), max = Math.max(1, ...all);
-  const n = Math.max(2, (series[0] || { v: [] }).v.length);
-  const x = i => 8 + i * (w - 16) / (n - 1), y = v => h - 14 - v / max * (h - 30);
-  /* 조절점의 높이는 두 점 사이로 묶는다 - 그대로 두면 0 과 2 사이에서 곡선이 바닥선 아래로 튀었다 */
-  const 사이 = (v, a, b) => Math.min(Math.max(a, b), Math.max(Math.min(a, b), v));
-  const 길 = v => { const p = v.map((t, i) => [x(i), y(t)]); let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
-    for(let i = 0; i < p.length - 1; i++){ const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c;
-      const y1 = 사이(b[1] + (c[1] - a[1]) / 6, b[1], c[1]), y2 = 사이(c[1] - (e[1] - b[1]) / 6, b[1], c[1]);
-      d += ` C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${y1.toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)} ${y2.toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
-    return d; };
-  const 눈금 = [...new Set([0, .5, 1].map(f => Math.round(max * f)))];
-  /* 세로 눈금 숫자는 HTML 로 단다 - SVG 를 늘려 그리므로 안에 글자를 넣으면 찌그러진다.
-     숫자가 없으면 1건 → 2건이 크게 뛴 것처럼 보였다 */
-  return `<div class="dz-lw"><div class="dz-yl" aria-hidden="true">${눈금.slice().reverse().map(v =>
-    `<span style="top:${(y(v) / h * 100).toFixed(1)}%">${v}</span>`).join('')}</div><svg class="dz-line" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc(series.map(s => `${s.name} ${s.v.reduce((a,b)=>a+b,0)}건`).join(', '))}">
-    ${눈금.map(v => `<line x1="0" x2="${w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="g"/>`).join('')}
-    ${series.map((s, k) => `<path d="${길(s.v)}" class="ln ${k ? 'b' : 'a'}"/>
-      <circle cx="${x(s.v.length - 1).toFixed(1)}" cy="${y(s.v[s.v.length - 1]).toFixed(1)}" r="4" class="pt ${k ? 'b' : 'a'}"/>`).join('')}
-  </svg></div>`;
+/* 날마다 막대 - 두 갈래까지. 겹이면 뒤 갈래가 앞 갈래의 일부다(보낸 제안 가운데 열람).
+   눈금 맨 위는 짝수로 올려 가운데 눈금도 정수가 되게 한다. 날짜는 날마다 달고(휴대폰은 하루 걸러), 월은 보이는 첫 날과 달이 바뀐 날에 붙인다 */
+function dzBars(series, days, { 겹 = false, 좁게 = false } = {}){
+  const 큰 = Math.max(1, ...series.flatMap(s => s.v)), 위 = 큰 === 1 ? 1 : Math.ceil(큰 / 2) * 2;
+  const 눈금 = 위 === 1 ? [1, 0] : [위, 위 / 2, 0], 끝 = days.length - 1, 자리 = n => (n / 위 * 100).toFixed(1);
+  let 앞달 = null;
+  const 글 = (x, i) => { if(좁게 && i !== 끝 && (끝 - i) % 2) return ''; const 달 = x.mon !== 앞달; 앞달 = x.mon; return i === 끝 ? '오늘' : 달 ? `${x.mon}/${x.lab}` : x.lab; };
+  return `<div class="dz-bw${겹 ? ' dz-over' : ''}" role="img" aria-label="${esc(series.map(s => `${s.name} ${s.v.reduce((a,b)=>a+b,0)}건`).join(', '))}">
+    <div class="dz-plot"><div class="dz-yl" aria-hidden="true">${눈금.map(v => `<span style="top:${(100 - 자리(v)).toFixed(1)}%">${v}</span>`).join('')}</div>
+      ${눈금.map(v => `<span class="dz-gl" style="bottom:${자리(v)}%"></span>`).join('')}
+      <div class="dz-bars" aria-hidden="true">${days.map((x, i) => `<div class="dz-b">${series.map((s, k) => s.v[i] ? `<i class="${k === (겹 ? 0 : 1) ? 'b' : 'a'}" style="height:${자리(s.v[i])}%"></i>` : '').join('')}<span class="dz-tip">${x.mon}월 ${x.lab}일 · ${series.map(s => `${esc(s.name)} ${s.v[i]}`).join(' · ')}</span></div>`).join('')}</div></div>
+    <div class="axis" aria-hidden="true">${days.map((x, i) => `<span>${글(x, i)}</span>`).join('')}</div>
+  </div>`;
 }
+
+/* 줄 맨 앞 날짜 칸 - 다음 일정까지 며칠 (이레 안이면 보라) */
+const dz날칸 = (오늘, d) => { if(!d) return '<span class="dz-av"><small>일정 없음</small></span>';
+  const n = ct날차(오늘, d); return `<span class="dz-av${n <= 7 ? ' on' : ''}"><b class="num">${+d.slice(5, 7)}.${+d.slice(8)}</b><small>${n ? `${n}일 뒤` : '오늘'}</small></span>`; };
 
 /* 오른쪽 칸 - 할 일 목록과 상태 카드 */
 function dzTodo(items, 빈말, 아래 = ''){
   return `<div class="dz-card dz-todo"><b class="dz-ct">할 일</b>
-    ${items.length ? items.map(t => `<button type="button" class="dz-ti" ${t.act ? `data-act="${t.act}" data-v="${esc(t.v || '')}"` : `data-go="${t.go}"`}>
+    ${items.length ? items.map(t => `<button type="button" class="dz-ti${/잔금|신고/.test(t.t) ? ' hot' : ''}" ${t.act ? `data-act="${t.act}" data-v="${esc(t.v || '')}"` : `data-go="${t.go}"`}>
       <span class="dz-tic">${dzIco(t.ico || 'check', 18)}</span>
       <span class="dz-tt"><b>${esc(t.t)}</b><span>${esc(t.s || '')}</span></span>
       ${t.n != null ? `<span class="dz-tn num">${t.n}</span>` : ''}</button>`).join('')
@@ -15363,23 +15311,45 @@ function dzStatus(o){
 }
 
 /* ── 중개사 왼쪽 메뉴 (PC) ── navPartner 가 넓은 화면에서 이것을 낸다 */
-function 파트너옆(active){
-  const own = ownerSide();
-  /* 글자 한 줄은 묶음 이름(운영 메뉴와 같은 .grp) - 영업 · 계약 · 내 사무소 (2026-10-30 '상용 수준') */
-  const 항목 = [
-    ['#/partner/home', '대시보드', 'home', 'h'],
+/* 메뉴는 한 벌이다 (2026-12-24) - 왼쪽 메뉴 · 휴대폰 '전체' 화면 · 바로 찾기가 모두 이것을 읽는다. 자리마다 따로 적어 이름이 갈라졌다.
+   글자 한 줄은 묶음 이름(운영 메뉴와 같은 .grp). 다섯째 칸은 휴대폰 전체 메뉴에 붙는 한 줄 설명 */
+function 파트너메뉴(){
+  const own = ownerSide(), 설명 = {
+    cst:'진행 중인 계약을 표로', ctn:'종류를 고르고 서류로 채우기', ct:'작성 중 · 확정본', cts:'신고 기한 · 잔금 준비', ctrn:'6개월 안에 만기가 오는 임대차',
+    cms:'계약 전 조건 확인 문자', ctp:'자주 쓰는 특약', ctf:'우리 사무소 서식', ctfee:'받은 보수 · 받을 보수' };
+  const 계약 = k => CT_하위메뉴.filter(x => k.includes(x[3])).sort((p, q) => k.indexOf(p[3]) - k.indexOf(q[3])).map(x => [...x, 설명[x[3]]]);
+  return [
+    ['#/partner/home', '대시보드', 'home', 'h', '오늘 할 일과 숫자'],
     '영업',
-    ['#/partner/demands', own ? '맞는 손님' : '1:1 제안', 'users', 'd'],
-    ['#/partner/listings', (ownerSide() ? '내 물건' : '매물장부'), 'building', 'l'],
-    ...(own ? [] : [['#/partner/listings/open', '매물등록', 'list', 'lr']]),
-    ['#/partner/map', '매물지도', 'map', 'lm'],
-    ['#/partner/matching', '매물매칭', 'send', 'p'],
-    ...(own || !권한('room') ? [] : [['#/partner/rooms', '계약 손님', 'chat', 'rm']]),
-    ...(계약막힘() ? [] : ['계약', ...CT_하위메뉴]),
-    '내 사무소',
-    ...(권한('stats') ? [['#/partner/stats', '성과', 'chart', 'st']] : []),
-    ...(own || 직원() ? [] : [['#/partner/settings', '사무소 설정', 'map', 's'], ['#/partner/staff', '직원 · 권한', 'users', 'sf']]),
+    ['#/partner/demands', own ? '맞는 손님' : '1:1 제안', 'users', 'd', '손님 조건 보고 제안하기'],
+    ['#/partner/matching', '매물매칭', 'link', 'p', '내 매물과 맞는 손님'],
+    ['#/partner/listings', 물건이름(), 'building', 'l', own ? '올려둔 물건' : '우리 사무소 물건 전체'],
+    ...(own ? [] : [['#/partner/listings/open', '등록 매물', 'list', 'lr', '손님에게 노출 중 · 노출할 수 있는 매물']]),
+    ['#/partner/map', '매물지도', 'map', 'lm', '지도에서 보기'],
+    ...(own || !권한('room') ? [] : [['#/partner/rooms', '계약 손님', 'chat', 'rm', '초대한 손님과 진행 상황']]),
+    ...(계약막힘() ? [] : ['계약', ...계약(['cst', 'ctn', 'ct', 'cts', 'ctrn']), '계약 도구', ...계약(['cms', 'ctp', 'ctf', 'ctfee'])]),
+    ...(권한('stats') || !(own || 직원()) ? ['내 사무소'] : []),
+    ...(권한('stats') ? [['#/partner/stats', '성과', 'chart', 'st', '제안 · 열람 · 연결']] : []),
+    ...(own || 직원() ? [] : [['#/partner/settings', '사무소 설정', 'gear', 's', '사무소 정보 · 활동 지역 · 알림'], ['#/partner/staff', '직원 · 권한', 'users', 'sf', '초대하고 기능 켜고 끄기']]),
   ];
+}
+/* 휴대폰 전체 메뉴 (2026-12-24) - 아래 탭 다섯 칸에 못 들어가는 화면이 열 개가 넘는데, 대시보드 카드를 거쳐야만 갈 수 있었다 */
+V['#/partner/menu'] = () => {
+  const 묶음 = []; for(const x of 파트너메뉴()) typeof x === 'string' ? 묶음.push([x, []]) : (묶음.length ? 묶음 : (묶음.push(['', []]), 묶음))[묶음.length - 1][1].push(x);
+  묶음.push(['도움', [...(ownerSide() ? [] : [['#/partner/guide', '시작 가이드', 'flag', '', '처음이면 여기부터']]), ['#/partner/help', '도움말', 'help', '', '화면별 사용법'], ['#/ask', '운영사에 문의', 'send', '', '답은 화면과 메일로'], ['#/', '사이트 가기', 'site', '', '손님이 보는 첫 화면']]]);
+  return `
+<div class="scr fade" style="background:var(--n50)">
+  ${navPartner('all')}
+  <div class="pad adm-page am" style="flex:1;padding-top:18px;padding-bottom:28px;width:100%">
+    <h1 class="t" style="font-size:21px;margin:8px 0 14px">전체 메뉴</h1>
+    ${묶음.map(([g, 줄]) => `<section class="am-g">${g ? `<h2>${g}</h2>` : ''}<div class="am-l">${줄.map(([h, n, i, , d]) =>
+      `<a class="am-i" data-go="${h}"><span class="am-ic">${dzIco(i, 20)}</span><span class="am-t"><b>${n}</b><small>${d || ''}</small></span><i class="ar-r" aria-hidden="true"></i></a>`).join('')}</div></section>`).join('')}
+  </div>
+  ${tabbar('all','p')}
+</div>`;
+};
+function 파트너옆(active){
+  const 항목 = 파트너메뉴();
   /* 계약 묶음은 네 칸이 한 줄씩 (2026-10-30 대표님 '계약 - 계약서 작성 · 계약서 목록 · 특약 관리 · 일정·알림').
      계약서 화면들은 navPartner('ct') 로 부른다 - 어느 칸인지는 주소로 가린다. 작성 중인 새 계약서는 '계약서 작성', 연 계약서는 '계약서 목록' */
   const 켬 = active !== 'ct' ? active
@@ -15404,7 +15374,7 @@ function 파트너옆(active){
    adm위치 는 창 제목(document.title)에도 쓴다 - 탭을 여러 개 띄워도 어느 화면인지 보인다 */
 function adm위치(h){
   const 계약 = Object.fromEntries(CT_하위메뉴.map(([주소, 이름]) => [주소, 이름]));
-  if(계약[h]) return [['계약'], [계약[h]]];
+  if(계약[h]) return [[/\/(sms|phrases|forms|fees)$/.test(h) ? '계약 도구' : '계약'], [계약[h]]];
   if(h === '#/partner/contract/new') return [['계약'], ['계약서 작성', '#/partner/contracts/new'], [CT.doc ? ctTitle(CT.doc) : '새 계약서']];
   if(h.startsWith('#/partner/contract/')) return [['계약'], ['계약서 목록', '#/partner/contracts'], [CT.doc ? ctTitle(CT.doc) : '계약서']];
   const 수요 = [ownerSide() ? '맞는 손님' : '1:1 제안', '#/partner/demands'], 물건 = [(ownerSide() ? '내 물건' : '매물장부'), '#/partner/listings'];
@@ -15414,7 +15384,8 @@ function adm위치(h){
   if(h.startsWith('#/partner/demand/')) return [['영업'], 수요, ['손님 조건']];
   if(h.startsWith('#/partner/propose/')) return [['영업'], 수요, ['제안 보내기']];
   if(h === '#/partner/listings') return [['영업'], [(ownerSide() ? '내 물건' : '매물장부')]];
-  if(h === '#/partner/listings/open') return [['영업'], ['매물등록']];
+  if(h === '#/partner/listings/open') return [['영업'], ['등록 매물']];
+  if(h === '#/partner/menu') return [['전체 메뉴']];
   if(h === '#/partner/listing/new') return [['영업'], 물건, [S.editL ? '물건 고치기' : '새로 적기']];
   if(h.startsWith('#/partner/listing/')) return [['영업'], 물건, ['물건 보기']];
   if(h === '#/partner/proposals') return [['영업'], ['1:1 제안', '#/partner/demands'], ['보낸 제안']];
@@ -15470,6 +15441,21 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.24', 날:'2026-12-24', 줄:[ '첫 화면이 훨씬 빨리 뜹니다 - 화면 코드를 다 받기 전에 먼저 보이고, 그 사이 누른 단추도 이어서 움직입니다.',
+    '메뉴 이름을 하나로 맞췄습니다 - 손님: 내 현황 · 맞춤매물 · 매물지도 / 파트너: 등록 매물 · 계약 손님 · 계약 도구 묶음 / 운영: 회원 · 손님 조건 · 매물 · 통계.',
+    '휴대폰 파트너 화면 아래 탭에 ‘전체’ 를 두었습니다 - 매물장부 · 계약현황 · 성과 · 설정까지 한 번에 갑니다.',
+    '운영 메뉴의 숫자는 이제 손댈 것만 셉니다.',
+    '운영 · 파트너 대시보드 새 모양 - 숫자를 한 판에 모으고, 흐름은 날마다 막대로, 목록 앞에는 날짜 · 일치율 · 거래 종류를 · 운영 화면은 확인할 일부터 · 휴대폰에서 잘리던 브리핑 정리',
+'첫 화면 - 새로 꾸몄습니다. 내가 건 조건과 도착한 제안을 크게 보여 드리고, 네 가지 장점을 그림으로 바꿨습니다',
+    '조건 접수 - 본인확인을 마친 접수가 저장되지 않던 문제를 고쳤습니다',
+    '제안 · 맞춤매물 - 동 칸에 섞어 적은 호수(‘101(1203호)’ · ‘101~1203’)가 손님에게 보일 수 있던 것을 막고, 넓은 지역(‘하남 어디든’ · 시 · 구)을 고른 손님도 맞춤매물을 받습니다. 매매 제안은 ‘매매’로 보입니다',
+    '계약서 - 두 사람이 같은 계약서를 고치면 나중 저장이 앞 내용을 말없이 덮던 것을 알려 줍니다 · 1차 · 2차 중도금 칸을 잠깐 비워도 3차 이상이 지워지지 않습니다 · 갱신계약에 옛 중도금이 남지 않습니다 · 확정 시각을 한국 시간으로 보입니다',
+    '자격 확인 - 등록번호를 접수한 뒤에는 ‘확인 중’으로 보이고, 운영팀에 접수 알림이 갑니다',
+    '아이디 · 비밀번호 찾기 - 실제로 보내지 않으면서 ‘보냈습니다’라고 하던 화면을 문의 안내로 바꿨습니다',
+    '지어낸 숫자를 걷었습니다 - 조건 완화 화면의 실거래 건수 · 설정의 이번 주 새 조건 · 제안의 사진 장수',
+    '키보드로 동의 칸과 계약현황 줄을 누를 수 있습니다 · 통신이 끊겼을 때 쉬지 않고 다시 부르던 것을 고쳤습니다',
+    '중개보수 - 확인·설명서의 계에 부가세를 더하고, 전용 85㎡가 넘는 오피스텔은 0.9% 이내로 계산합니다',
+    '정리 - 탈퇴 · 삭제 때 파일을 못 지우면 다음 날 다시 지웁니다 · 백업에 직원 이름 · 메일을 잠가서 담습니다' ] },
   { v:'26.12.22.3', 날:'2026-12-22', 줄:[ '개인정보 처리방침 · 공지사항 - 계약 대화방에 올린 사진과 파일은 잔금 1년 뒤 먼저 지운다는 내용을 더했습니다(12월 29일 적용)' ] },
   { v:'26.12.22.2', 날:'2026-12-22', 줄:[ '개인정보 처리방침 - 중개사 계약서(잔금일부터 5년) · 매물 의뢰인 정보(접수일부터 3년) · 백업(7일치) 보관 기간을 적었습니다. 12월 29일부터 적용하고, 공지사항에도 알립니다' ] },
   { v:'26.12.22', 날:'2026-12-22', 줄:[ '임시 백업 (운영) - 매일 새벽 백업에 1:1 문의와 답도 담습니다. 내용은 암호화된 그대로 담깁니다', '아침 보고 (운영) - ‘진행해야 할 것’에서 이미 반영된 약관 · 개인정보처리방침 개정안 항목을 뺐습니다' ] },
@@ -16258,6 +16244,17 @@ const BK_변경 = [
   { v:'26.10.15', 날:'2026-10-15', 줄:[ '걸어 둔 조건 고치기 - 고친 조건을 중개사에게 표시' ] },
 ];
 const BK_VER = BK_변경[0];
+/* 배포본의 화면 코드에는 맨 앞 하나만 싣는다(tools/빌드.mjs 가 나머지를 /app/ver.<지문>.json 으로 떼고 BK_변경파일 을 채운다) -
+   모든 방문자가 쓰지 않는 글 170KB 를 받고 있었다 (2026-12-24 속도). 업데이트 내역을 열 때 받는다. 원본에서는 빈 값이라 그대로 다 있다 */
+const BK_변경파일 = '';
+let BK_변경받음 = !BK_변경파일;
+async function 변경불러오기(){
+  if(BK_변경받음) return;
+  try{ const r = await fetch(BK_변경파일), j = r.ok ? await r.json() : null; if(!Array.isArray(j)) throw 0;
+    BK_변경.splice(1, BK_변경.length, ...j); BK_변경받음 = true; if(S.modal && S.modal.type === 'ver') S.modal.err = '';
+  }catch(_){ if(S.modal && S.modal.type === 'ver') S.modal.err = '지난 내역을 불러오지 못했습니다 - 창을 닫았다 다시 열어 주세요.'; }
+  if(S.modal && S.modal.type === 'ver') render();
+}
 const 버전날짜 = d => { const [y, m, n] = String(d).split('-').map(Number); return `${y}. ${m}. ${n}.`; };
 function 버전칸(){
   return `<div class="dz-ver">
@@ -16371,10 +16368,7 @@ const CK = { q: '', i: 0, rows: [] };
 function 바로찾기목록(q){
   const 낮 = String(q || '').trim().toLowerCase(), 맞나 = t => !낮 || String(t || '').toLowerCase().includes(낮);
   const own = ownerSide(), 묶음 = [];
-  const 메뉴 = [['#/partner/home', '대시보드', 'home'], ['#/partner/demands', own ? '맞는 손님' : '1:1 제안', 'users'], ['#/partner/matching', '매물매칭', 'send'], ['#/partner/listings', '내 물건', 'building'],
-    ...(권한('listing') ? [['#/partner/listing/new', '물건 올리기', 'building']] : []), ['#/partner/proposals', '보낸 제안', 'send'], ...(own || !권한('room') ? [] : [['#/partner/rooms', '계약 손님', 'chat']]),
-    ...(계약막힘() ? [] : CT_하위메뉴.map(([h, t, i]) => [h, t, i || 'doc'])), ...(권한('stats') ? [['#/partner/stats', '성과', 'chart']] : []),
-    ...(own || 직원() ? [] : [['#/partner/settings', '사무소 설정', 'map']]), ['#/account', '마이페이지', 'user']];
+  const 메뉴 = [...파트너메뉴().filter(x => typeof x !== 'string'), ...(권한('listing') ? [['#/partner/listing/new', '물건 올리기', 'building']] : []), ['#/partner/proposals', '보낸 제안', 'send'], ['#/account', '마이페이지', 'user'], ['#/partner/help', '도움말', 'help']];
   묶음.push(['바로 가기', 메뉴.filter(([, t]) => 맞나(t)).slice(0, 낮 ? 6 : 8).map(([h, t, i]) => ({ t, s: '', ico: i, go: h }))]);
   if(낮){
     묶음.push(['손님 조건', (S.demands || []).filter(d => 맞나([d.region, d.deal, ...(d.lines || [])].join(' '))).slice(0, 5)
@@ -16478,10 +16472,10 @@ function dz브리핑(할일){
   const 순 = { 급함: 0, 소식: 1, 할일: 2 }, 칩 = 목록.slice().sort((p, q) => 순[p.종류] - 순[q.종류]).slice(0, 3);
   const { 때 } = dzNow();
   return `<section class="brief" aria-label="오늘의 브리핑">
-    <span class="brief-k">${dzIco('spark', 14)}오늘의 브리핑 · <span class="num">${esc(때)}</span></span>
+    <span class="brief-k">오늘의 브리핑 · <span class="num">${esc(때)}</span></span>
     <h2 class="brief-h">${esc(첫줄)} <b>${esc(둘째)}</b></h2>
     ${칩.length ? `<div class="brief-chips">${칩.map((x, i) => `<button type="button" class="brief-c" style="--i:${i}" ${x.act ? `data-act="${x.act}" data-v="${esc(x.v || '')}"` : `data-go="${esc(x.go || '#/partner/home')}"`} data-ntid="${esc(x.id)}">
-      <span class="brief-ci ${x.종류 === '급함' ? 'hot' : ''}">${dzIco(x.ico || 'list', 17)}</span><span class="brief-ct"><b>${esc(x.t)}</b><span>${esc(x.s || '')}</span></span>${dzIco('chev', 16)}</button>`).join('')}</div>` : ''}
+      <span class="brief-ci ${x.종류 === '급함' ? 'hot' : ''}">${dzIco(x.ico || 'list', 19)}</span><span class="brief-ct"><b>${esc(x.t)}</b><span>${esc(x.s || '')}</span></span>${dzIco('chev', 16)}</button>`).join('')}</div>` : ''}
   </section>`;
 }
 
@@ -16539,7 +16533,8 @@ function 파트너현황계산(){
     잔금칸(오늘잔금, '오늘 잔금 - 완료 확인', '잔금을 마쳤으면 일정·체크에서 진행 상태를 완료로 바꾸세요'),
     잔금칸(준비물전, '잔금 준비물 안내', '잔금 10일 안 - 매도인 · 매수인께 준비물을 알려 주세요(준비서류 이미지나 문자)'),
     ...(계약막힘() ? [] : ct의무할일(계약)),
-    (!S.agent || S.agent.status !== 'approved') && !직원() ? { t:'자격 확인 마치기', s:'등록번호를 확인하면 손님 조건 전문이 열립니다', ico:'check', go:'#/partner/verify' } : null,
+    (!S.agent || S.agent.status !== 'approved') && !직원() ? 자격접수됨() ? { t:'자격 확인 중', s:'등록번호를 받았습니다 - 담당자가 확인하면 손님 조건 전문이 열립니다', ico:'check', go:'#/partner/verify' }
+      : { t:'자격 확인 마치기', s:'등록번호를 확인하면 손님 조건 전문이 열립니다', ico:'check', go:'#/partner/verify' } : null,
     (() => { const 새맞음 = 수요.filter(d => d.createdAt && Date.now() - Date.parse(d.createdAt) < 3 * 864e5 && d.slotsLeft > 0 && !d.mine && (S.listings || []).length && listingsFor(d).length);
       return 새맞음.length && 권한('propose') ? { t:'내 물건과 맞는 새 손님', s:'최근 3일 새로 걸린 조건 - 적합도가 높은 물건으로 제안해 보세요', n:새맞음.length, ico:'home',
         go: 새맞음.length === 1 ? `#/partner/demand/${새맞음[0].id}` : '#/partner/demands' } : null; })(),
@@ -16604,16 +16599,16 @@ function dz실적(계약){
 }
 /* 사무소 메모 (2026-11-10 파트너 기획 대시보드 'memo - 사무소 직원끼리만') - 서버 settings.memo. 쓰다 멈추면 저장 */
 const MEMO = { t: '', loaded: false, busy: false, s: '' };
-function memoLoad(){ if(MEMO.busy || !세션있음()) return; MEMO.busy = true;
+function memoLoad(){ if(MEMO.busy || !세션있음()) return; MEMO.busy = true; MEMO.err = false;
   ctPost({ what:'memo' }).then(({ ok, j }) => { MEMO.busy = false; MEMO.loaded = true; if(ok){ MEMO.t = j.memo || ''; MEMO.need = !!j.need; } else MEMO.err = true;
-    if(S.route === '#/partner/home' && document.activeElement?.dataset?.in !== 'dz-memo') render(); }).catch(() => { MEMO.busy = false; MEMO.loaded = true; MEMO.err = true; }); }
+    if(S.route === '#/partner/home' && document.activeElement?.dataset?.in !== 'dz-memo') render(); }).catch(() => { MEMO.busy = false; MEMO.loaded = true; MEMO.err = true; if(S.route === '#/partner/home') render(); }); }
 let memoT = 0;
 function memoTyped(v){ MEMO.t = v; clearTimeout(memoT); const s = document.querySelector('#app [data-memo-s]'); if(s) s.textContent = '쓰는 중…';
   memoT = setTimeout(async () => { const { ok, j } = await ctPost({ what:'memo-save', memo: MEMO.t }).catch(() => ({ ok:false, j:{} }));
     const el = document.querySelector('#app [data-memo-s]'); if(el) el.textContent = ok ? '저장했습니다' : (j.error || '저장하지 못했습니다'); }, 900); }
 function dz메모(){
   if(!MEMO.loaded && !MEMO.busy && 세션있음()) setTimeout(memoLoad);
-  return `<section class="dz-card dz-memo" aria-label="사무소 메모"><div class="dz-chh"><b class="dz-ct">사무소 메모</b><span class="dz-memo-s" data-memo-s>${MEMO.need ? '준비 중입니다' : '사무소 직원끼리만 보입니다'}</span></div>
+  return `<section class="dz-card dz-memo" aria-label="사무소 메모"><div class="dz-chh"><b class="dz-ct">사무소 메모</b><span class="dz-memo-s" data-memo-s>${MEMO.need ? '준비 중입니다' : MEMO.err ? '불러오지 못했습니다 <button type="button" class="tapx" data-act="memo-re" style="color:var(--ind);font-weight:700">다시 불러오기</button>' : '사무소 직원끼리만 보입니다'}</span></div>
     <textarea class="inp" rows="4" maxlength="2000" data-in="dz-memo" placeholder="자유 메모 - 사무소 직원끼리만 보입니다" ${!MEMO.loaded || MEMO.need || MEMO.err ? 'disabled' : ''} aria-label="사무소 메모">${esc(MEMO.t)}</textarea></section>`;
 }
 /* 대시보드 위 '잔금 완료하셨나요?' - 완료 · 아직(1시간 뒤) */
@@ -16677,14 +16672,13 @@ function dz계약현황(계약){
   const 수 = k => 대상.filter(r => 상태(r) === k).length;
   const 다음 = r => ct일정목록(r, 설정).find(e => e.날 >= 오늘 && !e.마침) || null;
   const 줄들 = 대상.map(r => ({ r, e: 다음(r) })).sort((a, b) => (a.e ? a.e.날 : '9999') < (b.e ? b.e.날 : '9999') ? -1 : 1).slice(0, 4);
-  const 날 = d => `${+d.slice(5, 7)}.${+d.slice(8)}`;
   return `<section class="dz-card dz-cst" aria-label="계약현황">
     <div class="dz-chh"><b class="dz-ct">계약현황</b><span class="dz-cst-n">${[['doing', '진행중'], ['ready', '준비'], ['hold', '보류']].map(([k, t]) => `<span class="badge ${k === 'hold' ? 'b-warn' : k === 'doing' ? 'b-ind' : 'b-mute'}">${t} <b class="num">${수(k)}</b></span>`).join('')}</span>
       <a class="dz-more" data-go="#/partner/contracts">전체 보기<i class="ar-r" aria-hidden="true"></i></a></div>
     ${줄들.length ? 줄들.map(({ r, e }) => `<a class="dz-row" data-act="ct-open" data-v="${esc(r.id)}">
-      <span class="dz-av">${dzIco('doc', 18)}</span>
+      ${dz날칸(오늘, e && e.날)}
       <span class="dz-rt"><b>${esc(r.title || '소재지 미입력')}</b><span>${esc(CT_진행[상태(r)] || '')} · ${esc(ctTitle(r).replace(/계약서$/, ''))} · ${esc(CT_거래유형[ct거래(r)] || '')}</span></span>
-      <span class="dz-rw">${e ? `<b class="num${ct날차(오늘, e.날) <= 7 ? ' soon' : ''}">${날(e.날)}</b> ${esc(e.이름 || '')}` : '<span class="mute">다음 일정 없음</span>'}</span></a>`).join('')
+      <span class="dz-rw">${e ? `<b>${esc(e.이름 || '')}</b>` : ''}</span></a>`).join('')
       : `<p class="dz-calm">진행 중인 계약이 없습니다. 계약서를 만들면 다음 일정과 함께 여기에 모입니다.</p>`}
   </section>`;
 }
@@ -16696,9 +16690,9 @@ function dz매칭(진짜){
     <div class="dz-chh"><b class="dz-ct">매칭된 물건</b><span class="dz-cs">손님 조건과 80점 이상 맞는 내 매물에 ‘보고 싶어요’</span>
       <a class="dz-more" data-go="#/partner/proposals">전체 보기<i class="ar-r" aria-hidden="true"></i></a></div>
     ${줄.length ? 줄.map(p => `<a class="dz-row" data-go="#/partner/proposals">
-      <span class="dz-av">${dzIco('home', 18)}</span>
-      <span class="dz-rt"><b>${esc(p.title)}</b><span>${p.cust ? `${esc(p.cust)} · 연결됨` : esc(p.status || '')}${p.line ? ` · ${esc(p.line)}` : ''}</span></span>
-      <span class="dz-rw">${p.score ? `<b class="num">${p.score}%</b> 일치` : ''}</span></a>`).join('')
+      <span class="dz-av on">${p.score ? `<b class="num">${p.score}%</b><small>일치</small>` : dzIco('home', 18)}</span>
+      <span class="dz-rt"><b>${esc(p.title)}</b><span>${p.cust ? `${esc(p.cust)} · 연결됨` : esc({ sent:'아직 안 열림', viewed:'열어 봄', selected:'연결됨', rejected:'선택 안 함', expired:'기한 지남', withdrawn:'회수함' }[p.status] || '')}${p.line ? ` · ${esc(p.line)}` : ''}</span></span>
+      <i class="ar-r dz-rw" aria-hidden="true"></i></a>`).join('')
       : `<p class="dz-calm">아직 없습니다. 매물장부에서 ‘노출하기’를 켜 두면, 조건이 맞는 손님이 ‘보고 싶어요’를 누를 때 여기에 모입니다.</p>`}
   </section>`;
 }
@@ -16726,6 +16720,7 @@ V['#/partner/home'] = () => {
   S.dzOpen = true; S.dzWait0 = 0;
   const { 수요, 물건, 진짜, 열람, 열람분모, 연결, 안읽힘, 계약, 작성중, 날인, days, 보냄, 열림, 앞7, 뒤7, 할일, 잔금물음 } = 파트너현황();
   const 승인 = S.agent && S.agent.status === 'approved';
+  const 거래칸 = d => { const w = String(d.deal || '').split(/[\s·,/]+/)[0]; return w && w.length <= 3 ? `<b>${esc(w)}</b>` : dzIco(NONHOME(d.kind) ? 'building' : 'home', 18); };
   const 숨 = dz숨김();   /* 사무소 설정 › 기능에서 끈 카드 (2026-11-13 A4) */
 
   return `
@@ -16738,52 +16733,45 @@ V['#/partner/home'] = () => {
     ${dz파기관리()}
     ${가이드카드HTML()}
     ${직원() && !(CF.loaded && CF.certOk) ? cfCardHTML() : ''}
+    <div class="dz-k4 k6">
+      ${dzKpi({ ico:'users', cap: ownerSide() ? '맞는 손님' : '내 지역에 걸린 조건', v: S.feedAt ? 수요.length : null, go:'#/partner/demands' })}
+      ${dzKpi({ ico:'send', cap:'보낸 제안', v: 진짜.length, go:'#/partner/proposals', pill: dzPill(뒤7 - 앞7), sub:'지난 7일 · 그 앞 7일 대비' })}
+      ${dzKpi({ ico:'link', cap:'연결된 손님', v: 연결.length, go:'#/partner/proposals', sub: 진짜.length ? `열람 ${열람}건` : '' })}
+      ${계약막힘() ? dzKpi({ ico:'clock', cap:'아직 안 열린 제안', v: 안읽힘, go:'#/partner/proposals', sub:'손님이 보기 전입니다' })
+      : dzKpi({ ico:'doc', cap:'계약서', v: CT.list ? 계약.length : null, go:'#/partner/contracts', sub: CT.list ? `확정본 ${날인} · 작성 중 ${작성중}` : '' })}
+      ${dzKpi({ ico:'building', cap: ownerSide() ? '올려둔 물건' : '매물장부', v: 물건.length, go:'#/partner/listings', sub: 물건.some(l => l.vis === 'open') ? `노출 ${물건.filter(l => l.vis === 'open' && l.status === 'active').length} · 장부만 ${물건.filter(l => !(l.vis === 'open' && l.status === 'active')).length}` : '맞는 손님과 늘 대조합니다' })}
+      ${dzKpi({ ico:'eye', cap:'열람률', v: 열람분모 ? `${Math.round(열람 / 열람분모 * 100)}%` : '-', go:'#/partner/stats', sub: 진짜.length ? '보낸 제안 중 손님이 연 비율' : '첫 제안을 보내면 계산됩니다' })}
+    </div>
     <div class="dz-grid">
       <div class="dz-col">
-        <div class="dz-k4">
-          ${dzKpi({ ico:'users', cap: ownerSide() ? '맞는 손님' : '내 지역에 걸린 조건', v: S.feedAt ? 수요.length : null, go:'#/partner/demands' })}
-          ${dzKpi({ ico:'send', cap:'보낸 제안', v: 진짜.length, go:'#/partner/proposals', pill: dzPill(뒤7 - 앞7), sub:'지난 7일 · 그 앞 7일 대비' })}
-          ${dzKpi({ ico:'link', cap:'연결된 손님', v: 연결.length, go:'#/partner/proposals', sub: 진짜.length ? `열람 ${열람}건` : '' })}
-          ${계약막힘() ? dzKpi({ ico:'clock', cap:'아직 안 열린 제안', v: 안읽힘, go:'#/partner/proposals', sub:'손님이 보기 전입니다' })
-            : dzKpi({ ico:'doc', cap:'계약서', v: CT.list ? 계약.length : null, go:'#/partner/contracts', sub: CT.list ? `확정본 ${날인} · 작성 중 ${작성중}` : '' })}
-        </div>
-        <div class="dz-r2">
-          <div class="dz-stack">
-            ${dzKpi({ ico:'building', cap: ownerSide() ? '올려둔 물건' : '매물장부', v: 물건.length, go:'#/partner/listings', sub: 물건.some(l => l.vis === 'open') ? `노출 ${물건.filter(l => l.vis === 'open' && l.status === 'active').length} · 장부만 ${물건.filter(l => !(l.vis === 'open' && l.status === 'active')).length}` : '맞는 손님과 늘 대조합니다' })}
-            ${dzKpi({ ico:'eye', cap:'열람률', v: 열람분모 ? `${Math.round(열람 / 열람분모 * 100)}%` : '-', go:'#/partner/stats', sub: 진짜.length ? '보낸 제안 중 손님이 연 비율' : '첫 제안을 보내면 계산됩니다' })}
-          </div>
           <div class="dz-card dz-chart">
-            <div class="dz-chh"><b class="dz-ct">제안 흐름</b><span class="dz-leg"><i class="a"></i>보낸 제안 ${보냄.reduce((a,b)=>a+b,0)}<i class="b"></i>그중 열람 ${열림.reduce((a,b)=>a+b,0)}</span><span class="dz-cs">최근 14일 · 보낸 날 기준</span></div>
-            ${보냄.some(Boolean) ? `${dzLine([{ name:'보낸 제안', v:보냄 }, { name:'열람', v:열림 }])}
-            <div class="axis">${days.map((x, i) => `<span>${i === 13 ? '오늘' : i === 0 || x.lab === '1' ? `${x.mon}/${x.lab}` : (i % 2 ? '' : x.lab)}</span>`).join('')}</div>`
+            <div class="dz-chh"><b class="dz-ct">제안 흐름</b><span class="dz-leg"><span><i class="b"></i>보낸 제안 <b class="num">${보냄.reduce((a,b)=>a+b,0)}</b></span><span><i></i>그중 열람 <b class="num">${열림.reduce((a,b)=>a+b,0)}</b></span></span><span class="dz-cs">최근 14일 · 보낸 날 기준</span></div>
+            ${보냄.some(Boolean) ? dzBars([{ name:'보낸 제안', v:보냄 }, { name:'열람', v:열림 }], days, { 겹: true, 좁게: isMo() })
             /* 14일 동안 0 이면 바닥에 붙은 선 하나만 남는다 - 빈 그래프 대신 무엇을 하면 채워지는지 알려 준다 (2026-11-08 디자인) */
             : dzEmpty('최근 14일 동안 보낸 제안이 없습니다', '맞는 손님에게 제안을 보내면 보낸 수와 열람 수가 날마다 그려집니다.',
                 '<button type="button" class="btn sec sm" data-go="#/partner/demands">맞는 손님 보기</button>')}
           </div>
-        </div>
         ${계약막힘() || 숨.has('cst') ? '' : dz계약현황(계약)}
         ${숨.has('mtc') ? '' : dz매칭(진짜)}
         ${계약막힘() || 숨.has('perf') ? '' : dz실적(계약)}
         ${숨.has('recent') ? '' : `<div class="dz-card dz-recent">
           <div class="dz-chh"><b class="dz-ct">새로 걸린 조건</b><a class="dz-more" data-go="#/partner/demands">전체 보기<i class="ar-r" aria-hidden="true"></i></a></div>
-          ${수요.length ? 수요.slice(0, 6).map(d => `<a class="dz-row" data-go="#/partner/demand/${esc(d.id)}">
-            <span class="dz-av">${dzIco(NONHOME(d.kind) ? 'building' : 'home', 18)}</span>
+          ${수요.length ? `<div class="dz-2c">${수요.slice(0, 6).map(d => `<a class="dz-row" data-go="#/partner/demand/${esc(d.id)}">
+            <span class="dz-av">${거래칸(d)}</span>
             <span class="dz-rt"><b>${esc(d.region)}</b><span>${esc(d.deal || '')} · ${esc((d.lines || [])[0] || '')}</span></span>
-            <span class="dz-rw">${esc(d.at || '')}</span></a>`).join('')
+            <span class="dz-rw">${esc(d.at || '')}</span></a>`).join('')}</div>`
           : !S.feedAt ? 뼈대('lines', 3) : `<p class="dz-calm">아직 내 지역에 걸린 조건이 없습니다. 활동 지역을 넓히면 더 보입니다.</p>`}
         </div>`}
       </div>
       <aside class="dz-aside">
-        ${dzStatus(승인
-          ? { t:'자격 확인', state:'확인 완료', pct:100, note:'손님 조건 전문과 연락 연결을 모두 쓸 수 있습니다.' }
-          : { t:'자격 확인', state: S.agent ? '확인 중' : '가입 전', pct: S.agent ? 55 : 10,
+        ${승인 ? '' : dzStatus({ t:'자격 확인', state: S.agent ? '확인 중' : '가입 전', pct: S.agent ? 55 : 10,
               note:'등록번호를 공공데이터로 확인하면 손님 조건 전문이 열립니다.', btn:'자격 확인하기', go:'#/partner/verify' })}
-        ${계약막힘() || 숨.has('cal') ? '' : dz달력(계약)}
-        ${숨.has('memo') ? '' : dz메모()}
         ${dzTodo(할일, '지금 손댈 일은 없습니다. 새 조건이 오면 알려 드립니다.', dz바로가기())}
+        ${계약막힘() || 숨.has('cal') ? '' : dz달력(계약)}
         ${계약막힘() || 숨.has('sms') ? '' : (() => { if(!CS.loaded && 세션있음()) setTimeout(csLoad);
           return `<div class="dz-card cs-dz"><div class="dz-chh"><b class="dz-ct">계약체결 문자</b><a class="dz-more" data-go="#/partner/contracts/sms">틀 고치기<i class="ar-r" aria-hidden="true"></i></a></div>
           <div class="cs-dz-b">${cs틀들().filter(t => !t.hidden).map(t => `<button type="button" class="btn tool sm" data-act="cs-go" data-v="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div></div>`; })()}
+        ${숨.has('memo') ? '' : dz메모()}
       </aside>
     </div>
   </div>
@@ -18030,6 +18018,7 @@ async function ctRenew(id){
   d.period = { ...(d.period || {}), handover: d.period && d.period.to ? ct다음날(d.period.to) : '', to: '' };
   /* 기존 계약에서 낸 보증금으로 이번 계약금을 낸 것으로 한다 - 잔금은 늘어난 만큼만 나온다(파트너 리뷰) */
   d.deal = { ...(d.deal || {}), down: +(원.deal && 원.deal.deposit) || 0, mid: 0, midDate: '', balanceDate: '' };
+  for(const k of ['mid2', 'mid2Date', 'mid2On', 'mids']) delete d.deal[k];   /* 옛 2차 이상 중도금 줄이 갱신 계약서에 찍히지 않게 (2026-12-23) */
   d.contractDate = '';
   d.renewOf = { id, contractDate: 원.contractDate || '', title: j.row.title || '',
     from: (원.period && 원.period.handover) || '', to: (원.period && 원.period.to) || '',
@@ -18090,7 +18079,7 @@ function ctOpen(id){
     /* 그 사이 다른 계약서로 옮겨 갔으면 늦게 온 답으로 지금 화면을 덮지 않는다 */
     if((location.hash || '') !== '#/partner/contract/' + id) return;
     if(!ok){ CT.err = j.error || '계약서를 불러오지 못했습니다'; CT.need = j.need || ''; render(); return; }
-    CT.id = j.row.id; CT.row = j.row; CT.doc = j.row.doc; CT.dirty = false; CT.mode = 'edit'; CT.prevId = null; CT.field = false;
+    CT.id = j.row.id; CT.row = j.row; CT.doc = j.row.doc; CT.dh = j.dh || ''; CT.dirty = false; CT.mode = 'edit'; CT.prevId = null; CT.field = false;
     CT.track = j.row.track && typeof j.row.track === 'object' ? j.row.track : {}; CT.need32 = !!j.need32;
     CT.filled = new Set(); CT.scan = null; CT.scanWarn = [];
     render();
@@ -18138,6 +18127,7 @@ async function ctSave(silent){
      (올린 계약서면 같은 소재지의 매매계약서가 겹쳤다), 밑줄 칸에 적은 글은 그 계약서에 들지도 않았다. 인쇄 · PDF 로 남긴다 */
   if(CT.빈쓰기 && CT.빈쓰기 === CT.doc){ if(!silent) toast('빈 양식은 저장하지 않습니다 - ‘이 서류 인쇄’로 인쇄하거나 PDF 로 남겨 주세요'); return false; }
   if(CT.row && CT.row.status === 'sealed') return false;
+  { const D = CT.doc.deal; if(D && D.mids && !(+D.mid && +D.mid2)) delete D.mids; }   /* 숨은 3차 이상이 남지 않게 */
   CT.saving = true; render();
   /* 보낸 뒤에도 계속 적을 수 있다 - 보낼 때의 판 번호를 적어 두고, 답이 왔을 때 그 사이 고친 게 있으면
      '저장됨' 으로 바꾸지 않는다(그대로 확정하면 고치기 전 판이 잠긴다) */
@@ -18145,10 +18135,13 @@ async function ctSave(silent){
   const 제안 = (CT.row && CT.row.proposal_id) || CT.fromProposal || null;
   try{
     const { ok, j } = await ctPost({ what:'contract-save', id: CT.id || undefined, form: 문서.form, doc: 문서,
-      proposal_id: 제안 || undefined, prev_id: !CT.id && CT.prevId ? CT.prevId : undefined });
+      proposal_id: 제안 || undefined, prev_id: !CT.id && CT.prevId ? CT.prevId : undefined, dh: CT.id && CT.dh || undefined });
     CT.saving = false;
     if(CT.doc !== 문서){ render(); return false; }   /* 그 사이 다른 계약서를 열었다 */
+    /* 다른 사람이나 다른 기기가 먼저 고쳤다 - 한 번 더 누르면 덮어쓴다 (2026-12-23) */
+    if(!ok && j.conflict){ if(!silent) CT.dh = ''; render(); toast(silent ? '다른 곳에서 이 계약서를 먼저 고쳤습니다 - ‘임시저장’을 눌러 확인해 주세요' : '다른 곳에서 이 계약서를 먼저 고쳤습니다 - 새로 열어 확인하시거나, 지금 내용으로 덮어쓰려면 임시저장을 한 번 더 눌러 주세요'); return false; }
     if(!ok){ CT.need = j.need || ''; render(); toast(j.error || '저장하지 못했습니다'); return false; }
+    CT.dh = j.dh || '';
     const 새것 = !CT.id;
     CT.id = j.id; CT.prevId = null; CT.dirty = (CT.rev || 0) !== 판;
     CT.row = { ...(CT.row||{}), id: j.id, status:'draft', updated_at: j.updated_at, form: 문서.form, proposal_id: 제안 };
@@ -19411,8 +19404,8 @@ V['#/partner/rooms'] = (id, side) => {
 <div class="scr fade" style="background:var(--n50)">
   ${navPartner('rm')}
   <div class="pad adm-page" style="flex:1;padding-top:${isMo()?18:28}px;padding-bottom:24px;width:100%;display:flex;flex-direction:column;gap:14px">
-    ${isMo() && 키 ? '' : `<div><h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:8px">손님 대화</h1>
-      <p class="sub" style="font-size:14.5px">계약하는 손님과 체결문자 뒤부터 잔금까지 이어지는 대화를 모읍니다. 당사자마다 방이 따로라 매도인과 매수인은 서로의 대화를 보지 못합니다.</p></div>`}
+    ${isMo() && 키 ? '' : `<div><h1 class="t" style="font-size:${isMo()?21:25}px;margin-top:8px">계약 손님</h1>
+      <p class="sub" style="font-size:14.5px">${RM_대화 ? '' : '새 대화는 받지 않고 예전 대화와 초대한 손님만 봅니다. '}계약하는 손님과 체결문자 뒤부터 잔금까지 이어지는 대화를 모읍니다. 당사자마다 방이 따로라 매도인과 매수인은 서로의 대화를 보지 못합니다.</p></div>`}
     <div class="rm-lay${키 ? ' has' : ''}">${isMo() && 키 ? '' : 왼쪽}${오른쪽}</div>
   </div>
   ${tabbar('rm','p')}
@@ -19436,7 +19429,7 @@ function ct방HTML(doc){
           ${보조 ? '' : 들 ? `<button type="button" class="btn tool sm" data-act="rm-kick" data-v="${k}">${CT.rmKick === CT.id + '|' + k ? '한 번 더 누르면 내보냅니다' : '내보내기'}</button>`
             : `<button type="button" class="btn tool sm" data-act="rm-invite" data-v="${k}">초대 링크</button>`}
           ${보조 ? '' : 대 ? `<button type="button" class="btn tool sm" data-act="rm-kick-p" data-v="${k}">${CT.rmKick === CT.id + '|p' + k ? '한 번 더 누르면 내보냅니다' : '대리인 내보내기'}</button>`
-            : `<button type="button" class="btn tool sm" data-act="rm-invite-p" data-v="${k}" title="본인 대신 계약을 챙기는 분 한 명 - 같은 방에서 대화합니다">대리인 초대</button>`}</span></li>`; }).join('')}</ul>
+            : `<button type="button" class="btn tool sm" data-act="rm-invite-p" data-v="${k}" title="본인 대신 계약을 챙기는 분 한 명 - 같은 계약 일정을 봅니다">대리인 초대</button>`}</span></li>`; }).join('')}</ul>
       ${보조 || !(방.n != null) ? '' : `<button type="button" class="btn tool sm" data-act="rm-cut">${CT.rmKick === CT.id + '|*' ? '한 번 더 누르면 모두 끊습니다' : '나간 초대 링크 모두 끊기'}</button>`}
       <label class="pl-chk${ct트랙().docOpen ? ' on' : ''}"><input type="checkbox" data-act="ctk-docopen" ${ct트랙().docOpen ? 'checked' : ''} ${보조 ? 'disabled' : ''}>
         <span><b>손님 화면에 계약서 공개${ct트랙().docOpen ? ` <i class="ok">${esc(String(ct트랙().docOpen).replace(/-/g, '.'))}부터</i>` : ''}</b><small>날인까지 끝나면 켜 주세요. 손님이 요청하면 확정 전에도 켤 수 있고, 확정하면 손님 화면도 확정본으로 바뀝니다. 켜기 전에는 손님에게 계약서가 보이지 않습니다.</small></span></label>`}</div>`;
@@ -19576,7 +19569,7 @@ function rm내방HTML(){
   /* 가입한 손님 누구나 (2026-11-24 대표님 '가입한 손님도 대시보드 보게') - 계약이 아직 없으면 안내와 바로 가기 */
   if(!RM.mine.length) return `<section class="card acc-row"><div class="acc-l"><h2>내 계약</h2><p>진행 단계와 일정 · 계약서</p></div><div class="acc-r gm-wrap">
     <p class="sub" style="margin:0;line-height:1.7">아직 진행 중인 계약이 없습니다. 계약하면 중개사무소가 보내는 초대 링크로 이 칸에서 계약 일정과 계약서를 확인합니다.</p>
-    <div class="hm-3 gm-go3">${[['bell', '1:1 제안', '내 조건 · 받은 제안', '#/my'], ['target', '매물매칭', '내 조건에 맞는 매물', '#/matched'], ['search', '직접 매물찾기', '지도에서 둘러보기', 'map-all']].map(([g, t, d, h]) =>
+    <div class="hm-3 gm-go3">${[['bell', '1:1 제안', '중개사가 보낸 제안', '#/inbox'], ['target', '맞춤매물', '내 조건에 맞는 매물', '#/matched'], ['map', '매물지도', '지도에서 직접 찾기', 'map-all']].map(([g, t, d, h]) =>
       `<a class="hm-3i" ${h === 'map-all' ? 'data-act="mp-all"' : `data-go="${h}"`}><span class="hm-3g">${hm그림(g, 20)}</span><span><b>${t}</b><small>${d}</small></span></a>`).join('')}</div></div></section>`;
   const 진행 = RM.mine.filter(r => !gm끝남(r)), 지난 = RM.mine.filter(gm끝남), 오늘 = gm오늘();
   const 카드 = r => { const 다음 = (r.steps || []).find(s => !s.됨 && s.날 >= 오늘), n = 다음 ? Math.round((Date.parse(다음.날) - Date.parse(오늘)) / 864e5) : null;
@@ -20373,7 +20366,7 @@ async function ctQuickSave(){
   const m = S.modal; if(!m || m.type !== 'ct-quick' || m.busy) return;
   const f = m.f, 날 = ct빠른날, 글 = (v, n) => String(v || '').trim().slice(0, n);
   if(!m.id && !글(f.road, 200) && !글(f.an, 40) && !글(f.bn, 40)) return toast('소재지나 당사자 이름 가운데 하나는 적어 주세요');
-  m.busy = true; render();
+  m.busy = true; render(); const 새계약 = !m.id;
   try{
     let id = m.id;
     if(!m.sealed){
@@ -20392,7 +20385,7 @@ async function ctQuickSave(){
       doc.contractDate = 날(f.cd);
       const { ok, j } = await ctPost({ what:'contract-save', id: id || undefined, form: doc.form, doc });
       if(!ok) throw new Error(j.error || '저장하지 못했습니다');
-      id = id || j.id;
+      id = id || j.id; m.id = id;   /* 뒤이은 일정 저장이 끊겨 다시 눌러도 같은 계약이 또 생기지 않게 (2026-12-23) */
     }
     /* 일정 - 확정본은 중도금일 · 잔금일도 여기에. 작성 중인데 일정에 바뀐 날이 이미 있으면 같이 맞춘다(목록은 일정 쪽을 먼저 본다) */
     const 행 = (CT.list || []).find(x => x.id === id), 새로 = id ? await ctPost({ what:'contract', id }).catch(() => null) : null;
@@ -20405,13 +20398,14 @@ async function ctQuickSave(){
     if(id && JSON.stringify(t) !== JSON.stringify(전)){ const { ok, j } = await ctPost({ what:'contract-track', id, track: t }); if(!ok) toast(j.error || '일정(날짜)은 저장하지 못했습니다'); }
     if(id && CT.id === id){ CT.id = null; CT.doc = null; CT.row = null; CT.track = null; CT.dirty = false; }   /* 편집 화면의 옛 사본이 방금 고친 값을 덮지 않게(2026-11-17 코드리뷰) */
     S.modal = null;
-    toast(m.id ? '고쳤습니다' : '계약현황에 추가했습니다 - 작성 중 계약서로 남아 언제든 이어 쓸 수 있습니다');
+    toast(!새계약 ? '고쳤습니다' : '계약현황에 추가했습니다 - 작성 중 계약서로 남아 언제든 이어 쓸 수 있습니다');
     ctLoadList(true); render();
   }catch(e){ m.busy = false; render(); toast(e.message || '저장하지 못했습니다'); }
 }
 /* 목록의 잔금일 - 계약 뒤 바뀐 잔금일(일정·체크)이 있으면 그것 */
 const ct목록잔금 = r => (r.track && r.track.balanceDate) || r.bd || '';
 /* sealed_at(UTC)을 한국 날짜로 */
+const ct한국때 = s => s && !isNaN(Date.parse(s)) ? new Date(Date.parse(s) + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : '';
 const ct한국날 = s => s ? new Date(Date.parse(s) + 9 * 3600e3).toISOString().slice(0, 10) : '';
 /* 목록 위 요약 (2026-11-06 · 파트너 기획 [73] '요약 카드') - 누르면 그 상태로 거른다 */
 /* 계약현황의 오늘 잔금 · 잔금 지연 - 완료 · 취소 · 보류는 빼고, 지연은 잔금일이 60일 안에 지난 것만(대시보드와 같다) */
@@ -20507,7 +20501,7 @@ function ctRowsHTML(전체, rows, 갱신고르기){
   const 신고 = r => r.status === 'sealed' && ct신고(r)
     ? (r.reported_at ? `<span class="badge b-ok">신고 마침</span>` : `<span class="badge b-warn">신고 전</span>`) : '';
   const 판 = r => `<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${r.status === 'sealed'
-    ? `<span class="badge b-ok">확정본 · ${esc(String(r.sealed_at||'').slice(0,10))}</span>`
+    ? `<span class="badge b-ok">확정본 · ${esc(ct한국날(r.sealed_at))}</span>`
     : `<span class="badge b-warn">작성 중</span>`}${고친판.has(r.id) && !ct보관칸(r) ? '<span class="badge b-mute" title="필요 없으면 휴지통으로 옮기세요">고친 판 있음</span>' : ''}${신고(r)}${r.track && CT_진행[r.track.state] ? `<span class="badge ${r.track.state === 'done' ? 'b-ok' : 'b-mute'}">${CT_진행[r.track.state]}</span>` : ''}${r.track && r.track.hb ? '<span class="badge b-mute">한방 입력</span>' : ''}${r.track && r.track.ec ? '<span class="badge b-mute">전자계약</span>' : ''}${!(CT_FORMS[r.form] || {}).explain && (CT.list || []).some(x => x.ci === r.id) ? '<span class="badge b-mute">확인·설명서</span>' : ''}${r.track && r.track.piAt ? '<span class="badge b-mute">동의서</span>' : ''}${ct안읽은의견(r.track) ? `<span class="badge b-warn">의견 ${ct안읽은의견(r.track)}</span>` : ''}${r.track && r.track.permit ? `<span class="badge b-mute">토허 · ${ct허가단계(r.track) < CT_허가단계.length ? CT_허가단계[ct허가단계(r.track)][1] + ' 전' : '승인'}</span>` : ''}</span>`;
   /* 몇 번째 판인지 - 앞 판을 따라 올라가며 센다(목록에 없는 판에서 멈춘다) */
   const 판맵 = new Map((CT.list || []).map(x => [x.id, x])), 판수 = r => { const 맵 = 판맵; let n = 1, x = r; while(x && x.prev_id && n < 30){ x = 맵.get(x.prev_id); n++; } return n; };
@@ -20524,8 +20518,8 @@ function ctRowsHTML(전체, rows, 갱신고르기){
   if(rows.length) return `<div class="card ct-table" style="overflow:hidden">
       ${isMo() ? '' : `<div class="ct-th" aria-hidden="true"><span>소재지</span><span>종류</span><span>당사자</span><span>고친 날</span><span>상태</span></div>`}
       ${rows.map(r => `<div class="ct-rw"><button type="button" class="ct-row" data-act="${갱신고르기 === 'copy' ? 'ct-copy' : 갱신고르기 ? 'ct-renew' : 'ct-open'}" data-v="${esc(r.id)}">
-        <span class="ct-c1"><b>${esc(r.title || '소재지 미입력')}</b>${isMo() ? `<span>${esc(ctTitle(r))}${ct이름들(r).length ? ` · ${esc(ct이름들(r).join(' · '))}` : ''} · 고친 날 ${esc(String(r.updated_at||'').slice(0,10))}${표시(r)}</span>` : ''}</span>
-        ${isMo() ? '' : `<span class="ct-c2">${esc(ctTitle(r))}${표시(r)}</span><span class="ct-c3">${esc(ct이름들(r).join(' · ') || '-')}</span><span class="ct-c4 num">${esc(String(r.updated_at||'').slice(0,10))}</span>`}
+        <span class="ct-c1"><b>${esc(r.title || '소재지 미입력')}</b>${isMo() ? `<span>${esc(ctTitle(r))}${ct이름들(r).length ? ` · ${esc(ct이름들(r).join(' · '))}` : ''} · 고친 날 ${esc(ct한국날(r.updated_at))}${표시(r)}</span>` : ''}</span>
+        ${isMo() ? '' : `<span class="ct-c2">${esc(ctTitle(r))}${표시(r)}</span><span class="ct-c3">${esc(ct이름들(r).join(' · ') || '-')}</span><span class="ct-c4 num">${esc(ct한국날(r.updated_at))}</span>`}
         <span class="ct-c5">${갱신고르기 === 'copy' ? `<span class="badge b-warn">이것을 복사</span>` : 갱신고르기 ? `${r.ex && ct날차(ct오늘(), r.ex) <= 183 ? `<span class="badge ${ct날차(ct오늘(), r.ex) < 0 ? 'b-mute' : 'b-ok'}">만기 ${ct날차(ct오늘(), r.ex) < 0 ? '지남' : ct디데이(ct날차(ct오늘(), r.ex))}</span> ` : ''}<span class="badge b-warn">이것으로 갱신</span>` : 판(r)}</span>
       </button>${갱신고르기 ? '' : ct행단추(r)}</div>`).join('')}</div>`;
   if(전체.length) return 갱신고르기 === 'copy' ? 빈자리('복사할 계약서가 없습니다', '다른 말로 찾아 보세요.', '', 80) : 갱신고르기 ? 빈자리('갱신할 임대차·전대차 계약서가 없습니다', '임대차·전대차 계약서를 만들어 두면 여기서 골라 갱신계약을 씁니다.', '', 80)
@@ -20919,7 +20913,7 @@ V['#/partner/contract'] = (id) => {
       </div>
     </div>
     ${ct안읽은의견(CT.track) ? `<p class="ct-note noprint"><button type="button" class="tapx" data-act="ct-notes-open" style="font-weight:700;color:#B25E00">초안에 새 의견 ${ct안읽은의견(CT.track)}건 - 일정·체크에서 보기</button></p>` : ''}
-    ${잠김 ? `<p class="ct-note noprint">확정본입니다 · ${esc(String(CT.row.sealed_at||'').slice(0,16).replace('T',' '))} 확정 · 지문 ${esc(String(CT.row.sha256||'').slice(0,12))}… 고칠 수 없습니다. 바꿔야 하면 ‘고쳐서 새 판 만들기’를 누르세요.</p>` : ''}
+    ${잠김 ? `<p class="ct-note noprint">확정본입니다 · ${esc(ct한국때(CT.row.sealed_at))} 확정 · 지문 ${esc(String(CT.row.sha256||'').slice(0,12))}… 고칠 수 없습니다. 바꿔야 하면 ‘고쳐서 새 판 만들기’를 누르세요.</p>` : ''}
     ${ct고친판인가(CT.row, CT.doc) ? `<p class="ct-note noprint">확정 후 수정한 판입니다. ${ct앞판안내(CT.row)} <button type="button" class="tapx" data-act="ct-open-prev" style="font-weight:700;color:var(--ind700)">앞 확정본 보기</button></p>` : ''}`;
 
   if(CT.mode === 'scan' && !잠김) return `
@@ -20980,7 +20974,7 @@ V['#/partner/contract'] = (id) => {
     ${잠김 ? '' : `<p class="ct-note" style="background:var(--warnbg,#F9F5ED)">아직 확정본이 아닙니다. 날인받은 뒤 '확정본으로 저장' 하고 그 판으로 신고하세요 - 신고한 내용과 계약서가 달라지면 안 됩니다.</p>`}
     ${rpHTML(doc)}
     ${잠김 ? `<div class="card pad ct-sec"><h2>신고 마침</h2>${CT.row.reported_at
-      ? `<p class="sub" style="margin:0"><b style="color:var(--ok)">${esc(String(CT.row.reported_at).slice(0,10))}</b> 에 신고 마침으로 표시했습니다. 기한 알림 메일이 멈췄습니다.</p>
+      ? `<p class="sub" style="margin:0"><b style="color:var(--ok)">${esc(ct한국날(CT.row.reported_at))}</b> 에 신고 마침으로 표시했습니다. 기한 알림 메일이 멈췄습니다.</p>
          <button class="btn sec sm" data-act="ct-reported" data-v="off" style="align-self:flex-start">표시 취소</button>`
       : `<p class="sub" style="margin:0">부동산거래관리시스템에서 신고를 마쳤으면 눌러 주세요. 기한 7·3·1일 전과 당일 아침에 가는 알림 메일이 멈춥니다.</p>
          <button class="btn pri" data-act="ct-reported" data-v="on" style="align-self:flex-start">신고 마침으로 표시</button>`}</div>` : ''}
@@ -21318,9 +21312,9 @@ async function ctRowTrack(id, patch, 조용히){
   const r = (CT.list || []).find(x => x.id === id); if(!r) return;
   const t = { ...(r.track || {}), ...patch };
   for(const k of Object.keys(t)) if(t[k] === '' || t[k] == null || t[k] === 0 || t[k] === false) delete t[k];
-  r.track = t; if(!조용히) render();
+  const 앞값 = r.track; r.track = t; if(!조용히) render();
   const { ok, j } = await ctPost({ what:'contract-track', id, track: t }).catch(() => ({ ok:false, j:{} }));
-  if(!ok) return toast(j.error || '저장하지 못했습니다');
+  if(!ok){ if(r.track === t) r.track = 앞값; render(); return toast(j.error || '저장하지 못했습니다'); }   /* 못 적은 것을 적힌 것처럼 두지 않는다 (2026-12-23) */
   r.track = j.track || t; if(CT.id === id){ CT.track = r.track; CT.row = { ...(CT.row || {}), track: r.track }; }
   if(!조용히) render(); else toast('저장했습니다');
 }
@@ -21426,7 +21420,7 @@ function ctDeskShell(doc, side, 신고면){
   const 탭 = CT.mode === 'plan' && !F.explain ? 'p' : CT.mode === 'extra' && !F.explain ? 'x' : 신고면 ? 'r' : 'e';
   const 고른배치 = ct배치(), 배치 = 고른배치 === 'form' && (탭 !== 'e' || CT.mode === 'scan') ? 'both' : 고른배치 === 'info' && 탭 === 'x' ? 'extra' : 고른배치;
   const 상태 = 잠김
-    ? `<span class="ctx-st ok">확정본 · ${esc(String(CT.row.sealed_at||'').slice(0,16).replace('T',' '))} 확정 · 지문 ${esc(String(CT.row.sha256||'').slice(0,12))}…</span>`
+    ? `<span class="ctx-st ok">확정본 · ${esc(ct한국때(CT.row.sealed_at))} 확정 · 지문 ${esc(String(CT.row.sha256||'').slice(0,12))}…</span>`
     : CT.saving ? `<span class="ctx-st">임시저장 중…</span>`
     : ct빈쓰기중(doc) ? `<span class="ctx-st">빈 양식 · 적은 글은 저장하지 않습니다 - 인쇄 · PDF 로 남기세요</span>`
     : CT.dirty || !CT.id ? `<span class="ctx-st warn">임시저장하지 않은 고침이 있습니다</span>` : `<span class="ctx-st">임시저장됨${CT.autoAt ? ` · 자동 ${esc(CT.autoAt)}` : ''}</span>`;
@@ -21493,7 +21487,7 @@ function ctReportSide(doc){
   return `${잠김 ? '' : `<p class="ct-note" style="background:var(--warnbg,#F9F5ED)">아직 확정본이 아닙니다. 날인받은 뒤 '확정본으로 저장' 하고 그 판으로 신고하세요 - 신고한 내용과 계약서가 달라지면 안 됩니다.</p>`}
     ${rpHTML(doc)}
     ${잠김 ? `<div class="card pad ct-sec"><h2>신고 마침</h2>${CT.row.reported_at
-      ? `<p class="sub" style="margin:0"><b style="color:var(--ok)">${esc(String(CT.row.reported_at).slice(0,10))}</b> 에 신고 마침으로 표시했습니다. 기한 알림 메일이 멈췄습니다.</p>
+      ? `<p class="sub" style="margin:0"><b style="color:var(--ok)">${esc(ct한국날(CT.row.reported_at))}</b> 에 신고 마침으로 표시했습니다. 기한 알림 메일이 멈췄습니다.</p>
          <button class="btn tool sm" data-act="ct-reported" data-v="off" style="align-self:flex-start">표시 취소</button>`
       : `<p class="sub" style="margin:0">부동산거래관리시스템에서 신고를 마쳤으면 눌러 주세요. 기한 7·3·1일 전과 당일 아침에 가는 알림 메일이 멈춥니다.</p>
          <button class="btn pri sm" data-act="ct-reported" data-v="on" style="align-self:flex-start">신고 마침으로 표시</button>`}</div>` : ''}`;
@@ -21583,7 +21577,7 @@ function ctPlanHTML(doc){
       ${잠김 ? 체크('ctk-rcpt', !!t.rcpt, '현금영수증을 발행했습니다', '중개보수를 받으면 발행합니다(중개업은 현금영수증 의무 발행 업종) - 발행한 날이 적힙니다', t.rcpt) : ''}
       ${허가대상 && t.permit ? 체크('ctk-applied', !!t.permitApplied, '토지거래허가를 신청했습니다', '오늘 날짜로 적힙니다 - 다른 날이면 아래 신청일을 고치세요', t.permitApplied) : ''}
       ${ct신고(doc) ? (잠김 ? (CT.row.reported_at
-          ? `<div class="pl-chk on"><span class="pl-ok" aria-hidden="true">✓</span><span><b>${신고이름} 마침</b><small>${esc(String(CT.row.reported_at).slice(0, 10))} 표시 · 기한 알림이 멈췄습니다</small></span>
+          ? `<div class="pl-chk on"><span class="pl-ok" aria-hidden="true">✓</span><span><b>${신고이름} 마침</b><small>${esc(ct한국날(CT.row.reported_at))} 표시 · 기한 알림이 멈췄습니다</small></span>
               <button class="tapx" data-act="ct-reported" data-v="off" style="font-size:13.5px;color:var(--n500)">표시 취소</button></div>`
           : `<div class="pl-chk"><span class="pl-ok off" aria-hidden="true"></span><span><b>${신고이름} 전</b><small>신고를 마쳤으면 눌러 주세요 - 기한 알림이 멈춥니다</small></span>
               <button class="btn pri sm" data-act="ct-reported" data-v="on">신고 마침</button></div>`)
@@ -21628,8 +21622,12 @@ function ctTrackSave(바로){
     const { ok, j } = await ctPost({ what:'contract-track', id, track: 보낼, ...(끔 ? { guideOff: true } : {}) }).catch(() => ({ ok:false, j:{} }));
     if(!ok){ if(j.need === '0032') CT.need32 = true; toast(j.error || '일정을 저장하지 못했습니다'); render(); return; }
     const 새것 = j.track || 보낼;
-    if(CT.id === id){ CT.track = 새것; CT.row = { ...(CT.row || {}), track: 새것 }; }
+    /* 보낸 뒤 더 적은 것이 있으면 답으로 덮지 않는다 - 다음 저장이 그 값을 보낸다 (2026-12-23) */
+    const 더적음 = CT.id === id && JSON.stringify(CT.track || {}) !== JSON.stringify(보낼);
+    if(CT.id === id && !더적음) CT.track = 새것;
+    if(CT.id === id) CT.row = { ...(CT.row || {}), track: 새것 };
     const 행 = (CT.list || []).find(r => r.id === id); if(행) 행.track = 새것;
+    if(더적음){ if(!CT.track.guideAt || 끔) ctTrackSave(); return; }
     if(CT.mode === 'plan') render();
   }, 바로 ? 0 : 500);
 }
@@ -22267,7 +22265,6 @@ function ctPvInput(el){
     const n = +(글.replace(/[^0-9]/g, '')) || 0;
     if(CT.filled && CT.filled.delete(path)){ const L = 왼('ct$:' + path); if(L) L.classList.remove('ai'); }
     ctSet(CT.doc, path, n);
-    if((path === 'deal.mid' || path === 'deal.mid2') && !n && CT.doc.deal) delete CT.doc.deal.mids;
     const L = 왼('ct$:' + path); if(L) L.value = n ? comma(String(n)) : '';
     const w = document.querySelector(`#app [data-ctwon="${path}"]`); if(w) w.textContent = 한글금액(n) ? `금 ${한글금액(n)}원정` : '';
     const h = document.querySelector(`#ctPv [data-cthan="${path}"]`); if(h) h.innerHTML = n ? esc(한글금액(n)) : 빈칸(110);
@@ -22922,7 +22919,7 @@ function exPart(doc, p){
   if(p.t === 'addr'){ const P = doc.property || {};
     if(적기) return ct칸('property.show', P.show || P.jibun || P.road || '', 240) + ' ' + ct칸('property.detail', P.detail || '', 90) + ' <button type="button" class="ct-addr-btn" data-act="ct-addr-pop">주소 검색</button>';
     const 글 = ct소재지글(P); return 글 ? esc(글) : P.road ? esc(P.road) : 빈칸(300); }
-  if(p.t === 'sum'){ const n = (+ctGet(doc,'ex.fee')||0) + (+ctGet(doc,'ex.cost')||0); return n ? `${n.toLocaleString()} 원` : `${빈칸(110)} 원`; }
+  if(p.t === 'sum'){ const n = ex보수값(doc).계; return n ? `${n.toLocaleString()} 원` : `${빈칸(110)} 원`; }
   return '';
 }
 function exDocHTML(doc){
@@ -23022,7 +23019,7 @@ function exEditPart(doc, p){
   }
   if(p.t === 'note') return `<p class="ex-enote">${esc(p.s)}</p>`;
   if(p.t === 'sign') return '';
-  if(p.t === 'sum'){ const n = (+ctGet(doc,'ex.fee')||0) + (+ctGet(doc,'ex.cost')||0); return `<p class="sub" style="margin:0">계: ${n ? n.toLocaleString() + '원' : '-'} (중개보수 + 실비)</p>`; }
+  if(p.t === 'sum'){ const n = ex보수값(doc).계; return `<p class="sub" style="margin:0">계: ${n ? n.toLocaleString() + '원' : '-'} (중개보수 + 부가세 + 실비)</p>`; }
   return '';   /* addr 는 위에서 따로 그린다 */
 }
 /* 주택 유상 취득 · 1주택 세율 (지방세법 제11조 제1항 제8호) - 6억 이하 1%, 6억~9억 (가액 × 2/3억 − 3)%, 9억 초과 3%.
@@ -23069,9 +23066,10 @@ function ex보수(doc){
   let 금액 = +ex.price || 0; if(!금액) return { 금액: 0, 상한: 0, 설명: '거래예정금액(⑧)을 넣으면 계산합니다' };
   let 환산 = '';
   if(임대 && 월){ const a = 금액 + 월 * 100; 금액 = a < 5e7 ? 금액 + 월 * 70 : a; 환산 = ` (보증금 + 월차임 × ${a < 5e7 ? 70 : 100})`; }
-  const 주택 = doc.form === 'explain-home', 오피 = 주택 && /오피스텔/.test(doc.house || '');
+  const 주택 = doc.form === 'explain-home', 오피 = 주택 && /오피스텔/.test(doc.house || ''), 넓은오피 = 오피 && +((doc.property || {}).bldArea) > 85;
   let 율, 한도 = 0, 근거;
-  if(오피){ 율 = 임대 ? .004 : .005; 근거 = '주거용 오피스텔(전용 85㎡ 이하)'; }
+  if(넓은오피){ 율 = .009; 근거 = '오피스텔(전용 85㎡ 초과 · 0.9% 이내 협의)'; }   /* 0.5% · 0.4% 는 85㎡ 이하만 (2026-12-23) */
+  else if(오피){ 율 = 임대 ? .004 : .005; 근거 = '주거용 오피스텔(전용 85㎡ 이하)'; }
   else if(주택){ const 줄 = (임대 ? EX_주택임대 : EX_주택매매).find(([상]) => 금액 < 상); 율 = 줄[1]; 한도 = 줄[2] || 0; 근거 = `주택 ${임대 ? '임대차' : '매매'}`; }
   else { 율 = .009; 근거 = '주택 외(0.9% 이내 협의)'; }
   const 상한 = Math.floor(Math.min(금액 * 율, 한도 || Infinity));
@@ -23372,7 +23370,7 @@ function 새상태비우기(){
   S.dzOpen = false; S.wx = null; Object.assign(MEMO, { t:'', loaded:false, busy:false, s:'', err:false, need:false });
   Object.assign(CS, { loaded:false, loading:false, tpls:[], log:[], need:'', err:'', sel:'', vals:{}, none:{}, edit:null, to:{ a:'', b:'' } }); CT.alert = null;
 }
-function fpLoad(id){ if(FP.loading) return; FP.id = id; FP.loading = true; FP.err = '';
+function fpLoad(id){ if(FP.loading) return; if(FP.id !== id) FP.list = [];   /* 앞 계약의 사진이 섞여 보이지 않게 (2026-12-23) */ FP.id = id; FP.loading = true; FP.err = '';
   ctPost({ what:'contract-fpics', id }).then(({ ok, j }) => { FP.loading = false; if(FP.id !== id) return; if(ok) FP.list = j.list || []; else FP.err = j.error || '사진을 불러오지 못했습니다'; render(); })
     .catch(() => { FP.loading = false; FP.err = '네트워크 문제로 사진을 불러오지 못했습니다'; render(); }); }
 async function fpAdd(files){
@@ -23646,7 +23644,7 @@ function ctInput(el, k){
     money(el);
     const n = +(el.value.replace(/[^0-9]/g, '')) || 0;
     ctSet(CT.doc, path, n);
-    if((path === 'deal.mid' || path === 'deal.mid2') && !n && CT.doc.deal) delete CT.doc.deal.mids;   /* 숨은 3차 이상이 남아 잔금을 깎지 않게 */
+    /* 1 · 2차 칸을 잠깐 비워도 3차 이상은 두고, 저장할 때 정리한다(ctSave) - 고치려고 비우는 순간 말없이 지워졌다 (2026-12-23) */
     /* 갱신계약 - 계약금은 기존 보증금이되 새 보증금보다 클 수 없다(감액 갱신, 2026-11-05 리뷰) */
     /* 계약금이 앞서 자동으로 맞춘 값 그대로일 때만 따라 바꾼다 - 중개사가 직접 적은 계약금은 두고, 바꾼 값은 칸에도 보인다(2026-11-05 리뷰) */
     if(path === 'deal.deposit' && CT.doc.renewOf && +CT.doc.renewOf.deposit){
@@ -23682,6 +23680,14 @@ addEventListener('beforeunload', e => {
 var 기본제목 = document.title;
 /* 같은 화면을 다시 그릴 때 곧바로 끝낼 등장 효과 이름 (render 참고) */
 const BK_등장효과 = new Set(['draw', 'fade', 'rise', 'settle', 'riseIn', 'dzRise', 'dzDraw', 'rlIn', 'ckDraw', 'ctwIn', 'ctwRise']);
+/* 미리 그린 첫 화면(#app[data-pre])이 지금 그릴 화면과 같은가. 한 번만 묻는다 */
+function 첫그림같나(app, h, html){
+  if(!app.dataset || app.dataset.pre == null) return false;
+  delete app.dataset.pre;
+  if(h !== '#/' || S.modal) return false;
+  const t = document.createElement('template'); t.innerHTML = html.replace('scr fade', 'scr');
+  return t.innerHTML === app.innerHTML;
+}
 function render(){
   공지알림();
   if(IME && 적는중() && S.lastRoute === (location.hash || '#/')){ 밀린전체 = true; return; }
@@ -23898,7 +23904,10 @@ function render(){
     try{ const a = document.activeElement;
       if(typeof a.selectionStart === 'number') 커서 = [a.selectionStart, a.selectionEnd]; }catch(_){}
   }
-  app.innerHTML = html + modalHTML();
+  /* 배포본은 첫 화면을 HTML 안에 미리 그려 둔다(tools/빌드.mjs 첫그림). 지금 그릴 것과 똑같으면 갈아끼우지 않는다 -
+     보던 화면이 깜빡이거나 읽던 자리가 맨 위로 튀지 않는다. 하나라도 다르면(맡긴 조건 · 새 소식 등) 평소처럼 그린다 (2026-12-24 속도) */
+  const 이어받음 = 첫그림같나(app, h, html);
+  if(!이어받음) app.innerHTML = html + modalHTML();
   /* 메인 · 파트너 안내 상단 바 - 내린 만큼 바탕을 깐다 (2026-11-10). 스크롤 상자는 #app 하나라 듣는 것도 한 번 */
   document.body.classList.toggle('hm-scrolled', app.scrollTop > 8);
   /* 휴대폰 계약서 '더보기' 판 - 바깥을 누르면 닫는다 (2026-11-22) */
@@ -23956,14 +23965,14 @@ function render(){
      '스르륵' 애니메이션으로 보인다. 이 한 번만 즉시 이동으로 바꾼다. */
   const sb = app.style.scrollBehavior;
   app.style.scrollBehavior = 'auto';
-  app.scrollTop = keep;
+  if(!이어받음) app.scrollTop = keep;
   app.style.scrollBehavior = sb;
 
   /* 화면이 실제로 바뀐 경우에만 진입 애니메이션을 켠다.
      칩 하나 고를 때마다 다시 재생되면 오히려 산만하다. */
   if(S.lastRoute !== h && ADDR.q){ ADDR.q=''; ADDR.rows=null; ADDR.note=''; }
   const entered = S.lastRoute !== h;
-  if(entered){
+  if(entered && !이어받음){
     app.setAttribute('data-enter','');
     clearTimeout(S.enterT);
     S.enterT = setTimeout(()=>app.removeAttribute('data-enter'), 400);
@@ -24047,7 +24056,7 @@ function startTimer(){ if(S.timer) return;
   S.timer=setInterval(()=>{ S.timeLeft=Math.max(0,S.timeLeft-1);
     const el=$('#app .badge.slotT'); if(el){const m=String(Math.floor(S.timeLeft/60)).padStart(2,'0'),s=String(S.timeLeft%60).padStart(2,'0');
       const t=el.querySelector('.tl'); if(t) t.textContent=`${m}:${s}`; if(S.timeLeft<180){el.style.background='var(--dangerbg)';el.style.color='var(--danger)';}}
-    if(S.timeLeft===0){ stopTimer(); toast('시간이 지나 슬롯을 반환했습니다 · 작성 내용은 저장돼 있습니다'); render(); }
+    if(S.timeLeft===0){ stopTimer(); toast('15분이 지났습니다 · 조건을 다시 열어 남은 자리를 확인해 주세요'); render(); }
   },1000);}
 function stopTimer(){ if(S.timer){clearInterval(S.timer); S.timer=null;} }
 
@@ -24119,7 +24128,8 @@ function idvConfig(){
     idvCfgAt = 실패 ? Date.now() - 4.5*60*1000 : Date.now();
     /* 첫 화면을 그리기 전(BOOTED 전)에는 그리지 않는다 - 그때는 계정을 아직 몰라
        로그인 가드가 엉뚱하게 튕길 수 있다. 첫 그리기는 boot 가 맡는다. */
-    if(BOOTED && 전 !== 열쇠(S.idvCfg)) render();
+    /* 첫 화면은 이 설정을 쓰지 않는다 - 뜨자마자 통째로 한 번 더 그려 휴대폰이 버벅였다 (2026-12-24 속도) */
+    if(BOOTED && 전 !== 열쇠(S.idvCfg) && !(S.lastRoute === '#/' && !S.modal)) render();
     return S.idvCfg;
   };
   /* 화면이 다시 그려질 때마다 묻지 않게 하나만 띄운다 */
@@ -24809,6 +24819,8 @@ document.addEventListener('click', e=>{
   if(goEl){ e.preventDefault();
     { const nt = goEl.closest('[data-ntid]'); if(nt) 알림읽음.넣기([nt.dataset.ntid]); }   /* 브리핑 칩 - 가는 칩도 읽음 (2026-11-08 리뷰) */
     if(goEl.dataset.cond) S.inboxCond=goEl.dataset.cond;
+    /* '물건 올리기' 는 언제나 새 물건 - 고치던 물건이 남아 그 물건을 덮어썼다 (2026-12-23) */
+    if(goEl.dataset.go === '#/partner/listing/new' && S.editL) return void handle('lg-new', '', goEl);
     go(goEl.dataset.go); }
 });
 /* 금액 칸. 상태에는 **숫자만** 담고 화면에만 콤마를 넣는다 -
@@ -25453,20 +25465,6 @@ function handle(a,v,el){
     /* ── 로그인 ── */
     case 'signup-toggle': S.signup=!S.signup; S.pw2=''; render(); return true;
 
-    /* ── 이메일 찾기 · 비밀번호 재설정 ── */
-    case 'do-find-id': {
-      const nm=String(S.findName||'').trim(), ph=String(S.findPhone||'').replace(/-/g,'');
-      if(!nm) return S.findErr='이름을 적어주세요', render(), true;
-      if(!phoneOk(ph)) return S.findErr='휴대폰 번호를 확인해 주세요', render(), true;
-      S.findErr='';
-      /* 실연동 전까지는 가입 이력이 있다고 보고 보여준다 */
-      S.foundEmail = (S.user && S.user.email) || 'hanam2024@example.com';
-      render(); return true; }
-    case 'do-reset': {
-      const em=String(S.resetEmail||'').trim();
-      if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em)) return S.resetErr='이메일 형식을 확인해 주세요', render(), true;
-      S.resetErr=''; S.resetSent=em; render(); return true; }
-    case 'reset-again': S.resetSent=''; S.resetEmail=''; render(); return true;
     case 'sns': {
       /* 가입 모드에서 소셜을 누르셨다면 여기서 이미 체크하신 것을 들고 간다 -
          돌아와서 같은 것을 또 묻지 않기 위해서다. 체크가 없으면 돌아온 뒤
@@ -25604,7 +25602,8 @@ function handle(a,v,el){
       saveDemand(d, slotN, {condId: id, demandId: nd.id});   /* 실제 저장 - 화면은 기다리지 않는다(거절되면 되돌린다) */
 
       /* ── 즉시 매칭 ── 이미 등록된 물건 중 조건에 맞는 것을 바로 제안으로 전환 */
-      const fit = listingsFor(nd).slice(0, slotN);
+      /* 예시 화면에서만 - 로그인한 계정에 매물장부가 있으면 서버에 없는 제안이 만들어져 보였다 (2026-12-23) */
+      const fit = 세션있음() ? [] : listingsFor(nd).slice(0, slotN);
       fit.forEach((x, n) => {
         S.props.unshift(proposalFromListing(x.L, id, nd, n));
         nd.slotsLeft = Math.max(0, nd.slotsLeft - 1);
@@ -25753,11 +25752,7 @@ function handle(a,v,el){
         }))
         .catch(()=>{ S.connecting=false; render(); toast('네트워크 문제로 연결하지 못했습니다'); });
       return true; }
-    case 'relax': { const c=S.conds.find(x=>x.status==='expiring')||S.conds[0];
-      /* 실제 조건은 바꾼 척하지 않는다 - 그 조건의 수정 화면을 연다(예시 카드만 화면에서 바꿔 보인다) */
-      if(c && !c.seed){ toast(`‘${v}’ - 조건 수정에서 바꿔 주세요`); return handle('cond-edit', c.id, el); }
-      if(c){ c.lines=[...c.lines, '완화: '+v]; c.status='active'; c.expires=30; }
-      toast(`조건을 바꿨습니다 - ${v}`); go('#/my'); return true; }
+
 
     /* 공급자 */
     case 'dfilter': S.form.dfilter=v; render(); return true;
@@ -25848,7 +25843,6 @@ function handle(a,v,el){
     case 'feeType': case 'floorMode': case 'band': case 'moveIn': case 'dir': case 'park': case 'elev6':
     case 'duplex': case 'dirBase': case 'feeBasis': case 'phtype':
       S.form[a]= v; render(); return true;
-    case 'photo': { const n=+v; S.form.photos = n < (S.form.photos||0) ? n : n+1; render(); return true; }
     case 'send-proposal': { const d2=S.demands.find(x=>x.id===v);
       /* 회색 버튼만 보여주면 왜 안 되는지 알 수 없다 - 빠진 것을 그대로 말한다.
          빠진 칸으로 화면도 옮겨준다. 스무 칸을 눈으로 훑게 두지 않는다. */
@@ -25883,7 +25877,7 @@ function handle(a,v,el){
         bdong: 동만(f.pbdong), htype: f.phtype || '',
         move_in: f.moveIn === '날짜 지정' ? ((f.moveWhen||'').trim() || '날짜 지정') : f.moveIn,
         park: f.park, approved: f.approved,
-        photos: f.photos||0, msg: f.msg,
+        photos: 0, msg: f.msg,
       })})
         .then(r => r.json().catch(()=>({})).then(j => {
           S.proposing = false;
@@ -26025,8 +26019,7 @@ function handle(a,v,el){
       S.form.lkind = (LKINDS.find(x => x.t === v) || LKINDS[0]).k;
       const shop2 = NONHOME(S.form.lkind);
       if(shop2){ S.form.lrooms=''; S.form.lbaths=''; S.form.lmusts=[]; S.form.lmustsFree=''; S.form.lband=''; }
-      if(전종류 !== S.form.lkind && S.form.lhtype && !매물구분(S.form.lkind).includes(S.form.lhtype)) S.form.lhtype='';
-      else { S.form.lfloorNo=''; }
+      if(전종류 !== S.form.lkind){ S.form.lfloorNo=''; if(S.form.lhtype && !매물구분(S.form.lkind).includes(S.form.lhtype)) S.form.lhtype=''; }
       render(); return true; }
     case 'lband': case 'lduplex': case 'lfeeBasis': case 'lfeeType':
     case 'ldir': case 'ldirBase': case 'lhtype': case 'lpark':
@@ -26590,7 +26583,7 @@ function handle(a,v,el){
         () => { S.modal = { type:'ct-share', url: 주소, until: 끝 }; render(); });
     })(); return true;
     /* 버전 - 업데이트 내역 · 새 버전 받기 */
-    case 'ver-open': S.modal = { type:'ver' }; render(); return true;
+    case 'ver-open': S.modal = { type:'ver' }; render(); 변경불러오기(); return true;
     case 'ver-reload': location.reload(); return true;
     /* 알림 설정 - 계약서 › 일정·알림 */
     case 'cta-open': CT.alertOpen = !CT.alertOpen; if(CT.alertOpen && !CT.alert) ctAlertLoad(); render(); return true;
@@ -26853,13 +26846,14 @@ function handle(a,v,el){
         .catch(()=>{ S.lsBusy=false; render(); toast('네트워크 문제로 물건을 저장하지 못했습니다'); });
       return true; }
     case 'fq-new': FQ.add = { q:'', o:'' }; render(); return true;
+    case 'memo-re': memoLoad(); return true;
     case 'fq-cancel': FQ.add = null; render(); return true;
     case 'fq-add': { const a = FQ.add || {}, o = String(a.o || '').split(/[,·]/).map(s => s.trim()).filter(Boolean);
       if(!String(a.q || '').trim() || o.length < 2) return toast('질문과 선택지 두 개 이상을 적어 주세요'), true;
       fqSave({ op:'add', q: a.q, o }, '추가 항목을 저장했습니다 - 다음 체크리스트부터 계속 나옵니다'); return true; }
     case 'fq-del': fqSave({ op:'del', i: v }, '항목을 지웠습니다'); return true;
     case 'fq-pick': { if(!CT.doc || ctSealed()) return true; const [i, o] = String(v).split('|'), 답 = CT.doc.fq = { ...(CT.doc.fq || {}) };
-      if(답[i] === o) delete 답[i]; else 답[i] = o; CT.dirty = true; render(); return true; }
+      if(답[i] === o) delete 답[i]; else 답[i] = o; ctDirty(); render(); return true; }
     case 'exf-on': CT.field = true; render(); try{ window.scrollTo(0, 0); }catch(_){} return true;
     case 'exf-off': CT.field = false; render(); return true;
     case 'exf-print': return CT.doc ? ctPrint(exFieldDocHTML(CT.doc)) : true;
@@ -27083,6 +27077,12 @@ function a11y(root){
     el.setAttribute('aria-label', t);
   });
 
+  /* 동의 칸 - div 라 탭으로 닿지 않아 키보드만으로는 가입 · 전달 · 연결을 끝낼 수 없었다 (2026-12-23) */
+  root.querySelectorAll('.chk[data-act]').forEach(el => {
+    el.setAttribute('role', 'checkbox'); el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-checked', el.classList.contains('on') ? 'true' : 'false');
+  });
+
   /* ② 눌리는 카드. div 는 탭 순서에 없다 - 마우스가 없으면 제안을 열 수가 없었다. */
   root.querySelectorAll('[data-go],[data-act]').forEach(el=>{
     const t = el.tagName;
@@ -27294,6 +27294,11 @@ try{
 /* 화면이 실제로 채워진 뒤에 가림막을 걷는다.
    그리는 도중에 걷으면 반쯤 그려진 화면이 보인다 - 그게 버벅임으로 읽힌다. */
 let BOOTED = false;
+/* 화면 코드를 받는 동안 누른 단추를 이어서 눌러 준다 - 미리 그린 첫 화면은 보이는데 눌러도 아무 일이 없으면 고장으로 읽힌다 */
+function 첫누름잇기(){
+  const p = window.__첫; if(!p) return; window.__첫 = null; if(p.끄기) p.끄기();
+  if(p.act){ const b = [...document.querySelectorAll('#app [data-act]')].find(x => x.dataset.act === p.act && (x.dataset.v || '') === p.v); if(b) b.click(); }
+}
 function bootDone(){
   if(BOOTED) return;
   BOOTED = true;
@@ -27407,7 +27412,7 @@ function opsAuto(){
      로그아웃 모습으로 그려졌던 화면만 다시 그린다(실패면 그때 로그인으로 간다). */
   if(store.get()) wait.push(hydrate().then(ok => { 계정다시그리기(); return ok; }).catch(()=>null));
   const cap = new Promise(r => setTimeout(r, 1200));
-  Promise.race([Promise.all(wait), cap]).then(()=>{ render(); bootDone(); opsAuto(); });
+  Promise.race([Promise.all(wait), cap]).then(()=>{ render(); bootDone(); opsAuto(); 첫누름잇기(); });
 })();
 </script>
 </body>

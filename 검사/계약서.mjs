@@ -70,6 +70,15 @@ const html = 길.html(), js = 길.js(), css = 길.css();
   ({ res } = await 돌려({ what: 'contract-save', id: '33333333-3333-3333-3333-333333333333', form: 'home-lease', doc }));
   ok(res.code === 409, '확정본(0행)이면 409 - 새 판을 만들라고 한다');
 
+  /* 두 곳에서 고칠 때 (2026-12-23) - 화면이 본 내용과 DB 내용이 다르면 덮지 않는다 */
+  답 = (u, o) => (o.method || 'GET') === 'GET' ? new Response(JSON.stringify([{ doc, updated_at: 't0' }]), { status: 200 }) : new Response(JSON.stringify([{ id: '33333333-3333-3333-3333-333333333333', updated_at: 't', doc }]), { status: 200 });
+  ({ res } = await 돌려({ what: 'contract-save', id: '33333333-3333-3333-3333-333333333333', form: 'home-lease', doc, dh: '0'.repeat(24) }));
+  ok(res.code === 409 && res.body.conflict === true && !불린.some(x => x.m === 'PATCH'), '다른 곳에서 먼저 고쳤으면 409 conflict - 덮지 않는다');
+  ({ res } = await 돌려({ what: 'contract-save', id: '33333333-3333-3333-3333-333333333333', form: 'home-lease', doc }));
+  const 지문값 = res.body.dh;
+  ({ res } = await 돌려({ what: 'contract-save', id: '33333333-3333-3333-3333-333333333333', form: 'home-lease', doc, dh: 지문값 }));
+  ok(/^[0-9a-f]{24}$/.test(지문값 || '') && res.code === 200, '내가 본 그대로면 저장된다 - 저장 답에 새 지문이 온다');
+
   /* 확정: DB 에 있는 doc 으로 지문을 낸다 - 화면이 보낸 값은 쓰지 않는다 */
   const db도c = { ...doc, property: { road: 'DB 에 저장된 주소' }, deal: { deposit: 100000000, down: 10000000, balanceDate: '2026-12-01' }, contractDate: '2026-11-06' };
   /* 필수 항목이 비면 서버도 확정하지 않는다 (2026-11-06) - DB 에 닿기 전(읽기만 하고 잠그지 않는다) */
@@ -168,8 +177,9 @@ const 확몸 = js.slice(확시작, 확끝);
 const 신시작 = js.indexOf('/* ══════════ 거래신고 도우미'), 신끝 = js.indexOf('/* 계약서 입력 - 글자마다');
 const 신몸 = js.slice(신시작, 신끝);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const 보수몸 = js.slice(js.indexOf('const EX_주택매매 ='), js.indexOf('/* ══════════ 확인·설명서 hwp 원본 틀')) + js.slice(js.indexOf('const EX_부가율 ='), js.indexOf('function ex보수채움(')) + js.slice(js.indexOf('function ex보수값('), js.indexOf('/* 한 자리의 지금 값(글) */'));
 const 모듈 = new Function('S', 'esc', 'apiFetch', '세션있음', 'render', 'toast',
-  `${몸}\n${확몸}\n${신몸}\nreturn { rpItems, rp기한, rp대상, rpHTML, RP_직접, 한글금액, 금액글, ctNewDoc, ctDocHTML, ctBalance, CT_HOME_CLAUSES, CT_SPECIALS, CT_FORMS, exNewDoc, exDocHTML, EX_SPEC, EX_FORMS, exFormFor,
+  `${확몸.includes('function ex보수값(') ? '' : 'const comma = v => String(v ?? "").replace(/[^0-9]/g, "").replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");' + 보수몸}\n${몸}\n${확몸}\n${신몸}\nreturn { rpItems, rp기한, rp대상, rpHTML, RP_직접, 한글금액, 금액글, ctNewDoc, ctDocHTML, ctBalance, CT_HOME_CLAUSES, CT_SPECIALS, CT_FORMS, exNewDoc, exDocHTML, EX_SPEC, EX_FORMS, exFormFor,
   CT, ctSave, ctLoadList, ctOpen, exSwitch, exKeys, exLost, ctTitle, ct신고, ct군, ctClauseSet, ctSpecialSet, CT_CATS, ct필수, CT_PV_WHY, ct다물건새것, ct다물건합, ctFieldRows,
   ct일정목록, ct알림설정, ct영업일째, ct영업일전, CT_공휴일, CT_특약묶음, ct특약묶음, ct묶음문구, ct문구이름,
   ct기본특약, ct갱신특약, ct종료일, ct부가, CT_기본특약, CT_HOME_SALE_SPECIALS, CT_보완특약, ct특약넣기, CT_계약일조항, ct글날, ct이름외, ct지분, ct앞자리, ct생일글, ct뒷자리적기, ct뒷자리지움, ct뒷자리빼고 };`);
@@ -486,8 +496,8 @@ const M = 모듈(S, esc, () => {}, () => false, () => {}, () => {});
     { id: 'g', agent_id: 'A1', agent_user: 'u1', form: 'sale', title: '확정한 새 판(신고 마침)', status: 'sealed', reported_at: '2026-10-01', prev_id: 'f', cd: 며칠전(23) },
     { id: 'h', agent_id: 'A4', agent_user: 'u4', form: 'sale', title: '신고 마침', status: 'sealed', reported_at: '2026-10-01', cd: 며칠전(30) },
   ];
-  const 중개사들 = { A1: { id: 'A1', name: '한상혁', phone: '010-1234-5678', alert: null }, A2: { id: 'A2', name: '둘', phone: '' },
-    A3: { id: 'A3', name: '셋', phone: '' }, A4: { id: 'A4', name: '넷', phone: '010-9999-0000' } };
+  const 중개사들 = { A1: { id: 'A1', user_id: 'u1', name: '한상혁', phone: '010-1234-5678', alert: null }, A2: { id: 'A2', user_id: 'u2', name: '둘', phone: '' },
+    A3: { id: 'A3', user_id: 'u3', name: '셋', phone: '' }, A4: { id: 'A4', user_id: 'u4', name: '넷', phone: '010-9999-0000' } };
   let 메일 = null, 카톡 = [];
   process.env.RESEND_API_KEY = 'test';
   Object.assign(process.env, { SOLAPI_API_KEY: 'k', SOLAPI_API_SECRET: 's', SOLAPI_PFID: 'KA01PF', SOLAPI_FROM: '01024153437', SOLAPI_TPL_SCHEDULE: 'KA01TP-SCHEDULE' });
@@ -510,7 +520,7 @@ const M = 모듈(S, esc, () => {}, () => false, () => {}, () => {});
      && !메일[0].html.includes('알릴 날 아님') && !메일[0].html.includes('새 판으로 바뀐 앞 판') && !메일[0].html.includes('확정한 새 판(신고 마침)'),
      '메일은 중개사별 하루 한 통 - 신고 기한(확정본·신고 전) · 잔금 3일 전(작성 중도) · 새 판으로 바뀐 앞 판은 뺀다');
   ok(메일[0].html.includes('잔금안내(이체한도·준비서류) 전입니다') && /알림 설정/.test(메일[0].text), '잔금 알림에 잔금안내 여부 · 메일에 알림 설정 안내');
-  ok(불린.filter(x => /bk_agent/.test(x.u) && !/ext:settings->ext|settings->alert->duty/.test(decodeURIComponent(x.u))).every(x => /select=id,name,phone,alert:settings->alert&/.test(decodeURIComponent(x.u))),
+  ok(불린.filter(x => /bk_agent/.test(x.u) && !/ext:settings->ext|settings->alert->duty/.test(decodeURIComponent(x.u))).every(x => /select=id,name,phone,user_id,alert:settings->alert&/.test(decodeURIComponent(x.u))),
      '중개사는 알림 설정만 꺼내 읽는다 - settings 통째(내 특약 문구 최대 200개)를 날마다 끌어오지 않는다');
   ok(카톡.length === 3 && 카톡.every(m => m.to === '01012345678' && m.kakaoOptions.templateId === 'KA01TP-SCHEDULE')
      && 카톡.some(m => m.kakaoOptions.variables['#{일정}'] === '실거래신고 기한 7일 전' && m.kakaoOptions.variables['#{물건}'] === '잠실 아파트')
@@ -545,7 +555,7 @@ const M = 모듈(S, esc, () => {}, () => false, () => {}, () => {});
   const 덤 = 많은.slice(0, 5).map(x => ({ ...x, id: x.id + 'b', agent_id: x.agent_id + 'b', agent_user: x.agent_user + 'b' }));
   const 묶음 = [];
   답 = (u, o) => /bk_contract/.test(u) ? new Response(JSON.stringify(/offset=0(&|$)/.test(u) ? 많은 : 덤), { status: 200 })
-    : /bk_agent/.test(u) ? new Response(JSON.stringify((decodeURIComponent(u).match(/id=in\.\(([^)]*)\)/) || [, ''])[1].split(',').map(id => ({ id, name: 'n', phone: '' }))), { status: 200 })
+    : /bk_agent/.test(u) ? new Response(JSON.stringify((decodeURIComponent(u).match(/id=in\.\(([^)]*)\)/) || [, ''])[1].split(',').map(id => ({ id, user_id: 'u' + id.slice(1), name: 'n', phone: '' }))), { status: 200 })
     : /admin\/users\//.test(u) ? new Response(JSON.stringify({ email: 'a@example.com' }), { status: 200 })
     : /resend\.com\/emails\/batch/.test(u) ? (묶음.push(JSON.parse(o.body).length), new Response('{}', { status: 200 }))
     : new Response('{}', { status: 404 });
@@ -1605,7 +1615,7 @@ ok(js.includes('function ct기능칸(doc, 잠김, 탭){') && js.includes("${배�
 
 /* ── 소재지 따로 고치기 · 공적장부 우선 · 매물등록 메뉴 (2026-11-17 대표님) ── */
 ok(js.includes("ct칸('property.show', P.show || P.jibun || P.road || '', 240) + ' ' + ct칸('property.detail'") && js.includes("ctIn('property.show', '소재지 <span class=\"req\" aria-label=\"필수\">*</span>', { w:8 })") && js.includes("ctIn('property.detail', '상세주소', { w:4 })") && js.includes('const ct소재지다름 = P =>') && js.includes("if(ctGet(doc, 'property.jibun') !== s.jibun){ ctSet(doc, 'property.jibun', s.jibun);"), '소재지 - 찍히는 글자는 따로 고치고 찾은 주소는 그대로 · 공적장부 지번이 먼저');
-ok(js.includes("V['#/partner/listings/open'] = () => V['#/partner/listings']();") && js.includes("['#/partner/listings/open', '매물등록', 'list', 'lr']") && js.includes("!L.seed && !!등록상태(L)"), '매물등록 메뉴 - 노출 중 · 노출할 수 있는 매물만(매물장부는 그대로)');
+ok(js.includes("V['#/partner/listings/open'] = () => V['#/partner/listings']();") && js.includes("['#/partner/listings/open', '등록 매물', 'list', 'lr',") && js.includes("!L.seed && !!등록상태(L)"), '매물등록 메뉴 - 노출 중 · 노출할 수 있는 매물만(매물장부는 그대로)');
 
 /* ── 화면 검수 (2026-11-17 PC · 휴대폰) ── */
 ok(css.includes('.modal .box.ct-qbox{max-width:560px}') && css.includes('.ct-qbox .ct-grid > .w12{grid-column:1/-1}') && css.includes('body.mo .ct-qbox .inp{min-height:44px;font-size:16px}'), '직접 추가 창 - 폭이 모달 기본(440px)에 지지 않고, 휴대폰 입력 칸은 44px · 16px');
@@ -1638,7 +1648,7 @@ ok(js.includes("const CT_배치 = [['info', '정보 입력'") && js.includes("ca
 
 /* ── 코드리뷰 · 화면 점검 (2026-11-17, 26.11.17.17) ── */
 ok(js.includes("CT.mode === 'scan') ? 'both' : 고른배치 === 'info' && 탭 === 'x' ? 'extra' : 고른배치;") && js.includes("Math.min(크게 ? 1.7 : 1,") && js.includes("if((CT.lay === 'form' && CT.mode !== 'edit') || CT.mode === 'scan') CT.mode = 'edit';"), '입력 방식 - 확인·설명서는 서식 입력으로 가지 않고, 서식 입력 · 전체화면은 서류를 키운다');
-ok(js.includes('doc.deal.down = 0;') && js.includes("if(같은줄){ CS.rowBusy = '';") && js.includes('if(CT.id === id && CT.dirty) return toast(') && js.split("&& !n && CT.doc.deal) delete CT.doc.deal.mids;").length === 3, '체결문자 줄 중복 · 추정 계약금 없음 · 저장 전 고침 지키기 · 숨은 중도금 지우기');
+ok(js.includes('doc.deal.down = 0;') && js.includes("if(같은줄){ CS.rowBusy = '';") && js.includes('if(CT.id === id && CT.dirty) return toast(') && !js.includes("&& !n && CT.doc.deal) delete CT.doc.deal.mids;") && js.includes('if(D && D.mids && !(+D.mid && +D.mid2)) delete D.mids;'), '체결문자 줄 중복 · 추정 계약금 없음 · 저장 전 고침 지키기 · 숨은 중도금은 저장할 때 지우기(칸을 잠깐 비운 동안에는 둔다)');
 
 /* ── 3~5차 중도금 일정 · 영수증 (2026-11-17) ── */
 { const 서버 = fs.readFileSync(new URL('../api/_contract.js', import.meta.url), 'utf8');

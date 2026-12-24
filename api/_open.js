@@ -49,6 +49,8 @@ export async function 사업자상태(번호, 키 = process.env.DATA_GO_KEY, fet
 const 단지판 = [['AptListService4/getLegaldongAptList4', 'AptBasisInfoServiceV5/getAphusBassInfoV5', 'AptBasisInfoServiceV5/getAphusDtlInfoV5'],
   ['AptListService3/getLegaldongAptList3', 'AptBasisInfoServiceV4/getAphusBassInfoV4', 'AptBasisInfoServiceV4/getAphusDtlInfoV4']];
 const 단지이름 = s => 글(s).replace(/\(.*?\)/g, '').replace(/[\s·.,\-]/g, '').replace(/아파트$/, '').toLowerCase();
+const 지번같음 = (주소, b) => { const 본 = parseInt(글(b.bun), 10) || 0, 부 = parseInt(글(b.ji), 10) || 0, m = /(?:동|리|가)\s+(?:산\s*)?(\d+)(?:-(\d+))?(?=\s|번지|$)/.exec(글(주소));
+  return !!m && 본 > 0 && +m[1] === 본 && (+m[2] || 0) === 부; };
 export async function 단지정보(b, 이름, 키 = process.env.DATA_GO_KEY, fetchFn = fetch) {
   const code = 글(b.admCd), 찾을 = 단지이름(이름);
   if (!키 || !/^\d{10}$/.test(code) || 찾을.length < 2) return null;
@@ -60,9 +62,12 @@ export async function 단지정보(b, 이름, 키 = process.env.DATA_GO_KEY, fet
     const 같은 = L.rows.filter(x => 단지이름(x.kaptName) === 찾을);
     const 비슷 = 같은.length ? 같은 : L.rows.filter(x => { const n = 단지이름(x.kaptName); return n.length > 3 && 찾을.length > 3 && (n.includes(찾을) || 찾을.includes(n)); });
     if (비슷.length !== 1) return null;   /* 둘 이상이면 어느 단지인지 모른다 */
+    const 짐작 = !같은.length;
     const q = { kaptCode: 글(비슷[0].kaptCode) };
     const [B, D] = await Promise.all([묻기(base + 기본, q, 키, fetchFn), 묻기(base + 상세, q, 키, fetchFn)]);
     const x = (B.rows || [])[0] || {}, y = (D.rows || [])[0] || {};
+    /* 이름이 일부만 같으면 단지 주소의 지번까지 같아야 쓴다 - 작은 단지는 목록에 없어 옆 단지가 잡힐 수 있다 (2026-12-24 코드리뷰) */
+    if (짐작 && !지번같음(x.kaptAddr, b)) return null;
     const 주차 = 수(y.kaptdPcnt) + 수(y.kaptdPcntu);
     const o = { name: 글(비슷[0].kaptName), units: 수(x.kaptdaCnt), dongs: 수(x.kaptDongCnt), heat: 글(x.codeHeatNm), builder: 글(x.kaptBcompany).slice(0, 40),
       parking: 주차, subway: [글(y.subwayLine), 글(y.subwayStation)].filter(Boolean).join(' ').slice(0, 40), walk: 글(y.kaptdWtimesub).slice(0, 20) };

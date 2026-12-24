@@ -137,9 +137,10 @@ export async function 토지원자료(pnu, 키, fetchFn = fetch) {
   return { 특성, 이용, why: why.slice(0, 2) };
 }
 /* 미리보기 배포는 제 주소(VERCEL_URL)를 먼저 - 보호(401 · 403)에 막히면 운영 주소로 */
+const 경유주소 = () => { const 운영 = process.env.BK_LAND_URL || 'https://beaverknock.co.kr/api/agent-verify';
+  return process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}/api/agent-verify`, 운영] : [운영]; };
 async function 토지경유(pnu, fetchFn, 사유) {
-  const 운영 = process.env.BK_LAND_URL || 'https://beaverknock.co.kr/api/agent-verify';
-  const 주소들 = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}/api/agent-verify`, 운영] : [운영];
+  const 주소들 = 경유주소(), 운영 = 주소들[주소들.length - 1];
   for (const u of 주소들) {
     try {
       const r = await fetchFn(u, { method: 'POST', signal: AbortSignal.timeout(9000),
@@ -156,14 +157,21 @@ async function 토지경유(pnu, fetchFn, 사유) {
 /* 공시가격 (2026-12-24) - 토지와 같은 길(서울 함수 경유). 동 · 호는 소재지 글에서 */
 export async function 공시가격(b, 키 = process.env.VWORLD_KEY, fetchFn = fetch, 경유 = !!process.env.VERCEL) {
   if (!키 || !/^\d{10}$/.test(글(b.admCd)) || !/^\d{1,4}$/.test(글(b.bun))) return null;
-  const { dong, ho } = 동호(b.unit || b.road), pnu = 필지번호(b);
+  /* '하남시 선동 424 1203호' 의 '선동' 을 건물 '선' 동으로 읽지 않게 법정동과 지번을 먼저 뺀다. '가동 302호' 는 건물 동이라 둔다 (2026-12-24 코드리뷰) */
+  const 상세 = 글(b.unit || b.road).replace(/(^|[\s,(])[가-힣]+\d*[가-힣]*(?:동|리|가)\s+(?:산\s*)?\d+(?:-\d+)?(?:번지)?(?![\d-]*\s*(?:호|층|동))/g, '$1 ');
+  const { dong, ho } = 동호(상세), pnu = 필지번호(b);
   if (!경유) return 공시원자료(pnu, dong, ho, 키, fetchFn);
-  try {
-    const r = await fetchFn(process.env.BK_LAND_URL || 'https://beaverknock.co.kr/api/agent-verify', { method: 'POST', signal: AbortSignal.timeout(15000),
-      headers: { 'Content-Type': 'application/json', 'x-bk-land': 토지열쇠() }, body: JSON.stringify({ what: 'gong', pnu, dong, ho }) });
-    const j = await r.json().catch(() => null);
-    return r.ok && j ? j : { error: '공시가격을 불러오지 못했습니다' };
-  } catch { return { error: '공시가격을 불러오지 못했습니다' }; }
+  /* 시험 사이트는 열쇠가 달라 운영 함수가 받지 않는다 - 제 주소를 먼저 부른다(토지경유와 같게) */
+  for (const u of 경유주소()) {
+    try {
+      const r = await fetchFn(u, { method: 'POST', signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'application/json', 'x-bk-land': 토지열쇠() }, body: JSON.stringify({ what: 'gong', pnu, dong, ho }) });
+      if (r.status === 401 || r.status === 403) continue;
+      const j = await r.json().catch(() => null);
+      if (r.ok && j) return j;
+    } catch { /* 다음 주소로 */ }
+  }
+  return { error: '공시가격을 불러오지 못했습니다' };
 }
 export async function 토지(b, 키 = process.env.VWORLD_KEY, fetchFn = fetch, 경유 = !!process.env.VERCEL, 사유 = []) {
   if (!키 || !/^\d{10}$/.test(글(b.admCd)) || !/^\d{1,4}$/.test(글(b.bun))) return null;

@@ -7109,7 +7109,7 @@ function 시세다시(){
 /* 받은 제안 - 물건의 시 · 구 전체, 하남이면 손님이 고른 동으로 좁혀 볼 수 있다. 정확한 동은 연결 전이라 알리지 않는다 */
 function 제안시세HTML(p){
   if(p.seed || p.kind !== 'home' || !(p.dep > 0) || !['전세','월세','매매'].includes(p.deal)) return '';
-  const 시 = [...SEOUL_GU, ...GG_SI].find(x => String(p.dong || '').split(/\s+/).includes(x.t)); if(!시) return '';
+  const 시 = 사무소중심(p.dong); if(!시) return '';   /* 맨 앞의 시 · 도까지 본다 - 인천 중구를 서울 중구 시세와 견주지 않게 */
   const c = (S.conds || []).find(x => x.id === p.cond) || {}, type = 시세종류(p.htype || ''); if(!type || (type === 'sh' && p.deal === '매매')) return '';
   const 동들 = 시.t === '하남시' ? ((c.src && c.src.dongs) || []).filter(x => DONG_TO_SI[x] === '하남시' && x !== '하남 어디든') : [];
   const places = [시.t, ...동들], dong = places.includes(S.mkDong) ? S.mkDong : 시.t;
@@ -15536,6 +15536,11 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.24.4', 날:'2026-12-24', 줄:[
+    '전세 안전 점검 (파트너) - 단독 · 다가구는 지번별 전월세가 공개되지 않는다고 밝힙니다. 전에는 찾지 않고도 ‘신고가 없습니다’라고 했습니다',
+    '공시가격 (파트너) - 선동 · 중동처럼 한 글자 동네 이름을 건물 동으로 읽어 못 찾던 것을 고쳤습니다',
+    '매물 등록 (파트너) - 단지 정보는 이름이 같거나 지번까지 맞을 때만 가져옵니다',
+    '주변 시세 (손님) - 받은 자료를 기억해 더 빨리 보이고, 인천 등 서비스 밖 지역 물건은 서울 시세와 견주지 않습니다' ] },
   { v:'26.12.24.3', 날:'2026-12-24', 줄:[
     '주변 시세 (손님) - 조건을 걸 때 고른 동네의 최근 석 달 실거래와 견줘, 적은 예산 안에 드는 거래가 얼마나 되는지 보여 줍니다. 받은 제안에도 같은 넓이대 시세가 나옵니다',
     '전세 안전 점검 (파트너) - 이 지번의 전월세 실거래와 공시가격을 매매 실거래가 옆에 함께 보여 줍니다. 다른 동의 같은 지번 거래가 섞일 수 있던 것도 고쳤습니다',

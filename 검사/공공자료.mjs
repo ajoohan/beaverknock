@@ -99,5 +99,37 @@ const 세 = o => ({ umdNm: '망월동', jibun: '220', excluUseAr: 84.9, deposit:
   ok(F.시세안(D, 3e7, 6e5) === 50 && F.시세안({ deal: '전세', s: [[10000, 0], [30000, 0]] }, 2e8, 0) === 50, '예산 안에 드는 비율 - 월세는 보증금과 월세를 함께');
   ok(/거의 없었/.test(F.시세예산글({ deal: '전세', s: [[50000, 0]] }, 1e7, 0)) && /월세를 적으면/.test(F.시세예산글(D, 3e7, 0)), '예산이 시세에 못 미치면 알리고, 월세가 비면 비율을 말하지 않는다');
 }
+/* ── 코드리뷰에서 고친 것 (26.12.24.4) ── */
+{
+  let 번 = 0; const f = async u => { 번++; return /202612/.test(u) ? 포털([세()]) : 포털([], 0); };
+  await Promise.all([R.동네시세({ dong: '미사1동', deal: '전세', type: 'apt' }, 'K', f, 지금), R.동네시세({ dong: '신장동', deal: '전세', type: 'apt', band: '2' }, 'K', f, 지금)]);
+  const o = await R.동네시세({ dong: '미사2동', deal: '월세', type: 'apt', band: '1' }, 'K', f, 지금);
+  ok(번 === 3 && o.ok, `같은 시의 같은 달은 동 · 면적 · 거래를 바꿔도 한 번만 받는다 (${번}번)`);
+  let 셈 = 0, e = null; try { await R.동네시세({ dong: '강남구', deal: '전세', type: 'apt' }, 'K', f, 지금, () => ++셈 > 2); } catch (x) { e = x; }
+  ok(e instanceof R.실거래오류 && 번 === 5, '손님 시세가 쓸 포털 호출 수를 넘으면 더 부르지 않는다');
+  let 실패 = true, 몇 = 0; const g = async () => { 몇++; return 실패 ? 막힘() : 포털([], 0); }, q = { dong: '강남구', deal: '전세', type: 'apt' };
+  await R.동네시세(q, 'K', g, 지금).catch(() => 0); 실패 = false; const 앞 = 몇;
+  ok((await R.동네시세(q, 'K', g, 지금)).ok && 몇 === 앞 + 3, '실패한 답은 기억하지 않는다');
+}
+{
+  let 번 = 0; const f = async () => { 번++; return 포털([], 0); }, q = { admCd: '4145010600', bun: '220', jibun: '망월동 220' };
+  const a = await R.전월세지번({ ...q, use: '단독주택(다가구주택)' }, 'K', f, 지금), 뒤 = 번, c = await R.전월세지번({ ...q, use: '다세대주택' }, 'K', f, 지금);
+  ok(!뒤 && /공개되지 않아/.test(a.note) && 번 === 6 && /신고가 없습니다/.test(c.note), '다가구는 찾지 못한다고 말하고, 다세대는 찾아본 뒤 없다고 말한다');
+}
+{
+  const f = 주소 => async u => /AptList/.test(u) ? 포털([{ kaptCode: 'A1', kaptName: '하남풍산아이파크5단지' }]) : 포털({ kaptAddr: 주소, kaptdaCnt: 900, codeHeatNm: '지역난방' }), b = { admCd: '4145010700', bun: '100', ji: '2' };
+  ok(await O.단지정보(b, '풍산아이파크', 'K', f('경기도 하남시 풍산동 700 하남풍산아이파크5단지')) === null, '이름 일부만 같고 지번이 다르면 옆 단지 정보를 쓰지 않는다');
+  ok((await O.단지정보(b, '풍산아이파크', 'K', f('경기도 하남시 풍산동 100-2 하남풍산아이파크'))).units === 900 && (await O.단지정보(b, '하남풍산아이파크5단지아파트', 'K', f(''))).units === 900, '지번까지 같거나 이름이 같으면 쓴다');
+}
+{
+  const 부르기 = async (unit, 답함 = () => 답({ none: true })) => { const 온 = []; await B.공시가격({ admCd: '4145010800', bun: '424', unit }, 'K', async (u, q) => { 온.push({ u: String(u), ...JSON.parse(q.body) }); return 답함(String(u)); }, true); return 온; };
+  const 꼴 = async s => { const [x] = await 부르기(s); return x.dong + '/' + x.ho; };
+  const 본 = [await 꼴('경기도 하남시 선동 424 1203호'), await 꼴('미사강변동로 1 경기도 하남시 선동 424-1 101동 1203호'), await 꼴('하남시 신장동 523번지 가동 302호'), await 꼴('가동 302호'), await 꼴('서울 양천구 목동 산 12 3층 301호')];
+  ok(본.join() === '/1203,101/1203,가/302,가/302,/301', '한 글자 동네 이름은 건물 동이 아니다 (' + 본.join(' · ') + ')');
+  process.env.VERCEL_ENV = 'preview'; process.env.VERCEL_URL = 'x.vercel.app';
+  const 온 = await 부르기('1호'), 막 = await 부르기('1호', u => /x\.vercel/.test(u) ? 답({}, 401) : 답({ none: true })); delete process.env.VERCEL_ENV; delete process.env.VERCEL_URL;
+  ok(온.length === 1 && /x\.vercel\.app/.test(온[0].u) && 막.length === 2 && /beaverknock\.co\.kr/.test(막[1].u), '시험 사이트는 제 함수를 먼저 부르고, 막히면 운영으로');
+}
+ok(/const 시 = 사무소중심\(p\.dong\)/.test(js), '받은 제안 시세는 시 · 도까지 맞을 때만');
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

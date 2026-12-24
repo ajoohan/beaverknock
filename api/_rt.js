@@ -33,10 +33,25 @@ export function 달들(n, 지금 = Date.now()) {
   return out;
 }
 
-/* 한 달에 1,000건이 넘는 구가 있다 - 끝까지(최대 5쪽) 이어 받는다 */
-async function 한달(종류, 시군구, 달, 키, fetchFn, 전월세 = false) {
+/* 받은 달은 6시간 기억한다 (2026-12-24 코드리뷰) - 손님이 동 · 면적을 바꿀 때마다 같은 자료를 다시 받아, 파트너와 함께 쓰는 포털 하루 한도를 썼다.
+   함께 온 같은 물음은 한 번만 묻고, 실패는 기억하지 않는다. 쓰는 칸만 남긴다 */
+const 달기억 = new WeakMap(), 기억시간 = 6 * 3600e3, 기억최대 = 240;
+const 쓰는칸 = ['umdNm', 'umdCd', 'jibun', 'excluUseAr', 'totalFloorAr', 'deposit', 'monthlyRent', 'dealAmount', 'dealYear', 'dealMonth', 'dealDay', 'floor', 'contractType', 'cdealType', 'aptNm', 'mhouseNm', 'offiNm'];
+function 한달(종류, 시군구, 달, 키, fetchFn, 전월세 = false, 막나 = null) {
+  if (!달기억.has(fetchFn)) 달기억.set(fetchFn, new Map());
+  const 방 = 달기억.get(fetchFn), k = [종류, 시군구, 달, 전월세 ? 1 : 0].join('|'), 앞 = 방.get(k);
+  if (앞 && Date.now() - 앞.at < 기억시간) return 앞.p;
+  const p = 한달받기(종류, 시군구, 달, 키, fetchFn, 전월세, 막나).then(rows => rows.map(x => { const o = {}; for (const c of 쓰는칸) if (x[c] != null && x[c] !== '') o[c] = x[c]; return o; }));
+  방.delete(k); 방.set(k, { at: Date.now(), p });
+  while (방.size > 기억최대) 방.delete(방.keys().next().value);
+  p.catch(() => { if (방.get(k) && 방.get(k).p === p) 방.delete(k); });
+  return p;
+}
+/* 한 달에 1,000건이 넘는 구가 있다 - 끝까지(최대 5쪽) 이어 받는다. 막나() 는 포털을 부르기 직전마다 센다 */
+async function 한달받기(종류, 시군구, 달, 키, fetchFn, 전월세, 막나) {
   const out = [];
   for (let 쪽 = 1; 쪽 <= 5; 쪽++) {
+    if (막나 && 막나()) throw new 실거래오류('시세 조회가 많습니다 - 잠시 뒤 다시 봐 주세요');
     const { rows, total } = await 한쪽(종류, 시군구, 달, 키, fetchFn, 전월세, 쪽);
     out.push(...rows);
     if (rows.length < 1000 || out.length >= total) break;
@@ -70,6 +85,8 @@ const 넓이값 = x => 수(x.excluUseAr) || 수(x.totalFloorAr);
 export async function 전월세지번(b, 키 = process.env.DATA_GO_KEY, fetchFn = fetch, 지금 = Date.now()) {
   const admCd = 글(b.admCd), 지번 = 지번글(b.bun, b.ji);
   if (!키 || !/^\d{10}$/.test(admCd) || !지번) return { rows: [] };
+  /* 단독 · 다가구 전월세는 지번 없이 공개된다 - 찾지 않은 것을 '신고 없음' 으로 말하지 않는다 (2026-12-24 코드리뷰) */
+  if (/단독|다가구|다중/.test(글(b.use)) && !/아파트|연립|다세대|오피스텔/.test(글(b.use))) return { rows: [], note: '단독 · 다가구는 지번별 전월세가 공개되지 않아 여기서 찾을 수 없습니다 - 먼저 든 보증금은 확정일자 부여현황 · 전입세대 확인서로 확인하세요' };
   const 이름 = 동이름(b), 맞나 = 동맞춤(이름, admCd.slice(5)), 넓이 = 수(b.area);
   for (const 종류 of 고를종류(b.use)) {
     const 달목록 = 달들(6, 지금), 모두 = [];
@@ -82,7 +99,7 @@ export async function 전월세지번(b, 키 = process.env.DATA_GO_KEY, fetchFn 
     const 비슷 = 넓이 ? rows.filter(x => Math.abs(x.넓이 - 넓이) <= 3) : [];
     return { rows: (비슷.length ? 비슷 : rows).slice(0, 8), 같은넓이: 비슷.length > 0 };
   }
-  return { rows: [] };
+  return { rows: [], note: '최근 6개월 이 지번의 신고가 없습니다(아파트 · 연립 · 다세대 · 오피스텔만 찾습니다)' };
 }
 
 /* ── 동네 시세 (2026-12-24) ── 손님이 조건을 걸거나 제안을 볼 때. 최근 석 달 신고된 거래의 금액만 돌려준다 - 지번 · 건물 이름은 싣지 않는다.
@@ -106,12 +123,12 @@ export function 시세곳(v) {
 }
 const 넓이칸 = [[0, 33], [33, 66], [66, 99], [99, 132], [132, 1e9]];
 const 분위 = (a, q) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0;
-export async function 동네시세(b, 키 = process.env.DATA_GO_KEY, fetchFn = fetch, 지금 = Date.now()) {
+export async function 동네시세(b, 키 = process.env.DATA_GO_KEY, fetchFn = fetch, 지금 = Date.now(), 막나 = null) {
   const 곳 = 시세곳(b.dong), 거래 = 글(b.deal), 종류 = 글(b.type), 칸 = /^[0-4]$/.test(글(b.band)) ? 넓이칸[+b.band] : null;
   if (!곳 || !['전세', '월세', '매매'].includes(거래) || !Object.hasOwn(종류이름, 종류) || (거래 === '매매' && 종류 === 'sh')) return { error: '시세를 셀 수 있는 지역 · 유형이 아닙니다', bad: true };
   if (!키) return { error: '시세 조회가 아직 연결되지 않았습니다', need: 'key' };
   const 일 = 곳.codes.flatMap(c => 달들(3, 지금).map(m => [String(c), m])), 줄 = [];
-  for (let i = 0; i < 일.length; i += 4) for (const rows of await Promise.all(일.slice(i, i + 4).map(([c, m]) => 한달(종류, c, m, 키, fetchFn, 거래 !== '매매')))) {
+  for (let i = 0; i < 일.length; i += 4) for (const rows of await Promise.all(일.slice(i, i + 4).map(([c, m]) => 한달(종류, c, m, 키, fetchFn, 거래 !== '매매', 막나)))) {
     for (const x of rows) {
       if (곳.dongs && !곳.dongs.includes(글(x.umdNm).split(/\s+/).pop())) continue;
       const 넓 = 넓이값(x);

@@ -262,8 +262,9 @@ export default async function handler(req, res) {
     const q = req.query || {}, 길게 = s => res.setHeader('Cache-Control', `public, max-age=600, s-maxage=${s}`);
     if (q.what === 'holidays') { const o = await 공휴일받기(); if (o.ok && o.날.length) 길게(43200); return res.status(200).json({ ok: o.ok, days: o.날 }); }
     if (q.what === 'market') {
-      if (overLimit('mkt:' + ipOf(req), 60, 36e5) || overLimit('mkt:all', 1500, 864e5)) return res.status(429).json({ error: '시세 조회가 많습니다 - 잠시 뒤 다시 봐 주세요' });
-      try { const o = await 동네시세(q); if (o.ok) 길게(43200); return res.status(o.bad ? 400 : 200).json(o.ok ? o : { ok: false, error: o.error }); }
+      if (overLimit('mkt:' + ipOf(req), 60, 36e5)) return res.status(429).json({ error: '시세 조회가 많습니다 - 잠시 뒤 다시 봐 주세요' });
+      try { const o = await 동네시세(q, undefined, undefined, undefined, () => overLimit('mkt:portal', 3000, 864e5));   /* 손님 시세가 쓰는 포털 호출 수 - 파트너 실거래가 몫을 남긴다 */
+        if (o.ok) 길게(43200); return res.status(o.bad ? 400 : 200).json(o.ok ? o : { ok: false, error: o.error }); }
       catch (e) { return res.status(200).json({ ok: false, error: e instanceof 실거래오류 && e.cause !== 'need' ? e.message : '시세를 불러오지 못했습니다' }); }
     }
   }

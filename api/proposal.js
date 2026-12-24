@@ -443,7 +443,8 @@ async function patch(req, res, user, b) {
     }
 
     /* 읽었을 때의 상태 그대로일 때만 바꾼다 - 회수 · 만료와 겹치면 자리가 두 번 돌아가거나 회수한 쪽에 번호가 갔다 (2026-12-23) */
-    const 이것 = `id=eq.${id}&status=eq.${encodeURIComponent(p.status)}`;
+    /* '보냄' 을 읽었으면 그 사이 '읽음' 이 된 것은 받는다 - 여는 순간 연결을 누르면 읽음 저장과 겹쳤다 (2026-12-24 코드리뷰) */
+    const 이것 = `id=eq.${id}&status=${p.status === 'sent' ? 'in.(sent,read)' : 'eq.' + encodeURIComponent(p.status)}`;
     let ur = await fetch(sbUrl('bk_proposal', 이것), {
       method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=representation' }, body: JSON.stringify(body),
     });
@@ -586,6 +587,7 @@ async function withdraw(req, res, user, b) {
     const 나 = await approvedAgent(user);
     if (나.error) return res.status(502).json({ error: '제안을 확인하지 못했습니다' });
     if (!나.agent || p.agent_id !== 나.agent.id) return res.status(403).json({ error: '내가 보낸 제안이 아닙니다' });
+    if (나.agent.staff && 나.agent.staff.perm && 나.agent.staff.perm.propose === false) return res.status(403).json({ error: '대표님이 제안 보내기를 꺼 두셨습니다', need: 'perm' });
 
     if (p.status === 'withdrawn') return res.status(200).json({ ok: true, status: 'withdrawn' });
     /* 손님이 거절·신고한 제안은 회수로 덮지 못한다 - 신고 기록이 지워지고 자리가 두 번 돌아갔다 (2026-11-03) */

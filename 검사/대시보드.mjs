@@ -125,7 +125,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzBars, dzMini
     const 소유 = 만들(true, false, true); ok(!소유.includes('계약') && !소유.includes('계약 도구') && !소유.some(x => /staff|settings|contracts|open/.test(x[0]) && typeof x !== 'string'), '소유자에게는 계약 · 직원 · 설정 메뉴가 없다');
     ok(js.includes('const 메뉴 = [...파트너메뉴().filter(') && js.includes("['#/partner/menu','전체','all']]") && js.includes("V['#/partner/menu'] = () => {"), '바로 찾기와 휴대폰 전체 메뉴도 같은 목록 - 아래 탭 끝은 전체'); }
   /* 운영 메뉴의 숫자는 손댈 것만 - 전체 건수가 신고 수와 나란히 있으면 할 일로 읽힌다 (2026-12-24) */
-  ok(js.includes("n:()=>AG.rows && AG.rows.filter(r => r.status === 'new').length") && js.includes("n:()=>OPS.rows && OPS.rows.filter(r => !OPS.sent[r.id]).length") && js.includes('${c?`<span class="cnt" aria-label="손댈 것'), '운영 메뉴 숫자는 손댈 것만 · 0 이면 달지 않는다');
+  ok(js.includes("n:()=>AG.rows && AG.rows.filter(r => r.status === 'new').length") && js.includes("n:()=>OPS.rows && OPS.rows.filter(안보낸조건).length") && js.includes('${c?`<span class="cnt" aria-label="손댈 것'), '운영 메뉴 숫자는 손댈 것만 · 0 이면 달지 않는다');
   ok(/aria-current="page"/.test(옆) && /\.dz-side :focus-visible\{outline:2px solid #fff/.test(css), '지금 화면은 aria-current · 보라 바탕에서 초점 테두리는 흰색');
   ok(/\[\['#\/partner\/home','홈','h'\]/.test(js) && /h:'M4 4 h7 v7 H4 Z/.test(js), '휴대폰 아래 탭 맨 앞은 홈(대시보드)');
   ok(/const 곳 = 열림 \? '#\/partner\/home' : '#\/partner\/verify';/.test(js), '자격이 열린 파트너의 입구는 대시보드');

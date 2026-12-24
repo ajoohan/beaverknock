@@ -97,16 +97,30 @@ export async function 파일치우기(bucket, paths) {
   }
   return n;
 }
-export async function 남은파일치우기() {
+/* 남은 줄을 끝까지 읽어 덜 실패한 것부터 지운다 - 늘 오래된 20건만 보면 그것이 막힐 때 뒤가 밀렸다 (2026-12-24 코드리뷰).
+   세 번째 실패에 한 번 서버 오류로 남겨 아침 점검 메일에 나오게 한다. 예약 실행 시간을 다 쓰지 않게 15초까지 */
+export async function 남은파일치우기(한도 = 15000) {
   const 표 = q => `${process.env.BK_URL}/rest/v1/bk_sys_event?${q}`, h = { ...열쇠(), 'Content-Type': 'application/json' };
-  const r = await fetch(표('select=id,detail&kind=eq.file-left&done=is.false&order=at&limit=20'), { headers: h });
-  if (!r.ok) return 0;
+  const 줄 = [], 끝 = Date.now() + 한도;
+  for (let 뒤 = ''; ;) {
+    const r = await fetch(표(`select=id,detail&kind=eq.file-left&done=is.false${뒤 ? `&id=gt.${뒤}` : ''}&order=id&limit=500`), { headers: h });
+    if (!r.ok) break;
+    const 쪽 = await r.json().catch(() => []);
+    줄.push(...쪽);
+    if (쪽.length < 500 || Date.now() > 끝) break;
+    뒤 = 쪽[쪽.length - 1].id;
+  }
+  const 번 = x => +((x.detail || {}).tries) || 0;
+  줄.sort((a, b) => 번(a) - 번(b));
+  const 고치기 = (id, 몸) => fetch(표(`id=eq.${id}`), { method: 'PATCH', headers: { ...h, Prefer: 'return=minimal' }, body: JSON.stringify(몸) });
   let n = 0;
-  for (const x of await r.json().catch(() => [])) {
-    const d = x.detail || {};
-    if (!d.bucket || !Array.isArray(d.paths) || await 버킷지우기(d.bucket, d.paths) === null) continue;
-    await fetch(표(`id=eq.${x.id}`), { method: 'PATCH', headers: { ...h, Prefer: 'return=minimal' }, body: JSON.stringify({ done: true }) });
-    n += d.paths.length;
+  for (const x of 줄) {
+    if (Date.now() > 끝) break;
+    const d = x.detail || {}, 맞음 = d.bucket && Array.isArray(d.paths);
+    if (맞음 && await 버킷지우기(d.bucket, d.paths) !== null) { await 고치기(x.id, { done: true }); n += d.paths.length; continue; }
+    const tries = 번(x) + 1;
+    await 고치기(x.id, { detail: { ...d, tries } });
+    if (tries === 3) await (await import('./_sys.js')).기록('server-error', { level: 'error', msg: `파일 ${맞음 ? d.paths.length : 0}개를 세 번 지우지 못했습니다 - 저장소를 확인해 주세요`, detail: { of: x.id, bucket: d.bucket || '' } });
   }
   return n;
 }

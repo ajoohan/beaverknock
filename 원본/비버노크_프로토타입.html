@@ -4402,6 +4402,7 @@ body.mo .ck-foot{display:none}
 body.mo .brief{margin:0 0 14px;padding:20px 18px 18px}
 body.mo .brief-h{font-size:21px;margin:4px 0 16px}
 /* 휴대폰은 옆으로 미는 대신 세로로 쌓는다 - 둘째 칸이 잘려 무엇인지 읽히지 않았다 */
+.brief-chips.n4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 body.mo .brief-chips{grid-template-columns:minmax(0,1fr);gap:8px}
 body.mo .brief-ct b,body.mo .brief-ct span{white-space:nowrap}
 /* ── 종 · 바로 찾기 칸 ── */
@@ -8299,11 +8300,13 @@ function agentCards(rows){
 const DAY = 86400000;
 const agoDays = t => Math.floor((Date.now() - new Date(t).getTime()) / DAY);
 
+/* 아직 전달할 조건 - 끝났거나 기한이 지난 것은 보낼 일이 없다. 배지 · 브리핑 · 목록이 함께 쓴다 (2026-12-24 코드리뷰) */
+const 안보낸조건 = r => !OPS.sent[r.id] && (r.status || 'active') === 'active' && !(r.expires_at && Date.parse(r.expires_at) <= Date.now());
 function opsSummary(rows, agents){
   const r = rows || [], a = agents || [];
   const today = r.filter(x => agoDays(x.created_at) < 1).length;
   const week  = r.filter(x => agoDays(x.created_at) < 7).length;
-  const todo  = r.filter(x => !OPS.sent[x.id]).length;
+  const todo  = r.filter(안보낸조건).length;
   const shop  = r.filter(x => NONHOME(x.kind)).length;
 
   /* 지역별 - 조건 하나가 여러 동을 담을 수 있어 동마다 센다 */
@@ -10045,7 +10048,7 @@ V['#/partner/proposals'] = () => {
                남는 단추는 상태마다 하나(계약서 만들기 · 회수) -->
           <div class="eqb" style="gap:8px">
             ${p.status==='selected' && !계약막힘() ? `<button class="btn pri sm" data-act="ct-from" data-v="${p.id}">계약서 만들기</button>` : ''}
-            ${p.status==='sent'? `<button class="btn sec sm" data-act="withdraw" data-v="${p.id}" ${S.withdrawing?'disabled':''} style="color:var(--danger)">${S.withdrawing?'회수 중…':'회수'}</button>`:''}
+            ${p.status==='sent' && 권한('propose') ? `<button class="btn sec sm" data-act="withdraw" data-v="${p.id}" ${S.withdrawing?'disabled':''} style="color:var(--danger)">${S.withdrawing?'회수 중…':'회수'}</button>`:''}
           </div>
         </div>
       </div>`;}).join('')}</div>`
@@ -12917,7 +12920,7 @@ function rpFetch(){
   RP.loading = true; RP.err = ''; render();
   /* 매물 신고(2026-11-14)도 함께 - 실패해도 제안 신고는 보인다 */
   apiFetch('/api/demands', {method:'POST', body: JSON.stringify({what:'lreports', pass: OPS.pass})})
-    .then(r => r.json().catch(()=>({})).then(j => { RP.lrows = r.ok ? (j.rows || []) : []; RP.lnote = j.note || (r.ok ? '' : (j.error || '')); render(); })).catch(() => {});
+    .then(r => r.json().catch(()=>({})).then(j => { RP.lbad = !r.ok; RP.lrows = r.ok ? (j.rows || []) : []; RP.lnote = j.note || (r.ok ? '' : (j.error || '')); render(); })).catch(() => { RP.lbad = true; render(); });
   apiFetch('/api/demands', {method:'POST',
     body: JSON.stringify({what:'reports', pass: OPS.pass, limit: 200, only: RP.only || undefined})})
     .then(r => r.json().catch(()=>({})).then(j => {
@@ -12962,6 +12965,8 @@ function rpMark(id, mark){
     .catch(() => 실패('네트워크 문제로 바꾸지 못했습니다'));
 }
 
+/* 아직 확인하지 않은 신고 - 제안 신고와 매물 신고를 더한다 (2026-12-24 코드리뷰) */
+const 미확인신고 = () => (RP.rows || []).filter(r => !r.report_status).length + (RP.lrows || []).filter(x => (x.reports || []).some(v => !v.done)).length;
 const RP_ROLE = { owner:'소유자', developer:'시행사' };
 
 /* 매물 - 어떤 물건이 쌓이고 있는지 */
@@ -13611,7 +13616,7 @@ function demandPanel(){
   const all = OPS.rows;
   const q = OPS.q.trim().toLowerCase();
   const rows = !all ? [] : all.filter(r=>{
-    if(OPS.only==='todo' && OPS.sent[r.id]) return false;
+    if(OPS.only==='todo' && !안보낸조건(r)) return false;
     if(OPS.only==='new' && !(new Date(r.created_at).getTime() > OPS.seen)) return false;
     if(!q) return true;
     return [r.name, (r.dongs||[]).join(' '), r.memo, r.biz, r.phone]
@@ -13649,7 +13654,7 @@ function demandPanel(){
       <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--hair)">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
           <b style="font-size:15px;font-weight:700">${rows.length===all.length?`접수 ${all.length}건`:`${rows.length}건 / 전체 ${all.length}건`}</b>
-          ${(()=>{ const todo = all.filter(r=>!OPS.sent[r.id]).length;
+          ${(()=>{ const todo = all.filter(안보낸조건).length;
             return todo ? `<span class="badge b-warn">아직 안 보낸 것 ${todo}건</span>` : `<span class="badge b-ok">전부 보냈습니다</span>`; })()}
         </div>
         <div style="display:flex;align-items:center;gap:10px">
@@ -13724,11 +13729,11 @@ const OPS_MENU = [
   { g:'관리' },
   { k:'member',  t:'회원',      n:()=>AG.rows && AG.rows.filter(r => r.status === 'new').length,
     subs:[ {v:'agent', t:'파트너 신청'}, {v:'user', t:'손님 계정'} ] },
-  { k:'demand',  t:'손님 조건',  n:()=>OPS.rows && OPS.rows.filter(r => !OPS.sent[r.id]).length,
+  { k:'demand',  t:'손님 조건',  n:()=>OPS.rows && OPS.rows.filter(안보낸조건).length,
     subs:[ {v:'', t:'전체'}, {v:'todo', t:'안 보낸 것'}, {v:'new', t:'새로 온 것'} ] },
   { k:'listing', t:'매물',
     subs:[ {v:'active', t:'올려둔 것'}, {v:'', t:'내린 것까지'} ] },
-  { k:'report',  t:'신고',      n:()=>RP.rows && RP.rows.length,
+  { k:'report',  t:'신고',      n:()=>RP.rows && 미확인신고(),
     subs:[ {v:'todo', t:'미확인만'}, {v:'', t:'전체'} ] },
   { k:'inq',     t:'1:1 문의',  n:()=>IQ.rows && IQ.rows.filter(r => !r.done).length,
     subs:[ {v:'todo', t:'답 안 한 것'}, {v:'', t:'전체'} ] },
@@ -13760,6 +13765,7 @@ function dashDoLoad(){
   if(!LS2.rows) lsFetch();
   if(!RP.rows)  rpFetch();
   if(!LG.recent) lgRecentFetch();
+  if(!IQ.rows)  iqFetch();
 }
 
 /* 오늘까지 n일. 시간대는 보는 사람의 것을 쓴다 - 서버 자정이 아니라
@@ -13875,7 +13881,7 @@ function opsHomePanel(){
   if(!OPS.homeOpen){
     if(OPS.ok && !OPS.homeAsked){ OPS.homeAsked = true; setTimeout(dashDoLoad); }   /* 그리는 도중에 불러오기를 부르지 않는다(불러오기가 다시 그린다) */
     const 옴 = x => x.rows != null || !!x.err;
-    const 다 = (OPS.rows != null || !!OPS.err) && 옴(AG) && 옴(RP) && 옴(LS2) && 옴(US) && (LG.recent != null || !!LG.err);
+    const 다 = (OPS.rows != null || !!OPS.err) && 옴(AG) && 옴(RP) && 옴(LS2) && 옴(US) && 옴(IQ) && (LG.recent != null || !!LG.err);
     if(!OPS.homeWait0) OPS.homeWait0 = Date.now();
     const 남음 = 6000 - (Date.now() - OPS.homeWait0);
     if(!다 && 남음 > 0){
@@ -13886,12 +13892,13 @@ function opsHomePanel(){
   }
   const days = dashDays(DASH_DAYS);
   const wait = AG.rows ? AG.rows.filter(r=>(r.status||'new')==='new').length : null;
-  const todo = RP.rows ? RP.rows.filter(r=>!r.report_status).length : null;
-  const un   = OPS.rows ? OPS.rows.filter(r=>!OPS.sent[r.id]).length : 0;
+  const todo = RP.rows && RP.lrows && !RP.lbad ? 미확인신고() : null;   /* 매물 신고를 못 받았으면 '없다' 고 하지 않는다 */
+  const 문의 = IQ.rows ? IQ.rows.filter(r => !r.done).length : null;
+  const un   = OPS.rows ? OPS.rows.filter(안보낸조건).length : 0;
 
-  /* 맨 위 브리핑 - 손이 필요한 일 셋을 늘 같은 자리에 (2026-12-23). 숫자 카드 두 장과 오른쪽 할 일 카드가 같은 수를 되풀이하던 것을 하나로 */
+  /* 맨 위 브리핑 - 손이 필요한 일 넷을 늘 같은 자리에 (2026-12-23). 숫자 카드 두 장과 오른쪽 할 일 카드가 같은 수를 되풀이하던 것을 하나로 */
   const 할일 = [['확인 안 한 가입', '파트너 승인', wait, 'member', 'users'], ['미확인 신고', '내용 확인 · 처리', todo, 'report', 'flag'],
-    ['제안 안 보낸 조건', '중개사에게 전달', OPS.rows ? un : null, 'demand', 'send']];
+    ['제안 안 보낸 조건', '중개사에게 전달', OPS.rows ? un : null, 'demand', 'send'], ['답 안 한 문의', '1:1 문의에 답하기', 문의, 'inq', 'chat']];
   const 모름 = 할일.some(x => x[2] == null), 합 = 할일.reduce((a, x) => a + (x[2] || 0), 0);
 
   /* 숫자가 바뀐 그때 한 번만 움직인다 - 다시 받아올 때마다 세어 올라가면 산만하다 */
@@ -13909,7 +13916,7 @@ function opsHomePanel(){
     <section class="brief" aria-label="운영 브리핑">
       <span class="brief-k">운영 브리핑</span>
       <h2 class="brief-h">${합 ? `확인할 일이 <b><span class="num">${합.toLocaleString('ko-KR')}</span>건</b> 있습니다.` : 모름 ? '아직 다 불러오지 못했습니다.' : '<b>지금 확인할 일은 없습니다.</b>'}</h2>
-      <div class="brief-chips">${할일.map(([t, s, n, go, ico]) => `<button type="button" class="brief-c" data-act="ops-tab" data-v="${go}" aria-label="${t} ${n == null ? '불러오지 못함' : n + '건'}">
+      <div class="brief-chips n4">${할일.map(([t, s, n, go, ico]) => `<button type="button" class="brief-c" data-act="ops-tab" data-v="${go}" aria-label="${t} ${n == null ? '불러오지 못함' : n + '건'}">
         <span class="brief-ci ${n && go === 'report' ? 'hot' : ''}">${dzIco(ico, 19)}</span><span class="brief-ct"><b>${t}</b><span>${s}</span></span>
         ${n == null ? '<span class="sk" style="width:34px;height:26px"></span>' : `<b class="brief-n num${n ? '' : ' zero'}">${n.toLocaleString('ko-KR')}</b>`}</button>`).join('')}</div>
     </section>
@@ -15441,6 +15448,11 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.24.2', 날:'2026-12-24', 줄:[ '계약서 - ‘다른 곳에서 먼저 고쳤습니다’ 안내가 뜬 뒤 자동 임시저장이 동료가 고친 내용을 덮던 것을 막았습니다. 임시저장을 한 번 더 누를 때만 덮어씁니다',
+    '확인·설명서 - 오피스텔 전용면적을 ‘101.5㎡’처럼 단위까지 적어도 85㎡ 초과 요율로 계산합니다',
+    '제안 - 여는 순간 바로 연결 · 거절을 눌러도 처리됩니다 · 제안 보내기가 꺼진 직원은 사무소 제안을 회수할 수 없습니다',
+    '운영 - 종료 · 만료된 조건은 손댈 것에서 빼고, 매물 신고와 답 안 한 문의를 첫 화면에 함께 셉니다',
+    '정리 - 지우지 못한 파일을 끝까지 다시 지우고, 여러 번 실패하면 운영자에게 알립니다 · 자격 접수를 되풀이해도 운영 메일은 한 번만 갑니다' ] },
   { v:'26.12.24', 날:'2026-12-24', 줄:[ '첫 화면이 훨씬 빨리 뜹니다 - 화면 코드를 다 받기 전에 먼저 보이고, 그 사이 누른 단추도 이어서 움직입니다.',
     '메뉴 이름을 하나로 맞췄습니다 - 손님: 내 현황 · 맞춤매물 · 매물지도 / 파트너: 등록 매물 · 계약 손님 · 계약 도구 묶음 / 운영: 회원 · 손님 조건 · 매물 · 통계.',
     '휴대폰 파트너 화면 아래 탭에 ‘전체’ 를 두었습니다 - 매물장부 · 계약현황 · 성과 · 설정까지 한 번에 갑니다.',
@@ -18133,15 +18145,17 @@ async function ctSave(silent){
      '저장됨' 으로 바꾸지 않는다(그대로 확정하면 고치기 전 판이 잠긴다) */
   const 판 = CT.rev || 0, 문서 = CT.doc;
   const 제안 = (CT.row && CT.row.proposal_id) || CT.fromProposal || null;
+  /* 충돌 안내를 본 그 계약서에서 사람이 한 번 더 눌렀을 때만 지문 없이 보내 덮는다 - 자동저장은 늘 지문을 보낸다 (2026-12-24 코드리뷰) */
+  const 덮기 = !silent && CT.over === 문서;
   try{
     const { ok, j } = await ctPost({ what:'contract-save', id: CT.id || undefined, form: 문서.form, doc: 문서,
-      proposal_id: 제안 || undefined, prev_id: !CT.id && CT.prevId ? CT.prevId : undefined, dh: CT.id && CT.dh || undefined });
+      proposal_id: 제안 || undefined, prev_id: !CT.id && CT.prevId ? CT.prevId : undefined, dh: CT.id && !덮기 && CT.dh || undefined });
     CT.saving = false;
     if(CT.doc !== 문서){ render(); return false; }   /* 그 사이 다른 계약서를 열었다 */
     /* 다른 사람이나 다른 기기가 먼저 고쳤다 - 한 번 더 누르면 덮어쓴다 (2026-12-23) */
-    if(!ok && j.conflict){ if(!silent) CT.dh = ''; render(); toast(silent ? '다른 곳에서 이 계약서를 먼저 고쳤습니다 - ‘임시저장’을 눌러 확인해 주세요' : '다른 곳에서 이 계약서를 먼저 고쳤습니다 - 새로 열어 확인하시거나, 지금 내용으로 덮어쓰려면 임시저장을 한 번 더 눌러 주세요'); return false; }
+    if(!ok && j.conflict){ if(!silent) CT.over = 문서; render(); toast(silent ? '다른 곳에서 이 계약서를 먼저 고쳤습니다 - ‘임시저장’을 눌러 확인해 주세요' : '다른 곳에서 이 계약서를 먼저 고쳤습니다 - 새로 열어 확인하시거나, 지금 내용으로 덮어쓰려면 임시저장을 한 번 더 눌러 주세요'); return false; }
     if(!ok){ CT.need = j.need || ''; render(); toast(j.error || '저장하지 못했습니다'); return false; }
-    CT.dh = j.dh || '';
+    CT.dh = j.dh || ''; CT.over = null;
     const 새것 = !CT.id;
     CT.id = j.id; CT.prevId = null; CT.dirty = (CT.rev || 0) !== 판;
     CT.row = { ...(CT.row||{}), id: j.id, status:'draft', updated_at: j.updated_at, form: 문서.form, proposal_id: 제안 };
@@ -23066,7 +23080,7 @@ function ex보수(doc){
   let 금액 = +ex.price || 0; if(!금액) return { 금액: 0, 상한: 0, 설명: '거래예정금액(⑧)을 넣으면 계산합니다' };
   let 환산 = '';
   if(임대 && 월){ const a = 금액 + 월 * 100; 금액 = a < 5e7 ? 금액 + 월 * 70 : a; 환산 = ` (보증금 + 월차임 × ${a < 5e7 ? 70 : 100})`; }
-  const 주택 = doc.form === 'explain-home', 오피 = 주택 && /오피스텔/.test(doc.house || ''), 넓은오피 = 오피 && +((doc.property || {}).bldArea) > 85;
+  const 주택 = doc.form === 'explain-home', 오피 = 주택 && /오피스텔/.test(doc.house || ''), 넓은오피 = 오피 && parseFloat((String((doc.property || {}).bldArea || '').replace(/,/g, '').match(/\d+(\.\d+)?/) || [])[0]) > 85;   /* '101.5㎡' 처럼 단위를 붙여 적어도 읽는다 */
   let 율, 한도 = 0, 근거;
   if(넓은오피){ 율 = .009; 근거 = '오피스텔(전용 85㎡ 초과 · 0.9% 이내 협의)'; }   /* 0.5% · 0.4% 는 85㎡ 이하만 (2026-12-23) */
   else if(오피){ 율 = 임대 ? .004 : .005; 근거 = '주거용 오피스텔(전용 85㎡ 이하)'; }

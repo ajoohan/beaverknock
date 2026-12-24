@@ -12,7 +12,7 @@
 import crypto from 'node:crypto';
 import { notify, mask } from './_notify.js';
 import { checkShape, lookupReg, regOpens } from './agent-verify.js';
-import { userFrom } from './_auth.js';
+import { userFrom, overLimit } from './_auth.js';
 import { readIdv } from './_idv.js';
 import { 색인들 } from './_crypto.js';
 
@@ -322,6 +322,7 @@ export async function verify(req, res, b) {
   const { BK_URL, BK_SECRET_KEY } = process.env;
   const user = await userFrom(req);
   if (!user) return res.status(401).json({ error: '먼저 로그인해 주세요', need_login: true });
+  if (overLimit('agverify:' + user.id, 10, 3600e3)) return res.status(429).json({ error: '여러 번 접수하셨습니다 - 한 시간 뒤에 다시 시도해 주세요' });
 
   const q = new URLSearchParams({ select: '*', user_id: 'eq.' + user.id, limit: '1' });
   const r0 = await fetch(`${BK_URL}/rest/v1/${TABLE}?${q}`, {
@@ -365,7 +366,8 @@ export async function verify(req, res, b) {
         return res.status(502).json({ error: '자격을 저장하지 못했습니다' });
       }
       /* 운영자에게 알린다 - '1~2영업일 안에 연락드립니다' 라고 약속하는데 새로 들어온 줄을 아무도 몰랐다 (2026-12-23) */
-      await notify(req, { subject: '파트너 자격 접수 · 직접 확인 필요',
+      /* 이미 접수한 번호를 다시 보냈거나 하루 세 번을 넘으면 메일은 보내지 않는다 - 신청은 그대로 저장된다 (2026-12-24 코드리뷰) */
+      if (me.reg_no !== keep.reg_no && !overLimit('agmail:' + user.id, 3, 864e5)) await notify(req, { subject: '파트너 자격 접수 · 직접 확인 필요',
         rows: [['성함', me.name || '-'], ['연락처', mask(me.phone)], ['사무소', keep.office || me.office || '-'], ['등록번호', keep.reg_no || '-'],
           ['까닭', look.hit ? `명부 상태 '${look.state}'` : '공공데이터에서 찾지 못함'], ['주소', keep.addr || me.addr || '-']], link: '/#/ops/live' }).catch(() => null);
       return res.status(200).json({ ok: true, status: keep.status, verified: false,

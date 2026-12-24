@@ -106,18 +106,18 @@ export async function 점검(사이트, fetchFn = fetch) {
   더('선택 기능', true, 빠진선택.length ? `아직 꺼짐: ${빠진선택.join(' · ')}` : '모두 켜짐', false);
   /* 어제(한국 시간) 기록 */
   const 어제 = new Date(Date.now() + 9 * 3600e3 - 864e5).toISOString().slice(0, 10), 부터 = new Date(Date.parse(어제 + 'T00:00:00+09:00')).toISOString(), 까지 = new Date(Date.parse(어제 + 'T00:00:00+09:00') + 864e5).toISOString();
-  const x = await 읽기(`select=kind,level,msg,at&at=gte.${부터}&at=lt.${까지}&limit=2000`, fetchFn);
+  const x = await 읽기(`select=kind,level,msg,at,detail&at=gte.${부터}&at=lt.${까지}&order=at.desc&limit=1000`, fetchFn);
   const 셈 = { 화면오류: 0, 서버오류: 0, 발송실패: 0 }, 오류말 = new Map(); let 아침알림 = null;
   if (x.rows) for (const r of x.rows) {
     if (r.kind === 'client-error') 셈.화면오류++; else if (r.kind === 'server-error') 셈.서버오류++; else if (r.kind === 'send' && r.level !== 'info') 셈.발송실패++;
-    if (r.kind === 'cron') 아침알림 = r;
+    if (r.kind === 'cron' && r.detail && r.detail.job === 'contract') 아침알림 = r;   /* 조건 만료 · 휴면 정리도 'cron' 이라 계약 알림이 멈춰도 정상으로 보였다 (2026-12-23) */
     if (/error/.test(r.kind)) 오류말.set(r.msg, (오류말.get(r.msg) || 0) + 1);
   }
   if (x.need) 더('시스템 기록 표', false, 'SQL 0046 을 아직 넣지 않았습니다 - 오류 · 발송 실패를 모을 수 없습니다');
   else {
     더('어제 오류', 셈.화면오류 + 셈.서버오류 < 20, `화면 ${셈.화면오류}건 · 서버 ${셈.서버오류}건`, 셈.서버오류 > 0);
     더('어제 발송 실패', !셈.발송실패, `${셈.발송실패}건`);
-    더('어제 아침 일정 알림', !!아침알림, 아침알림 ? 아침알림.msg : '돌았다는 기록이 없습니다 - Vercel 예약 실행을 확인해 주세요');
+    더('어제 아침 일정 알림', !!아침알림 && 아침알림.level === 'info', 아침알림 ? 아침알림.msg : '돌았다는 기록이 없습니다 - Vercel 예약 실행을 확인해 주세요');
     /* 임시 백업(2026-11-23) - 새벽 3시. 26시간 안에 돌았는가 */
     const 백 = await 읽기(`select=kind,level,msg,at&kind=eq.backup&at=gte.${new Date(Date.now() - 26 * 3600e3).toISOString()}&order=at.desc&limit=5`, fetchFn);
     const 최근백업 = ((백 && 백.rows) || []).find(r => r.kind === 'backup');
@@ -129,13 +129,17 @@ export async function 점검(사이트, fetchFn = fetch) {
 
 /* ── 사용 현황 (운영 화면) ── 사무소마다 최근 7 · 30일 계약서 · 제안 · 매물. 마지막으로 움직인 날 */
 export async function 사용현황() {
-  const 받기 = async (t, q) => { const r = await 시간제한(fetch(sbUrl(t, q), { headers: sbHeaders() }), 6000); if (!r || !r.ok) return null; return r.json(); };
+  /* DB 는 한 번에 1,000줄까지만 준다 - 쪽을 넘긴다 (2026-12-23) */
+  const 받기 = async (t, q) => { const 모두 = [];
+    for (let 처음 = 0; 처음 < 10000; 처음 += 1000) { const r = await 시간제한(fetch(sbUrl(t, `${q}&order=id&limit=1000&offset=${처음}`), { headers: sbHeaders() }), 6000); if (!r || !r.ok) return null;
+      const 쪽 = await r.json(); 모두.push(...쪽); if (쪽.length < 1000) break; }
+    return 모두; };
   const 달전 = new Date(Date.now() - 30 * 864e5).toISOString(), 주전 = Date.now() - 7 * 864e5;
   const [사, 계, 제, 매] = await Promise.all([
-    받기('bk_agent', 'select=id,office,status,role,created_at&role=eq.agent&limit=2000'),
-    받기('bk_contract', `select=agent_id,updated_at,status&updated_at=gte.${달전}&limit=10000`),
-    받기('bk_proposal', `select=agent_id,created_at&created_at=gte.${달전}&limit=10000`),
-    받기('bk_listing', `select=agent_id,created_at&created_at=gte.${달전}&limit=10000`),
+    받기('bk_agent', 'select=id,office,status,role,created_at&role=eq.agent'),
+    받기('bk_contract', `select=agent_id,updated_at,status&updated_at=gte.${달전}`),
+    받기('bk_proposal', `select=agent_id,created_at&created_at=gte.${달전}`),
+    받기('bk_listing', `select=agent_id,created_at&created_at=gte.${달전}`),
   ]);
   if (!사) return { error: '사무소 목록을 읽지 못했습니다' };
   const 칸 = new Map(사.map(a => [a.id, { id: a.id, office: a.office || '', status: a.status, since: String(a.created_at || '').slice(0, 10), 계7: 0, 계30: 0, 확30: 0, 제7: 0, 제30: 0, 매30: 0, 마지막: '' }]));
@@ -176,6 +180,11 @@ export function 나누기(rows, 최대 = 파일최대) {
   if (지금.length || !묶음.length) 묶음.push(지금);
   return 묶음;
 }
+/* 직원 명단(settings.staff)의 이름 · 메일은 로그인 때 메일로 찾느라 DB 에 평문으로 둔다 - 백업에는 잠가서 담는다 (2026-12-23).
+   이 백업으로 bk_agent 를 되돌릴 때는 settings.staff 의 name · email 을 풀어서(_crypto.js 풀기) 넣어야 직원이 로그인할 수 있다 */
+const 직원잠금 = a => a && a.settings && Array.isArray(a.settings.staff)
+  ? { ...a, settings: { ...a.settings, staff: a.settings.staff.map(s => s && typeof s === 'object' ? { ...s, name: s.name ? 잠그기(s.name) : s.name, email: s.email ? 잠그기(s.email) : s.email } : s),
+    ...(Array.isArray(a.settings.staff_log) ? { staff_log: a.settings.staff_log.map(v => v && v.who ? { ...v, who: 잠그기(v.who) } : v) } : {}) } } : a;
 export async function 임시백업(fetchFn = fetch, 지금 = Date.now()) {
   const 날 = 한국날(지금), 목록 = { 날, at: new Date(지금).toISOString(), 표: {}, 파일: [], 빠짐: [], 없음: [] };
   for (const [표이름, 키, 거름] of 백업표) {
@@ -185,7 +194,7 @@ export async function 임시백업(fetchFn = fetch, 지금 = Date.now()) {
         /* x-bk-raw - 개인정보 칸을 풀지 않고 DB 에 잠긴 그대로 받는다(2026-11-23 코드리뷰: 길목이 풀어 평문이 백업에 담겼다) */
         const r = await fetchFn(sbUrl(표이름, `select=*${거름 ? '&' + 거름 : ''}&order=${키}&limit=${백업쪽}&offset=${처음}`), { headers: { ...sbHeaders(), 'x-bk-raw': '1' } });
         if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(백업표없음(t) ? '표 없음' : `읽기 ${r.status}`); }
-        const 쪽 = await r.json(); 모두.push(...쪽);
+        const 쪽 = await r.json(); 모두.push(...(표이름 === 'bk_agent' ? 쪽.map(직원잠금) : 쪽));
         if (쪽.length < 백업쪽) break;
       }
       const 묶음 = 나누기(모두);

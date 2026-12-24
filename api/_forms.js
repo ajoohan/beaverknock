@@ -87,10 +87,38 @@ export async function 버킷주소(bucket, path, 이름, ext, fetchFn = fetch) {
   if (!r.ok || !s) return 버킷없음(JSON.stringify(j)) ? { need: 'files' } : { error: '여는 주소를 만들지 못했습니다' };
   return { url: `${저장소(String(s).replace(/^\/+/, ''))}${바로보기(ext) ? '' : `&download=${encodeURIComponent(이름)}`}` };
 }
-export async function 버킷지우기(bucket, paths, fetchFn = fetch) {
-  if (!paths.length) return 0;
-  const r = await fetchFn(저장소(`object/${bucket}`), { method: 'DELETE', headers: { ...열쇠(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: paths }) });
+/* 줄은 이미 지웠거나 곧 지울 파일 - 못 지우면 경로를 적어 두고 다음 날 아침 다시 지운다. 경로를 잃으면 영영 남는다 (2026-12-23) */
+export async function 파일치우기(bucket, paths) {
+  let n = 0;
+  for (let i = 0; i < paths.length; i += 200) {
+    const 몫 = paths.slice(i, i + 200), z = await 버킷지우기(bucket, 몫);
+    if (z === null) await (await import('./_sys.js')).기록('file-left', { level: 'warn', msg: `지우지 못한 파일 ${몫.length}개 - 내일 아침 다시 지웁니다`, detail: { bucket, paths: 몫 } });
+    else n += z;
+  }
+  return n;
+}
+export async function 남은파일치우기() {
+  const 표 = q => `${process.env.BK_URL}/rest/v1/bk_sys_event?${q}`, h = { ...열쇠(), 'Content-Type': 'application/json' };
+  const r = await fetch(표('select=id,detail&kind=eq.file-left&done=is.false&order=at&limit=20'), { headers: h });
   if (!r.ok) return 0;
-  const j = await r.json().catch(() => null);
-  return Array.isArray(j) ? j.length : paths.length;
+  let n = 0;
+  for (const x of await r.json().catch(() => [])) {
+    const d = x.detail || {};
+    if (!d.bucket || !Array.isArray(d.paths) || await 버킷지우기(d.bucket, d.paths) === null) continue;
+    await fetch(표(`id=eq.${x.id}`), { method: 'PATCH', headers: { ...h, Prefer: 'return=minimal' }, body: JSON.stringify({ done: true }) });
+    n += d.paths.length;
+  }
+  return n;
+}
+export async function 버킷지우기(bucket, paths, fetchFn = fetch) {
+  /* 지운 수, 하나라도 못 지웠으면 null - 부르는 쪽이 '지웠다' 고 적지 않게 (2026-12-23). 200개씩 나눈다 */
+  let n = 0;
+  for (let i = 0; i < paths.length; i += 200) {
+    const 몫 = paths.slice(i, i + 200);
+    const r = await fetchFn(저장소(`object/${bucket}`), { method: 'DELETE', headers: { ...열쇠(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: 몫 }) }).catch(() => null);
+    if (!r || !r.ok) return null;
+    const j = await r.json().catch(() => null);
+    n += Array.isArray(j) ? j.length : 몫.length;
+  }
+  return n;
 }

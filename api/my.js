@@ -9,9 +9,10 @@
 import { userFrom, sbHeaders, sbUrl, opsAllowlist } from './_auth.js';
 import { approvedAgent, meAgent } from './feed.js';
 import { roomGuest } from './_room.js';
+import { 동만 } from './_addr.js';
 import { logOps } from './_opslog.js';
 import { 간단주소, 어려움요약 } from './proposal.js';
-import { matched, matchWant, matchPics, matchReport, matchAlert, browse } from './_match.js';
+import { matched, matchWant, matchPics, matchReport, matchAlert, browse, 글가림 } from './_match.js';
 
 const KIND_KO = { home: '주거', shop: '상가', office: '오피스', storage: '창고' };
 
@@ -84,7 +85,7 @@ export default async function handler(req, res) {
   if (body.what === 'demand-edit') return demandEdit(req, res, user, body);
   /* 맞춤매물 (2026-11-12) - 노출된 물건 가운데 내 조건과 80점 이상 */
   if (body.what === 'matched') return matched(res, user);
-  if (body.what === 'browse') { const ag = await approvedAgent(user).catch(() => ({})); return browse(res, user, body, !!(ag && ag.agent && !ag.pending)); }   /* 직접 매물찾기 (2026-11-24) · 중개사는 공동중개용(11-26) */
+  if (body.what === 'browse') { const ag = await approvedAgent(user).catch(() => ({})); return browse(res, user, body, !!(ag && ag.agent && !ag.pending && ag.agent.role === 'agent')); }   /* 직접 매물찾기 (2026-11-24) · 중개사는 공동중개용(11-26) */
   if (body.what === 'match-want') return matchWant(req, res, user, body);
   if (body.what === 'match-report') return matchReport(res, user, body);
   if (body.what === 'match-pics') return matchPics(res, body);
@@ -111,7 +112,9 @@ export default async function handler(req, res) {
       select: '*', demand_id: `in.(${ids.join(',')})`, order: 'created_at.desc', limit: '200',
     });
     const pr = await fetch(sbUrl('bk_proposal', pq.toString()), { headers: sbHeaders() });
-    const proposals = pr.ok ? await pr.json() : [];
+    /* 못 읽은 것을 '받은 제안 없음' 으로 답하지 않는다 (2026-12-23) */
+    if (!pr.ok) return res.status(502).json({ error: '받은 제안을 불러오지 못했습니다' });
+    const proposals = await pr.json();
 
     /* 누가 보냈는지는 '어떤 자격인지' 까지만 알린다. 사무소 이름도 보내지 않는다 -
        손님이 '연결' 을 누르기 전까지는 서로를 특정할 수 있는 것이 오가지 않는다.
@@ -163,19 +166,21 @@ export default async function handler(req, res) {
         by: by[p.agent_id] || '공인중개사',
         addr_manual: p.addr_manual === true,   /* 직접 적은 주소 (0049) - 주소 전체는 여전히 보내지 않는다 */
         bname: p.bname, addr_area: p.addr === 간단주소 ? '' : String(p.addr || '').split(' ').slice(0, 2).join(' '),
+        deal: (demands.find(d => d.id === p.demand_id) || {}).deal || '',   /* 매매 제안이 '전세' 로 보였다 (2026-12-23) */
         dep: p.dep, rent: p.rent, fee: p.fee,
         fee_type: p.fee_type, fee_items: p.fee_items, fee_basis: p.fee_basis,
-        note: p.note,
+        /* 연결 전에는 특징 글 속 전화번호를 가린다 - 맞춤매물 화면과 같은 기준 (2026-12-23) */
+        note: p.status === 'accepted' ? p.note : 글가림(p.note),
         area_sup: p.area_sup, area: p.area, rooms: p.rooms, baths: p.baths,
         /* 동까지만. 호는 제안 표에 아예 없다(0025) - 실을 것이 없다. */
-        bdong: p.bdong, htype: p.htype,
+        bdong: 동만(p.bdong), htype: p.htype,
         dir: p.dir, dir_base: p.dir_base,
         /* 'B1' 처럼 숫자가 아닌 표기에 '층' 을 붙이면 'B1층' 이 된다 */
         floor: p.floor_mode === '비공개' ? '비공개'
              : (p.floor_no ? (/^[0-9]+$/.test(p.floor_no) ? p.floor_no + '층' : p.floor_no) : p.band || ''),
         duplex: p.duplex === true,
         move_in: p.move_in, park: p.park, approved: p.approved, photos: p.photos,
-        msg: p.msg, created_at: p.created_at,
+        msg: p.status === 'accepted' ? p.msg : 글가림(p.msg), created_at: p.created_at,
         /* 간단 제안(한마디만) · 손님이 자세히 보고 싶다고 누른 때 (0047) */
         quick: p.addr === 간단주소, ask_at: p.ask_at || null,
         /* '보고 싶어요'로 만든 제안 - 가격 변동 알림을 손님이 켜고 끈다(0044) */
@@ -376,7 +381,7 @@ export async function demandStatus(req, res, user, body) {
   const op = String(body.op || '');
   if (!STATUS_OPS[op] && op !== 'extend') return res.status(400).json({ error: '할 수 없는 일입니다' });
   try {
-    const q = new URLSearchParams({ select: 'id,status,expires_at', id: 'eq.' + id, user_id: 'eq.' + user.id, limit: '1' });
+    const q = new URLSearchParams({ select: 'id,status,expires_at,purge_at', id: 'eq.' + id, user_id: 'eq.' + user.id, limit: '1' });
     const r0 = await fetch(sbUrl('bk_demand', q.toString()), { headers: sbHeaders() });
     if (!r0.ok) return res.status(502).json({ error: '조건을 확인하지 못했습니다' });
     const d = (await r0.json())[0];
@@ -386,16 +391,21 @@ export async function demandStatus(req, res, user, body) {
     const patch = {};
     if (op === 'extend') {
       if (남은날 > 7) return res.status(409).json({ error: '기한이 7일 이하로 남았을 때 연장하실 수 있습니다' });
-      patch.expires_at = new Date(Math.max(Date.now(), Date.parse(d.expires_at) || Date.now()) + 30 * 864e5).toISOString();
+      /* 조건은 등록 3개월 뒤 자동 파기된다(동의받은 보유 기간). 그보다 긴 기한을 보여 주면 약속한 날보다 먼저 사라진다 (2026-12-23) */
+      const 파기 = Date.parse(d.purge_at) || Infinity, 시작 = Math.max(Date.now(), Date.parse(d.expires_at) || Date.now());
+      if (파기 - 시작 < 864e5) return res.status(409).json({ error: '조건은 등록한 날부터 3개월까지 보관합니다 - 새 조건으로 다시 걸어 주세요' });
+      patch.expires_at = new Date(Math.min(파기, 시작 + 30 * 864e5)).toISOString();
       if (d.status === 'expired') patch.status = 'active';
     } else {
       if (op === 'resume' && 남은날 <= 0) return res.status(409).json({ error: '기한이 지난 조건입니다 - 연장해 주세요' });
       patch.status = STATUS_OPS[op];
     }
-    const r = await fetch(sbUrl('bk_demand', 'id=eq.' + id + '&user_id=eq.' + user.id), {
+    /* 읽고 쓰는 사이 종료됐으면 되살리지 않는다 (2026-12-23) */
+    const r = await fetch(sbUrl('bk_demand', 'id=eq.' + id + '&user_id=eq.' + user.id + '&status=neq.closed'), {
       method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=representation' }, body: JSON.stringify(patch) });
     if (!r.ok) return res.status(502).json({ error: '바꾸지 못했습니다 - 잠시 뒤 다시 해 주세요' });
-    const row = (await r.json().catch(() => []))[0] || {};
+    const row = (await r.json().catch(() => []))[0];
+    if (!row) return res.status(409).json({ error: '이미 종료한 조건입니다' });
     const 사유 = op === 'close' ? String(body.reason || '').slice(0, 60) : '';
     await logOps(req, user, { action: 'demand-' + op, detail: id + (사유 ? ' · ' + 사유 : '') });
     return res.status(200).json({ ok: true, id, status: row.status || patch.status || d.status, expires_at: row.expires_at || patch.expires_at || d.expires_at });
@@ -421,8 +431,10 @@ async function rtRefresh(req, res) {
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.access_token) {
       /* 서버가 열쇠를 거절했으면(만료·폐기) 쿠키도 지운다. 일시 오류면 남겨 두고 다시 시도하게 */
-      if (r.status >= 400 && r.status < 500) 쿠키(res, '');
-      return res.status(r.status >= 500 ? 502 : 401).json({ error: '다시 로그인해 주세요' });
+      /* 요청이 몰려 잠시 막힌 것(429)은 일시 오류다 - 쿠키를 지우면 멀쩡한 분이 로그아웃된다 (2026-12-23) */
+      const 잠시 = r.status >= 500 || r.status === 429 || r.ok;
+      if (!잠시) 쿠키(res, '');
+      return res.status(잠시 ? 502 : 401).json({ error: '다시 로그인해 주세요' });
     }
     쿠키(res, j.refresh_token);
     /* 다녀간 표시(12-01) - 로그인해 둔 채 계속 쓰는 분이 '오래 쓰지 않은 계정'으로 보이지 않게 7일에 한 번 남긴다(api/_dormant.js). 못 남겨도 로그인은 그대로 */

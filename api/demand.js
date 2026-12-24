@@ -377,6 +377,14 @@ export default async function handler(req, res) {
         r = await insert(row);
         if (!r.ok) t = await r.text();
       }
+      /* 본인확인 방식 칸이 'portone' 을 아직 받지 않는 표(0051 전) - 방식만 비우고 넣는다. 확인한 시각(verified_at)은 그대로 남는다.
+         본인확인을 마친 접수가 이 규칙 하나로 모두 실패했다 (2026-12-23 전수점검) */
+      if (!r.ok && row.verify_method && /23514/.test(t) && /verify_method/.test(t)) {
+        console.warn('verify_method 규칙이 옛것 - 방식을 비우고 저장한다 (0051 필요)');
+        row.verify_method = null;
+        r = await insert(row);
+        if (!r.ok) t = await r.text();
+      }
       /* 같은 번호로 이미 받은 전달이다 - 처음 것이 저장돼 있으니 성공으로 답한다.
          알림은 다시 보내지 않는다(처음 접수 때 보냈다). */
       if (!r.ok && r.status === 409 && /bk_demand_client_req|client_req/.test(t)) {

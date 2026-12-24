@@ -71,7 +71,7 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3
   const 파일 = [{ kind: 'reg', data: PDF(1) }];
   답 = { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ address_road: '하남시 미사강변대로 220', owners: [{ name: '홍길동', share: '', address: '하남시', cause: '' }], rights: [], warnings: [] }) }] };
   const 결과 = await SC.scanDocs(파일);
-  ok(결과.road === '하남시 미사강변대로 220' && 결과.owners[0].name === '홍길동' && 받은.o.maxRetries === 1 && 받은.o.timeout === 120000, '읽은 값을 다듬어 돌려준다 · 시간 한도 120초');
+  ok(결과.road === '하남시 미사강변대로 220' && 결과.owners[0].name === '홍길동' && 받은.o.maxRetries === 1 && 받은.o.timeout === 52000 && 받은.o.signal instanceof AbortSignal, '읽은 값을 다듬어 돌려준다 · 함수가 끊기는 60초 앞(52초)에 멈춘다');
   const 코드 = async () => { try { await SC.scanDocs(파일); return 'ok'; } catch (e) { return e.code; } };
   답 = { stop_reason: 'refusal', content: [] }; ok(await 코드() === 'refused', '거절(200 + refusal)이면 직접 적으라고 한다');
   답 = { stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"addr' }] }; ok(await 코드() === 'too_long', '잘린 답이면 too_long');

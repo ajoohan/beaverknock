@@ -1,6 +1,6 @@
 /* 운영자·중개사 대시보드 (2026-10-29 · 대표님 시안: 왼쪽 보라 세로 메뉴 · 인사말 · 아이콘 카드 · 선 그래프 · 오른쪽 할 일).
    ── 왜 있나 ──
-   ① 선 그래프는 점 사이를 곡선으로 잇는다. 그대로 두면 0 과 2 사이에서 곡선이 바닥선 아래로 튀었다.
+   ① 그래프는 날마다 막대다. 눈금 · 날짜가 빠지면 하루 몇 건인지 읽을 수 없다.
    ② 세로 메뉴는 넓은 화면에서만 선다. 휴대폰에서 세로 메뉴는 화면 폭을 다 먹는다 - 위 머리 + 아래 탭이다.
    ③ 대시보드는 한 화면에서 다 보여준다 - 들어오면 필요한 것을 함께 받는다. */
 import fs from 'node:fs';
@@ -13,22 +13,25 @@ const js = 길.js(), css = 길.css();
 const 시작 = js.indexOf('/* ══════════ 대시보드 틀'), 끝 = js.indexOf('/* ── 중개사 왼쪽 메뉴 (PC) ──');
 ok(시작 > 0 && 끝 > 시작, '대시보드 틀 모듈을 찾았다');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill, dzKpi, dzNow, dzTodo, dzStatus, DZ_ICO, DZ_WX };`)(esc);
+const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzBars, dzMini, dzPill, dzKpi, dzNow, dzTodo, dzStatus, DZ_ICO, DZ_WX };`)(esc);
 
-/* ── ① 선 그래프 ── */
+/* ── ① 날마다 막대 (2026-12-23 - 점을 이은 물결은 1건 · 2건짜리 날을 요란하게 보이게 했다) ── */
 {
-  const h = 180, 위 = 0, 아래 = h;
-  const 숫자들 = svg => [...svg.matchAll(/d="([^"]+)"/g)].flatMap(m => m[1].match(/-?\d+(\.\d+)?/g).map(Number));
-  const 높이들 = svg => [...svg.matchAll(/d="([^"]+)"/g)].flatMap(m => { const n = m[1].match(/-?\d+(\.\d+)?/g).map(Number); return n.filter((_, i) => i % 2); });
-  const 거친 = M.dzLine([{ name:'보낸 제안', v:[0,2,0,2,0,2,0,0,2,1,0,2,0,1] }, { name:'열람', v:[0,1,0,1,0,0,0,0,1,1,0,1,0,0] }]);
-  const ys = 높이들(거친);
-  ok(ys.length > 20 && ys.every(y => y >= 위 && y <= 아래 - 14 + 0.01), `곡선이 바닥선 아래로도 칸 위로도 튀지 않는다 (가장 낮은 곳 ${Math.max(...ys).toFixed(1)}, 바닥 ${아래 - 14})`);
-  ok(/<div class="dz-yl" aria-hidden="true"><span[^>]*>2<\/span><span[^>]*>1<\/span><span[^>]*>0<\/span><\/div>/.test(거친), '세로 눈금 숫자(최대·중간·0)가 붙는다 - 1건→2건이 크게 뛴 것처럼 보이지 않게');
-  ok(/role="img" aria-label="보낸 제안 12건, 열람 5건"/.test(거친), '그래프는 낭독기에 합계를 말한다');
-  const 영 = M.dzLine([{ name:'a', v:[0,0,0,0] }]);
-  ok(높이들(영).every(y => Math.abs(y - (h - 14)) < 0.01) && /<span[^>]*>1<\/span><span[^>]*>0<\/span><\/div>/.test(영) && (영.match(/<span style/g) || []).length === 2,
-     '값이 모두 0 이면 바닥에 깔고 눈금은 0·1 둘');
-  ok(숫자들(거친).every(Number.isFinite), '경로에 NaN 이 없다');
+  const 날들 = Array.from({ length: 14 }, (_, i) => ({ mon: i < 5 ? 11 : 12, lab: String(i < 5 ? 26 + i : i - 4) }));
+  const 보냄 = [0,2,0,2,0,2,0,0,2,1,0,2,0,1], 열림 = [0,1,0,1,0,0,0,0,1,1,0,1,0,0];
+  const 막대 = M.dzBars([{ name:'보낸 제안', v:보냄 }, { name:'열람', v:열림 }], 날들, { 겹: true });
+  const 높이 = [...막대.matchAll(/<i class="[ab]" style="height:([\d.]+)%"/g)].map(m => +m[1]);
+  ok(높이.length === 보냄.filter(Boolean).length + 열림.filter(Boolean).length && 높이.every(n => n > 0 && n <= 100), '값이 있는 날만 막대 · 칸을 넘지 않는다');
+  ok(/<div class="dz-yl" aria-hidden="true"><span[^>]*>2<\/span><span[^>]*>1<\/span><span[^>]*>0<\/span><\/div>/.test(막대), '세로 눈금 숫자(최대·중간·0)가 붙는다 - 1건→2건이 크게 뛴 것처럼 보이지 않게');
+  ok(/role="img" aria-label="보낸 제안 12건, 열람 5건"/.test(막대), '그래프는 낭독기에 합계를 말한다');
+  const 영 = M.dzBars([{ name:'a', v:[0,0,0,0] }], 날들.slice(0, 4));
+  ok(!/<i class=/.test(영) && /<span[^>]*>1<\/span><span[^>]*>0<\/span><\/div>/.test(영), '값이 모두 0 이면 막대가 없고 눈금은 0·1 둘');
+  ok(/>4<\/span><span[^>]*>2<\/span><span[^>]*>0</.test(M.dzBars([{ name:'a', v:[3,1] }], 날들.slice(0, 2))), '눈금 맨 위는 짝수 - 가운데 눈금이 1.5 로 나오지 않는다');
+  const 축 = s => [...s.slice(s.indexOf('class="axis"')).matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]);
+  ok(축(막대)[0] === '11/26' && 축(막대)[5] === '12/1' && 축(막대)[6] === '2' && 축(막대)[13] === '오늘', '날마다 날짜 · 첫 날과 달이 바뀐 날은 월도 · 끝은 오늘');
+  const 폰 = 축(M.dzBars([{ name:'a', v:보냄 }], 날들, { 좁게: true }));
+  ok(폰.filter(Boolean).length === 7 && 폰.find(Boolean) === '11/27' && 폰.includes('12/1'), '휴대폰은 하루 걸러 · 건너뛰어도 월이 사라지지 않는다');
+  ok((M.dzMini([0, 0]).match(/height:0%/g) || []).length === 2 && /height:100%/.test(M.dzMini([1, 4])), '숫자 아래 작은 막대 - 모두 0 이어도 NaN 이 없다');
 }
 
 /* ── 카드 · 알약 · 할 일 ── */
@@ -36,7 +39,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
   ok(M.dzPill(3) === '<span class="dz-pill up">▲ 3</span>' && M.dzPill(-2) === '<span class="dz-pill dn">▼ 2</span>' && M.dzPill(0) === '<span class="dz-pill">변동 없음</span>',
      '증감 알약은 색과 함께 ▲▼ 기호와 숫자로 말한다');
   const 카드 = M.dzKpi({ ico:'users', cap:'걸린 조건', v:1234, act:'ops-tab', v2:'demand' });
-  ok(/^<button type="button" class="dz-card dz-kpi" data-act="ops-tab" data-v="demand" aria-label="걸린 조건 1234">/.test(카드) && /1,234/.test(카드), '누를 수 있는 카드는 단추 · 이름과 숫자를 말한다 · 천 단위 쉼표');
+  ok(/^<button type="button" class="dz-kpi" data-act="ops-tab" data-v="demand" aria-label="걸린 조건 1234">/.test(카드) && /1,234/.test(카드), '누를 수 있는 카드는 단추 · 이름과 숫자를 말한다 · 천 단위 쉼표');
   ok(/class="sk"/.test(M.dzKpi({ ico:'users', cap:'x', v:null })) && /불러오는 중/.test(M.dzKpi({ ico:'users', cap:'x', v:null, go:'#/a' })), '아직 못 받은 값은 0 이 아니라 회색 띠');
   ok(/<p class="dz-calm"><svg class="dz-ck"[^]*?<\/svg><span>손댈 일 없음<\/span><\/p>/.test(M.dzTodo([], '손댈 일 없음')) && /<span class="dz-tn num">3<\/span>/.test(M.dzTodo([{ t:'신고', n:3, go:'#/x' }])), '할 일 - 없으면 없다고, 있으면 개수');
   ok(/width:100%/.test(M.dzStatus({ t:'a', state:'b', pct:140 })) && /width:0%/.test(M.dzStatus({ t:'a', state:'b', pct:-5 })), '상태 막대는 0~100% 안에서만');
@@ -86,8 +89,8 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
   ok(/'#\/partner\/home' : '#\/partner\/verify'\); return;/.test(js) && /S\.agent\.status === 'approved'\)\{\s*location\.replace\('#\/partner\/home'\)/.test(js),
      '이미 승인된 파트너가 가입·자격 화면에 오면 대시보드로');
   /* 대시보드도 덜 둥글게 */
-  ok(/\.dz-card\{[^}]*border-radius:14px/.test(css) && /padding:18px 8px 12px;border-radius:16px;/.test(css) && /\.dz-ic\{[^}]*border-radius:10px/.test(css),
-     '대시보드 카드 14px · 메뉴 판 16px · 아이콘 칸 10px');
+  ok(/\.dz-card\{[^}]*border-radius:14px/.test(css) && /padding:18px 8px 12px;border-radius:16px;/.test(css) && /\.dz-av\{[^}]*border-radius:10px/.test(css),
+     '대시보드 카드 14px · 메뉴 판 16px · 줄 맨 앞 칸 10px');
   /* 단추가 너무 둥글다(2026-10-29 대표님) - 누르는 것은 각진 둥근 모서리, 알약은 상태 꼬리표에만 */
   ok(/--r-btn:10px; --r-ctl:8px;/.test(css) && /\.btn\{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:var\(--r-btn\);/.test(css)
      && /\.chip\{border:1px solid var\(--edge\);background:var\(--white\);color:var\(--n700\);border-radius:var\(--r-ctl\);/.test(css)
@@ -111,9 +114,18 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
   ok(/if\(isMo\(\)\) return `[\s\S]*<aside class="opsNav">\$\{메뉴\}<\/aside>/.test(운) && /<aside class="dz-side opsSide" aria-label="운영 메뉴">/.test(운),
      '운영자 - 휴대폰은 가로로 미는 메뉴, 넓은 화면은 왼쪽 보라 메뉴');
   ok(운.includes("${tab === 'home' ? 새로고침 : ''}") && /data-act="ops-reload">전체 새로고침/.test(운), '운영 대시보드는 날짜·요일·시간·날씨로 연다(인사말 없이) · 기준 시각·새로고침은 머리 줄 오른쪽');
-  const 옆 = js.slice(js.indexOf('function 파트너옆(active){'), js.indexOf('/* ── 중개사 대시보드 ── */'));
-  ok(/\['#\/partner\/home', '대시보드', 'home', 'h'\]/.test(옆) && 옆.includes("...(계약막힘() ? [] : ['계약', ...CT_하위메뉴]),"),
+  const 옆 = js.slice(js.indexOf('function 파트너메뉴(){'), js.indexOf('/* ── 중개사 대시보드 ── */'));
+  ok(/\['#\/partner\/home', '대시보드', 'home', 'h', '/.test(옆) && 옆.includes("...(계약막힘() ? [] : ['계약', ...계약(['cst', 'ctn', 'ct', 'cts', 'ctrn']), '계약 도구', ...계약(['cms', 'ctp', 'ctf', 'ctfee'])]),"),
      '중개사 세로 메뉴 첫 칸은 대시보드 · 계약서(와 그 묶음 이름)는 공인중개사에게만');
+  /* 메뉴는 한 벌 (2026-12-24) - 왼쪽 메뉴 · 휴대폰 전체 메뉴 · 바로 찾기가 같은 목록을 쓴다. 실제로 돌려 본다 */
+  { const 만들 = (own, 보조, 막힘) => new Function('ownerSide', '물건이름', '권한', '계약막힘', '직원', js.slice(js.indexOf('const CT_하위메뉴 = ['), js.indexOf(']];', js.indexOf('const CT_하위메뉴 = [')) + 3) + js.slice(js.indexOf('function 파트너메뉴(){'), js.indexOf('/* 휴대폰 전체 메뉴 (2026-12-24)')) + '\nreturn 파트너메뉴();')(() => own, () => own ? '내 물건' : '매물장부', () => true, () => 막힘, () => 보조 ? {} : null);
+    const 다 = 만들(false, false, false), 주소 = 다.filter(x => typeof x !== 'string'), 하위 = [...js.slice(js.indexOf('const CT_하위메뉴 = ['), js.indexOf(']];', js.indexOf('const CT_하위메뉴 = ['))).matchAll(/'(#\/partner\/[^']+)'/g)].map(m => m[1]);
+    ok(하위.length === 9 && 하위.every(h => 주소.some(x => x[0] === h)) && new Set(주소.map(x => x[0])).size === 주소.length && 주소.every(x => x[1] && x[2] && x[3] && x[4]), '메뉴 한 벌 - 계약 화면 아홉이 빠짐없이 두 묶음에 있고, 겹치는 주소가 없고, 칸마다 설명이 있다');
+    ok(주소.every(x => x[0] === '#/partner/home' || js.includes("V['" + x[0] + "']") || js.includes('V["' + x[0] + '"]') || x[0].startsWith('#/partner/contracts/')), '메뉴의 모든 주소에 화면이 있다');
+    const 소유 = 만들(true, false, true); ok(!소유.includes('계약') && !소유.includes('계약 도구') && !소유.some(x => /staff|settings|contracts|open/.test(x[0]) && typeof x !== 'string'), '소유자에게는 계약 · 직원 · 설정 메뉴가 없다');
+    ok(js.includes('const 메뉴 = [...파트너메뉴().filter(') && js.includes("['#/partner/menu','전체','all']]") && js.includes("V['#/partner/menu'] = () => {"), '바로 찾기와 휴대폰 전체 메뉴도 같은 목록 - 아래 탭 끝은 전체'); }
+  /* 운영 메뉴의 숫자는 손댈 것만 - 전체 건수가 신고 수와 나란히 있으면 할 일로 읽힌다 (2026-12-24) */
+  ok(js.includes("n:()=>AG.rows && AG.rows.filter(r => r.status === 'new').length") && js.includes("n:()=>OPS.rows && OPS.rows.filter(r => !OPS.sent[r.id]).length") && js.includes('${c?`<span class="cnt" aria-label="손댈 것'), '운영 메뉴 숫자는 손댈 것만 · 0 이면 달지 않는다');
   ok(/aria-current="page"/.test(옆) && /\.dz-side :focus-visible\{outline:2px solid #fff/.test(css), '지금 화면은 aria-current · 보라 바탕에서 초점 테두리는 흰색');
   ok(/\[\['#\/partner\/home','홈','h'\]/.test(js) && /h:'M4 4 h7 v7 H4 Z/.test(js), '휴대폰 아래 탭 맨 앞은 홈(대시보드)');
   ok(/const 곳 = 열림 \? '#\/partner\/home' : '#\/partner\/verify';/.test(js), '자격이 열린 파트너의 입구는 대시보드');
@@ -130,7 +142,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
 
 /* ── ④ 어드민 넓게 · 계정은 오른쪽 위 · 왼쪽 아래 사이트 가기와 버전 (2026-10-30 대표님) ── */
 {
-  const 옆 = js.slice(js.indexOf('function 파트너옆(active){'), js.indexOf('/* ── 중개사 대시보드 ── */'));
+  const 옆 = js.slice(js.indexOf('function 파트너메뉴(){'), js.indexOf('/* ── 중개사 대시보드 ── */'));
   const 발 = 옆.slice(옆.indexOf('<div class="dz-foot">'), 옆.indexOf('</aside>'));
   ok(발.indexOf('사이트 가기') > 0 && 발.indexOf('${버전칸()}') > 발.indexOf('사이트 가기') && !/마이페이지|로그아웃|dz-office/.test(발),
      '왼쪽 메뉴 맨 아래는 사이트 가기, 그 아래 버전과 날짜 - 마이페이지·로그아웃은 메뉴에 없다');
@@ -139,7 +151,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
      && js.includes('<span class="ctx-badge">${agentBadge()}${S.user ? userMenu({ admin: true }) : \'\'}</span>'),
      '머리 줄 - 왼쪽 지금 위치, 오른쪽 프로필 (중개사 화면·운영 화면) · 계약서 작성 화면은 머리 줄 오른쪽에 프로필');
   const 메뉴 = js.slice(js.indexOf('function userMenu(opt = {}){'), js.indexOf('function docShell('));
-  ok(/관리 \? '' : `\$\{줄\('#\/my', '내 조건'/.test(메뉴) && 메뉴.includes("${줄('#/account', '마이페이지'") && 메뉴.includes('data-act="logout"')
+  ok(/관리 \? '' : `\$\{줄\('#\/my', '내 현황'/.test(메뉴) && 메뉴.includes("${줄('#/account', '마이페이지'") && 메뉴.includes('data-act="logout"')
      && 메뉴.includes('<span class="nm2"><b>') && 메뉴.includes('<b>${esc(who)} 님</b>') && 메뉴.includes('<svg class="car"') && 메뉴.includes('<small>${esc(S.user.email)}</small>') && !메뉴.includes('<span class="av">'),
      '어드민 프로필 드롭다운은 마이페이지 · 로그아웃만 - 단추는 이름 · 메일 두 줄 + 꺾쇠, 프로필 그림 없음 (2026-11-10 대표님)');
   ok(js.includes("const CT_하위메뉴 = [['#/partner/contracts/status', '계약현황', 'cal', 'cst'], ['#/partner/contracts/new', '계약서 작성', 'pen', 'ctn'], ['#/partner/contracts', '계약서 목록', 'doc', 'ct'],\n  ['#/partner/contracts/sms', '계약체결 문자', 'send', 'cms'],\n  ['#/partner/contracts/phrases', '특약 관리', 'list', 'ctp'], ['#/partner/contracts/forms', '서식 자료실', 'doc', 'ctf'], ['#/partner/contracts/schedule', '일정·알림', 'cal', 'cts'],\n  ['#/partner/contracts/fees', '중개보수', 'chart', 'ctfee'], ['#/partner/contracts/renew', '만기 재계약', 'cal', 'ctrn']];")
@@ -171,7 +183,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
   const 경로 = 위치.adm경로([['계약서', '#/partner/contracts'], ['일정·알림']]);
   ok(/aria-label="현재 위치"/.test(경로) && /<a data-go="#\/partner\/contracts">계약서<\/a><i class="adm-sep" aria-hidden="true"><\/i><b aria-current="page">일정·알림<\/b>/.test(경로) && !/›|>/.test(경로.replace(/<[^>]*>/g, '')),
      '경로 한 줄 - 앞 칸은 링크, 마지막 칸이 지금 화면(aria-current) · 사이는 그림 꺾쇠(글자 화살표 없음)');
-  ok(["'영업',", "'내 사무소',"].every(t => 옆.includes(t)) && 옆.includes("typeof x === 'string' ? `<span class=\"grp\">${x}</span>`"), '중개사 메뉴를 묶음 이름(영업 · 계약 · 내 사무소)으로 나눈다 - 운영 메뉴와 같은 모양');
+  ok(["'영업',", "'계약 도구',", "['내 사무소']"].every(t => 옆.includes(t)) && 옆.includes("typeof x === 'string' ? `<span class=\"grp\">${x}</span>`"), '중개사 메뉴를 묶음 이름(영업 · 계약 · 내 사무소)으로 나눈다 - 운영 메뉴와 같은 모양');
   ok(js.includes("document.title = 곳.length ? `${곳[곳.length - 1][0]} · 비버노크 ${h.startsWith('#/ops') ? '운영' : '파트너'}` : 기본제목;") && js.includes('var 기본제목 = document.title;'),
      '창 제목 - 어드민은 지금 화면 이름 · 비버노크 파트너/운영, 다른 화면은 사이트 제목');
   ok(/body:not\(\.mo\) :is\(\.adm-page, \.dz-main\) h1\.t\{font-size:24px!important;margin-top:0!important/.test(css) && /body:not\(\.mo\) \.dz-h1\{font-size:24px\}/.test(css),
@@ -228,7 +240,7 @@ const M = new Function('esc', `${js.slice(시작, 끝)}\nreturn { dzLine, dzPill
      && css.includes(':is(body.adm,body.ptn) .chip.just{animation:ctwPop'), '고른 칩은 누른 직후 한 번 톡 - 다시 그려도 되풀이하지 않는다');
   ok(css.includes(':is(body.adm,body.ptn) .btn.pri[disabled]{background:var(--ind)!important;border-color:var(--ind)!important;color:#fff!important;opacity:.38}'),
      '어드민에서 못 누르는 주 단추는 흐린 남색');
-  ok(js.includes('<h2 class="adm-sh" style="margin-bottom:${hint?6:14}px"><span class="ctw-n">${no}</span>${title}</h2>') && (js.match(/<span class="sect st-n"><span class="ctw-n">\d<\/span>/g) || []).length === 4,
+  ok(js.includes('<h2 class="adm-sh" style="margin-bottom:${hint?6:14}px"><span class="ctw-n">${no}</span>${title}</h2>') && (js.match(/<span class="sect st-n"><span class="ctw-n">\d<\/span>/g) || []).length === 3,
      '번호 걸음 제목(활동 설정 · 매물 등록)은 계약서 작성 화면과 같은 번호 배지');
 
   /* 왼쪽 메뉴 (2026-10-30 '항목 구분을 더 명확히 · 로고 옆 PARTNERS 라벨 · 묶음 간격 · 버전 글자 작게') */

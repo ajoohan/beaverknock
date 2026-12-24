@@ -10,6 +10,7 @@ import { 사진들, 사진주소 } from './_pics.js';
 import { 거리 } from './_geo.js';
 import { overLimit } from './_auth.js';
 import { alimtalk } from './_kakao.js';
+import { 동만, norm, isWide, 지역맞음 } from './_addr.js';
 
 /* 손님이 고른 곳(2026-11-14 구글 지도 · 파트너 기획 C1-2 '동 · 반경 · 역 · 단지') - 반경은 고른 거리, 역 1km, 단지 300m */
 const 곳반경 = { radius: [300, 3000, 1000], station: [300, 2000, 1000], complex: [100, 1000, 300] };
@@ -25,7 +26,7 @@ export const 곳안 = (곳, L) => +L.lat && +L.lng && 곳.some(p => 거리(p, { 
 export const 일치기준 = 80;
 const HAREA = [['~33㎡', 0, 33], ['33~66㎡', 33, 66], ['66~99㎡', 66, 99], ['99~132㎡', 99, 132], ['132㎡~', 132, 1e9]];
 const 집아님 = k => k !== 'home';
-const 동이름 = x => String(x || '').replace(/\s*(상권|전체)\s*/g, '').trim();
+const 동이름 = norm;
 const 구간 = (값, 한도) => !(+한도 > 0) ? 1 : +값 <= +한도 ? 1 : +값 <= 한도 * 1.1 ? 2 / 3 : +값 <= 한도 * 1.2 ? 1 / 3 : 0;
 
 export function 일치율(d, L) {
@@ -35,8 +36,9 @@ export function 일치율(d, L) {
   /* 상가 · 사무실 · 창고 조건은 보증금 · 월세(임대)로만 받는다 - 매매 물건은 견주지 않는다 */
   if (집아님(d.kind) && L.deal === '매매') return null;
   /* 지역 30 - 동이 같으면 만점. 조건에 동이 없으면(서울·경기 어디든) 만점 */
-  const 동들 = (d.dongs || []).map(동이름).filter(Boolean), 곳 = 고른곳들(d.places);
-  const 지역 = (!동들.length && !곳.length) || 동들.includes(동이름(L.dong)) || 곳안(곳, L) ? 30 : 0;
+  /* '하남 어디든' · '강남구' · '서울 전체' 처럼 넓게 고른 곳은 시 · 구로 견준다 - 이름만 맞춰 보아 맞춤매물이 하나도 안 떴다 (2026-12-23) */
+  const 동들 = (d.dongs || []).filter(x => 동이름(x)), 곳 = 고른곳들(d.places);
+  const 지역 = (!동들.length && !곳.length) || 동들.some(x => 지역맞음(x, L)) || 곳안(곳, L) ? 30 : 0;
   /* 예산 30 - 보증금(매매가)과 월세(관리비 포함)를 각각 보고 낮은 쪽. 10% 넘으면 20점, 20% 넘으면 10점 */
   const 월 = (+L.rent || 0) + (d.fee_included !== false ? (+L.fee || 0) : 0);
   const 예산 = Math.round(30 * Math.min(구간(L.dep, d.dep), +d.rent > 0 ? 구간(월, d.rent) : (+L.rent > 0 && !집아님(d.kind) && d.deal === '전세' ? 0 : 1)));
@@ -66,7 +68,7 @@ export function 공개(L, 사무소) {
   return {
     id: L.id, kind: L.kind, name: L.name, dong: L.dong, deal: L.deal, dep: L.dep, rent: L.rent, fee: L.fee,
     fee_basis: L.fee_basis, fee_type: L.fee_type, fee_items: L.fee_items, area: L.area, area_sup: L.area_sup, rooms: L.rooms, baths: L.baths,
-    band: L.band, floor_no: L.kind === 'home' ? null : L.floor_no, bdong: L.hide_unit === false ? L.bdong : null, htype: L.htype,
+    band: L.band, floor_no: L.kind === 'home' ? null : L.floor_no, bdong: L.hide_unit === false ? 동만(L.bdong) : null, htype: L.htype,
     dir: L.dir, dir_base: L.dir_base, move_in: L.move_in, musts: L.musts || [], one_line: 글가림(L.one_line), note: 글가림(L.note), approved: L.approved,
     /* 0043 (2026-11-17) - 명시사항: 총 층수 · 주차 대수 · 관리비 항목, 시설 */
     floors: +L.floors || 0, parking: L.parking || '', fee_rows: Array.isArray(L.fee_rows) ? L.fee_rows : [], facs: Array.isArray(L.facs) ? L.facs : [],
@@ -84,7 +86,7 @@ const 내조건 = async user => {
 };
 const 노출물건 = async (kinds, ds = []) => {
   /* 모든 조건에 동이 있으면 그 동의 물건만 읽는다(동이 없는 조건이 하나라도 있으면 종류로만) */
-  const 동들 = ds.every(d => (d.dongs || []).map(동이름).filter(Boolean).length && !고른곳들(d.places).length) ? [...new Set(ds.flatMap(d => (d.dongs || []).map(동이름).filter(Boolean)))] : [];
+  const 동들 = ds.every(d => (d.dongs || []).map(동이름).filter(Boolean).length && !(d.dongs || []).some(isWide) && !고른곳들(d.places).length) ? [...new Set(ds.flatMap(d => (d.dongs || []).map(동이름).filter(Boolean)))] : [];
   const q = new URLSearchParams({ select: '*', vis: 'eq.open', status: 'eq.active', kind: `in.(${kinds.join(',')})`, order: 'opened_at.desc', limit: '1000',
     ...(동들.length ? { dong: `in.(${동들.map(v => '"' + v.replace(/["\\]/g, '') + '"').join(',')})` } : {}) });
   const r = await fetch(sbUrl('bk_listing', q.toString()), { headers: sbHeaders() });
@@ -242,7 +244,7 @@ export async function matchWant(req, res, user, b) {
     /* 직접 매물찾기(direct)에서 고른 것은 손님이 먼저 고른 매물 - 점수 기준은 보지 않고 거래 방식 · 종류만 맞으면 (2026-11-24) */
     if (!s) return res.status(400).json({ error: b.direct ? '걸어 두신 조건과 거래 방식 · 종류가 다른 매물입니다 - 이 매물에 맞는 조건을 먼저 걸어 주세요' : '조건과 맞지 않는 매물입니다' });
     if (!b.direct && s.점 < 일치기준) return res.status(400).json({ error: '조건과 맞지 않는 매물입니다' });
-    const ar = await fetch(sbUrl('bk_agent', `select=status&id=eq.${L.agent_id}&limit=1`), { headers: sbHeaders() });
+    const ar = await fetch(sbUrl('bk_agent', `select=status,user_id,staff:settings->staff&id=eq.${L.agent_id}&limit=1`), { headers: sbHeaders() });
     const 사 = ar.ok ? (await ar.json())[0] : null;
     if (!사 || 사.status !== 'approved') return res.status(404).json({ error: '지금은 볼 수 없는 매물입니다' });
     const addr = String(L.road || [L.dong, L.name].filter(Boolean).join(' ')).replace(/[<>"'`]/g, '').slice(0, 200);
@@ -254,18 +256,20 @@ export async function matchWant(req, res, user, b) {
     const row = { demand_id: did, agent_id: L.agent_id, agent_user: L.agent_user, addr, bname: L.name,
       dep: L.dep, rent: L.rent, fee: L.fee, fee_type: L.fee_type, fee_items: L.fee_items, fee_basis: L.fee_basis, note: L.note,
       area_sup: L.area_sup, area: L.area, rooms: L.rooms != null ? String(L.rooms) : null, baths: L.kind === 'home' && L.baths != null ? String(L.baths) : '',
-      dir: L.dir, dir_base: L.dir_base, floor_no: L.kind === 'home' ? null : L.floor_no, band: L.band, bdong: L.hide_unit === false ? L.bdong : null, htype: L.htype,
+      dir: L.dir, dir_base: L.dir_base, floor_no: L.kind === 'home' ? null : L.floor_no, band: L.band, bdong: L.hide_unit === false ? 동만(L.bdong) : null, htype: L.htype,
       duplex: L.duplex === true, move_in: L.move_in, approved: L.approved, photos: L.photos || 0,
       status: 'sent', msg: b.direct ? `직접 매물찾기에서 손님이 ‘보고 싶어요’를 눌렀습니다 (조건 일치율 ${s.점}점)` : `맞춤매물에서 손님이 ‘보고 싶어요’를 눌렀습니다 (일치율 ${s.점}점)` };
-    const 알리기 = () => emailOf(L.agent_user).then(to => to && notify(req, { to, subject: `‘${L.name}’을 보고 싶다는 손님이 있습니다`,
+    /* 매물을 올린 직원이 명단에서 빠졌으면 대표에게 보낸다 - 그만둔 분에게 손님 소식이 가지 않게 (2026-12-23) */
+    const 받는이 = !사.user_id || L.agent_user === 사.user_id || (Array.isArray(사.staff) && 사.staff.some(x => x && x.uid === L.agent_user)) ? L.agent_user : 사.user_id;
+    const 알리기 = () => emailOf(받는이).then(to => to && notify(req, { to, subject: `‘${L.name}’을 보고 싶다는 손님이 있습니다`,
       rows: [['물건', L.name], ['가격', `보증금 ${won(L.dep)}${L.rent ? ` / 월 ${won(L.rent)}` : ''}`], ['일치율', `${s.점}점`]],
       link: '/#/partner/proposals', cta: '내 제안에서 보기', note: '손님이 연결을 누르면 이름과 연락처가 전달됩니다.' })).catch(() => {});
     if (전) {
       /* 7일 동안 열리지 않아 만료된 제안 - 지금 매물 값으로 다시 보낸 제안으로 되살린다(옛 금액이 남지 않게 · 2026-11-18 리뷰) */
       const 살림 = await fetch(sbUrl('bk_proposal', `id=eq.${전.id}&status=eq.expired`), { method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=minimal' },
-        body: JSON.stringify({ ...row, created_at: new Date().toISOString() }) }).catch(() => null);
+        body: JSON.stringify({ ...row, listing_id: lid, created_at: new Date().toISOString() }) }).catch(() => null);
       if (!살림 || !살림.ok) return res.status(502).json({ error: '요청을 남기지 못했습니다' });
-      알리기();
+      await 알리기();   /* 응답한 뒤에는 서버가 멈출 수 있다 - 메일을 보내고 답한다 (2026-12-23) */
       return res.status(200).json({ ok: true, id: 전.id, again: true });
     }
     const 올리기 = body => fetch(sbUrl('bk_proposal'), { method: 'POST', headers: { ...sbHeaders(), Prefer: 'return=representation' }, body: JSON.stringify(body) });
@@ -274,7 +278,7 @@ export async function matchWant(req, res, user, b) {
     if (!ir.ok) { const t0 = await ir.clone().text().catch(() => ''); if (/listing_id|PGRST204|does not exist/i.test(t0)) ir = await 올리기(row); }
     if (!ir.ok) { console.error('[match-want]', ir.status, (await ir.text()).slice(0, 200)); return res.status(502).json({ error: '요청을 남기지 못했습니다' }); }
     const saved = (await ir.json())[0] || {};
-    알리기();
+    await 알리기();
     return res.status(201).json({ ok: true, id: saved.id });
   } catch (e) { return res.status(502).json({ error: 'DB에 닿지 못했습니다' }); }
 }

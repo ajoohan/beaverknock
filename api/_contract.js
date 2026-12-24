@@ -293,8 +293,13 @@ async function one(res, agent, b) {
   const { r, t, rows, no32 } = await 읽기(`select=${LIST_COLS},doc{track}&id=eq.${id}&agent_id=eq.${agent.id}&limit=1`);
   if (!r.ok) return noTable(t) ? 준비중(res) : res.status(502).json({ error: '계약서를 불러오지 못했습니다' });
   if (!rows.length) return res.status(404).json({ error: '내 계약서가 아니거나 지워진 계약서입니다' });
-  return res.status(200).json({ ok: true, row: rows[0], ...(no32 ? { need32: true } : {}) });
+  return res.status(200).json({ ok: true, row: rows[0], dh: 내용지문(rows[0].doc), ...(no32 ? { need32: true } : {}) });
 }
+
+/* 저장된 내용의 지문 - 두 사람(또는 PC 와 휴대폰)이 같은 초안을 열어 두고 차례로 저장하면 앞사람이 고친 것이 말없이 사라졌다 (2026-12-23).
+   updated_at 은 일정 체크만 해도 바뀌어 쓰지 않는다. DB 에서 읽은 내용으로만 만들어 양쪽이 같다 */
+const 가지런히 = v => Array.isArray(v) ? v.map(가지런히) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, 가지런히(v[k])])) : v;
+export const 내용지문 = doc => crypto.createHash('sha256').update(JSON.stringify(가지런히(doc ?? null)), 'utf8').digest('hex').slice(0, 24);
 
 async function save(res, agent, user, b) {
   const form = String(b.form || '');
@@ -306,13 +311,23 @@ async function save(res, agent, user, b) {
   if (b.id) {
     const id = String(b.id);
     if (!UUID.test(id)) return res.status(400).json({ error: '어느 계약서인지 알 수 없습니다' });
+    /* 화면이 마지막으로 본 지문(dh)을 보냈으면, 그 뒤로 내용이 바뀌지 않았을 때만 저장한다. 안 보낸 옛 화면은 전처럼 받는다 */
+    let 그대로 = '';
+    if (/^[0-9a-f]{24}$/.test(String(b.dh || ''))) {
+      const 앞 = await db('bk_contract', `select=doc,updated_at&id=eq.${id}&agent_id=eq.${agent.id}&status=eq.draft&limit=1`);
+      if (!앞.r.ok) return noTable(앞.t) ? 준비중(res) : res.status(502).json({ error: '저장하지 못했습니다' });
+      if (앞.rows.length) {
+        if (내용지문(앞.rows[0].doc) !== b.dh) return res.status(409).json({ error: '다른 곳에서 이 계약서를 먼저 고쳤습니다', conflict: true });
+        if (앞.rows[0].updated_at) 그대로 = `&updated_at=eq.${encodeURIComponent(앞.rows[0].updated_at)}`;
+      }
+    }
     /* 작성 중인 내 계약서만 고친다. 확정본이면 0행이 나온다 */
-    const { r, t, rows } = await db('bk_contract', `id=eq.${id}&agent_id=eq.${agent.id}&status=eq.draft`, {
+    const { r, t, rows } = await db('bk_contract', `id=eq.${id}&agent_id=eq.${agent.id}&status=eq.draft${그대로}`, {
       method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body),
     });
     if (!r.ok) return noTable(t) ? 준비중(res) : res.status(502).json({ error: '저장하지 못했습니다' });
-    if (!rows.length) return res.status(409).json({ error: '확정본이거나 지워진 계약서라 고칠 수 없습니다 - 새 판을 만드세요' });
-    return res.status(200).json({ ok: true, id, updated_at: rows[0].updated_at });
+    if (!rows.length) return res.status(409).json({ error: 그대로 ? '방금 이 계약서가 바뀌었습니다 - 한 번 더 저장해 주세요' : '확정본이거나 지워진 계약서라 고칠 수 없습니다 - 새 판을 만드세요' });
+    return res.status(200).json({ ok: true, id, updated_at: rows[0].updated_at, dh: 내용지문(rows[0].doc) });
   }
 
   /* 갱신계약 - 앞 계약서는 내 것일 때만 잇는다. 앞 계약서는 건드리지 않는다(새 행) */
@@ -332,7 +347,7 @@ async function save(res, agent, user, b) {
     body: JSON.stringify({ ...body, agent_id: agent.id, agent_user: user.id, proposal_id: proposal, ...(prev ? { prev_id: prev } : {}) }),
   });
   if (!r.ok) return noTable(t) ? 준비중(res) : res.status(502).json({ error: '저장하지 못했습니다' });
-  return res.status(200).json({ ok: true, id: rows[0] && rows[0].id, updated_at: rows[0] && rows[0].updated_at });
+  return res.status(200).json({ ok: true, id: rows[0] && rows[0].id, updated_at: rows[0] && rows[0].updated_at, ...(rows[0] && rows[0].doc ? { dh: 내용지문(rows[0].doc) } : {}) });
 }
 
 /* 확정본으로 저장 - 지금 저장된 doc 의 지문을 서버가 내고 잠근다.
@@ -526,6 +541,8 @@ export async function draftRead(req, res) {
   if (!got.r.ok || !got.rows.length) return res.status(404).json({ error: '계약서를 찾지 못했습니다 - 지워졌을 수 있습니다' });
   const row = got.rows[0];
   const 지금번호 = (trackCheck(row.track || {}) || {}).shareN || 0;
+  /* 휴지통에 넣은 계약서는 링크도 닫는다 (2026-12-23) */
+  if ((row.track || {}).trash) return res.status(404).json({ error: '계약서를 찾지 못했습니다 - 지워졌을 수 있습니다' });
   if (지금번호 !== t.n || String(row.form || '').startsWith('explain')) return res.status(404).json({ error: '중개사무소가 이 링크를 끊었습니다 - 새 링크를 받아 주세요' });
   await 열람남김(t, 'd', row.track);
   /* 확정됐으면 내용은 내보내지 않는다 - 최종본은 중개사무소가 인쇄해서 준다 */
@@ -1024,7 +1041,7 @@ export const 알림제목 = e => e.k === 'lawyer' ? '법무사 예약할 때입�
    ① 고친 판 · 갱신계약이 확정돼 보관함 · 휴지통이 아닌 곳에 있으면 앞 판은 뺀다 - 같은 일정이 두 번 가지 않게.
    ② 고쳐 쓰는 중인 판(작성 중)은 앞 확정본이 살아 있으면 뺀다 - 확정 전까지는 앞 확정본 일정으로 알린다(전에는 새 판 초안만 만들어도 앞 확정본 알림이 끊겼다) */
 const 살았나 = c => !(c && c.track && (c.track.arch || c.track.trash));
-const 갱신판인가 = c => { const id = c && c.renew && typeof c.renew === 'object' ? c.renew.id : c && c.renew; return !!id && id === c.prev_id; };
+export const 갱신판인가 = c => { const id = c && c.renew && typeof c.renew === 'object' ? c.renew.id : c && c.renew; return !!id && id === c.prev_id; };
 export function 일정뺄것(rows) {
   const L = rows || [], 앞 = new Set(L.filter(c => c && c.prev_id && c.status === 'sealed' && 살았나(c)).map(c => c.prev_id)), 맵 = new Map(L.map(c => [c && c.id, c]));
   for (const c of L) if (c && c.prev_id && c.status !== 'sealed' && !갱신판인가(c)) { const p = 맵.get(c.prev_id); if (p && p.status === 'sealed' && 살았나(p) && !앞.has(p.id)) 앞.add(c.id); }
@@ -1138,9 +1155,9 @@ export async function reportDueCron(req, res) {
       /* 하루 500건씩 - 읽어서 사진을 지운 계약서만 지운다(나머지는 다음 날) */
       /* 대화방이 있는 계약서(체결문자 단계부터 초대 - 2026-11-13)는 지우지 않는다 - 손님과 나눈 대화 · 파일이 주인 없이 남지 않게 */
       const 갈 = await db('bk_contract', `select=id,agent_id,track&status=eq.draft&track->>trash=lt.${날더하기(오늘, -30)}&track->room=is.null&limit=500`);
-      const { 파일버킷, 버킷지우기 } = await import('./_forms.js');
+      const { 파일버킷, 파일치우기 } = await import('./_forms.js');
       const 경로 = (갈.rows || []).flatMap(c => 현장사진값((c.track || {}).fpics).map(v => 현장경로(c.agent_id, c.id, v.i)));
-      if (경로.length) await 버킷지우기(파일버킷, 경로);
+      if (경로.length) await 파일치우기(파일버킷, 경로);
       const ids = (갈.rows || []).map(c => c.id).filter(x => UUID.test(String(x)));
       if (ids.length) await db('bk_contract', `status=eq.draft&track->>trash=lt.${날더하기(오늘, -30)}&track->room=is.null&id=in.(${ids.join(',')})`, { method: 'DELETE' });
     } catch { /* 넘어간다 - 다음 날 다시 */ }
@@ -1151,10 +1168,12 @@ export async function reportDueCron(req, res) {
     if (갈.r.ok && 갈.rows.length) {
       const { 파일버킷, 버킷지우기 } = await import('./_forms.js');
       const 경로 = 갈.rows.flatMap(x => (Array.isArray(x.pics) ? x.pics : []).filter(p => typeof p === 'string' && /^listing\//.test(p)));
-      if (경로.length) await 버킷지우기(파일버킷, 경로);
-      await db('bk_listing', `id=in.(${갈.rows.map(x => x.id).join(',')})`, { method: 'PATCH', body: JSON.stringify({ pics: [], photos: 0 }) });
+      /* 못 지웠으면 경로를 비우지 않는다 - 다음 날 다시 (2026-12-23) */
+      if (!경로.length || await 버킷지우기(파일버킷, 경로) !== null) await db('bk_listing', `id=in.(${갈.rows.map(x => x.id).join(',')})`, { method: 'PATCH', body: JSON.stringify({ pics: [], photos: 0 }) });
     }
   } catch { /* 넘어간다 */ }
+  /* 어제까지 못 지운 파일을 다시 지운다 (2026-12-23) */
+  try { await (await import('./_forms.js')).남은파일치우기(); } catch { /* 넘어간다 */ }
   /* 대화방 사진 · 파일 - 잔금 뒤 1년이 지난 것을 지운다(2026-11-10 파트너 기획 '잔금 후 1년 보관') */
   let 파일지움 = 0;
   try { 파일지움 = await (await import('./_room.js')).방파일정리(오늘); } catch { /* 0036 전이면 넘어간다 */ }
@@ -1166,8 +1185,8 @@ export async function reportDueCron(req, res) {
   const ids = [...new Set(살아있음.map(c => c.agent_id))], 중개사 = new Map();
   for (let i = 0; i < ids.length; i += 100) {
     const 묶음 = ids.slice(i, i + 100).join(',');
-    let x = await db('bk_agent', `select=id,name,phone,alert:settings->alert&id=in.(${묶음})`);
-    if (!x.r.ok && /settings/.test(x.t || '')) x = await db('bk_agent', `select=id,name,phone&id=in.(${묶음})`);
+    let x = await db('bk_agent', `select=id,name,phone,user_id,alert:settings->alert&id=in.(${묶음})`);
+    if (!x.r.ok && /settings/.test(x.t || '')) x = await db('bk_agent', `select=id,name,phone,user_id&id=in.(${묶음})`);
     if (x.r.ok) for (const a of x.rows) 중개사.set(a.id, a);
   }
   /* 자동 보관 (2026-11-10 파트너 기획 '완료 · 취소 건은 3개월 뒤 자동으로 보관함으로' - 사무소가 켠 경우만).
@@ -1185,7 +1204,7 @@ export async function reportDueCron(req, res) {
     const 설정 = 알림설정(a.alert);
     const 오늘것 = 오늘알림(c, 설정, 오늘);
     if (!오늘것.length) continue;
-    if (!사람별.has(a.id)) 사람별.set(a.id, { a, 설정, uid: c.agent_user, 목록: [] });
+    if (!사람별.has(a.id)) 사람별.set(a.id, { a, 설정, uid: a.user_id, 목록: [] });   /* 사무소 일정 전체라 대표에게 - 처음 읽힌 계약서를 쓴 직원(그만둔 분일 수도)에게 갔다 (2026-12-23) */
     사람별.get(a.id).목록.push(...오늘것.map(e => ({ ...e, title: c.title || '소재지 미입력' })));
   }
   /* 다른 사무소가 쓴 계약서(공동중개 · 2026-11-10) - 사무소 설정의 목록. 계약일 · 중도금 · 잔금만 */
@@ -1246,8 +1265,8 @@ export async function reportDueCron(req, res) {
   let 보냄 = 0;
   for (let i = 0; i < 메일.length; i += 100) 보냄 += (await notifyMany(req, 메일.slice(i, i + 100))).sent || 0;
   /* 시스템 기록 (2026-11-22) - 아침 점검이 '어제 아침 알림이 돌았나' 를 본다 */
-  await (await import('./_sys.js')).기록('cron', { msg: `계약 ${살아있음.length}건 · 알림 ${사람.reduce((s, p) => s + p.목록.length, 0)}건 · 메일 ${보냄}/${메일.length}통 · 알림톡 ${카톡보냄}/${카톡.length}통`,
-    detail: { 메일: [보냄, 메일.length], 카톡: [카톡보냄, 카톡.length] } });
+  await (await import('./_sys.js')).기록('cron', { level: 보냄 < 메일.length || 카톡보냄 < 카톡.length ? 'warn' : 'info', msg: `계약 ${살아있음.length}건 · 알림 ${사람.reduce((s, p) => s + p.목록.length, 0)}건 · 메일 ${보냄}/${메일.length}통 · 알림톡 ${카톡보냄}/${카톡.length}통`,
+    detail: { job: 'contract', 메일: [보냄, 메일.length], 카톡: [카톡보냄, 카톡.length] } });
   return res.status(200).json({ ok: true, 대상: 살아있음.length, 알림: 사람.reduce((s, p) => s + p.목록.length, 0), 보냄, 카톡: 카톡보냄, 파일지움, 제안만료: 제안만료.만료 || 0, ...(제안만료.need ? { need: 제안만료.need } : {}) });
 }
 
@@ -1377,7 +1396,7 @@ async function del(res, agent, b) {
   if (!rows.length) return res.status(409).json({ error: '지우지 못했습니다 - 목록을 새로 고친 뒤 다시 해 주세요' });
   /* 줄이 지워진 뒤에 현장 사진 파일도 지운다(자동 삭제와 같게) - 파일 지우기가 실패해도 삭제는 끝난 것으로 본다 */
   try { const 경로 = 현장사진값((행.track || {}).fpics).map(v => 현장경로(agent.id, id, v.i));
-    if (경로.length) { const { 파일버킷, 버킷지우기 } = await import('./_forms.js'); await 버킷지우기(파일버킷, 경로); } } catch { /* 넘어간다 */ }
+    if (경로.length) { const { 파일버킷, 파일치우기 } = await import('./_forms.js'); await 파일치우기(파일버킷, 경로); } } catch { /* 넘어간다 */ }
   /* 확정본 보관본도 함께 지운다(2026-11-22) - 중개사가 지운 계약서를 서비스가 따로 쥐고 있지 않게 */
   if (확정) try { const { 파일버킷, 버킷지우기 } = await import('./_forms.js'); await 버킷지우기(파일버킷, [보관경로(agent.id, id)]); } catch { /* 넘어간다 */ }
   return res.status(200).json({ ok: true });
@@ -1447,9 +1466,13 @@ export async function 계약파기(agent, id, 오늘 = 한국오늘()) {
   /* 1) 지울 파일 자리를 먼저 모은다(줄이 지워지면 다시 알 수 없다) - 대화방 파일 · 현장 사진 · 확정본 보관본 */
   const 경로 = [];
   for (let i = 0; i < ids.length; i += 50) {
-    const m = await db('bk_contract_msg', `select=contract_id,file&contract_id=in.(${ids.slice(i, i + 50).join(',')})&file=not.is.null&limit=10000`);
-    if (!m.r.ok) { if (말표없음(m.t) || /file|42703/.test(m.t || '')) continue; return { error: '대화방 자료를 읽지 못했습니다 - 아무것도 지우지 않았습니다', code: 502 }; }
-    for (const v of m.rows) if (v.file && v.file.id && v.file.ext && !v.file.gone) 경로.push(`room/${v.contract_id}/${v.file.id}.${v.file.ext}`);
+    /* 한 번에 1,000줄까지만 온다 - 끝까지 넘겨 읽는다 (2026-12-23) */
+    for (let 처음 = 0; 처음 < 50000; 처음 += 1000) {
+      const m = await db('bk_contract_msg', `select=contract_id,file&contract_id=in.(${ids.slice(i, i + 50).join(',')})&file=not.is.null&order=id&limit=1000&offset=${처음}`);
+      if (!m.r.ok) { if (말표없음(m.t) || /file|42703/.test(m.t || '')) break; return { error: '대화방 자료를 읽지 못했습니다 - 아무것도 지우지 않았습니다', code: 502 }; }
+      for (const v of m.rows) if (v.file && v.file.id && v.file.ext && !v.file.gone) 경로.push(`room/${v.contract_id}/${v.file.id}.${v.file.ext}`);
+      if (m.rows.length < 1000) break;
+    }
   }
   for (const c of 행들) {
     경로.push(...현장사진값((c.track || {}).fpics).map(v => 현장경로(agent.id, c.id, v.i)));
@@ -1477,7 +1500,7 @@ export async function 계약파기(agent, id, 오늘 = 한국오늘()) {
   if (d.rows.length !== ids.length) return { error: `${ids.length}장 중 ${d.rows.length}장만 지웠습니다 - 화면을 새로 고친 뒤 다시 눌러 주세요`, code: 409 };
   /* 4) 대화방 말(외래 키가 연쇄 삭제가 아니었으면 남아 있을 수 있다) · 파일. 파일 지우기가 실패해도 파기는 끝난 것으로 본다 */
   if (!말지움) await db('bk_contract_msg', `contract_id=in.(${ids.join(',')})`, { method: 'DELETE' }).catch(() => null);
-  try { if (경로.length) { const { 파일버킷, 버킷지우기 } = await import('./_forms.js'); for (let i = 0; i < 경로.length; i += 200) await 버킷지우기(파일버킷, 경로.slice(i, i + 200)); } } catch { /* 넘어간다 */ }
+  try { if (경로.length) { const { 파일버킷, 파일치우기 } = await import('./_forms.js'); await 파일치우기(파일버킷, 경로); } } catch { /* 넘어간다 */ }
   return { ok: true, n: ids.length, sealed: g.sealed, files: 경로.length };
 }
 

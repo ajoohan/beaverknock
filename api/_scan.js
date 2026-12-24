@@ -30,7 +30,10 @@ export const SCAN_MAX_FILES = 4;          /* 서류 종류 - 등기부 · 건축
 export const SCAN_MAX_PAGES = 5;          /* 서류마다 사진 장수(2026-11-19 대표님 승인 - 사진은 여러 장, PDF 는 한 파일) */
 export const SCAN_MAX_BYTES = 3 * 1024 * 1024;          /* 원본 합계 */
 export const SCAN_MAX_PDF_PAGES = 20;
-const TIMEOUT_MS = 120_000;                            /* Vercel 함수 300초 안 - 몇 쪽짜리 등기부는 보통 20~40초 */
+/* 판독을 맡은 feed.js 는 60초에 끊긴다(vercel.json) - 그 전에 우리가 먼저 멈춰야 '제시간에 읽지 못했습니다' 를 보여 줄 수 있다 (2026-12-23).
+   다시 시도까지 합쳐 52초. 몇 쪽짜리 등기부는 보통 20~40초 */
+const TIMEOUT_MS = 52_000;
+const 읽기제한 = () => ({ timeout: TIMEOUT_MS, maxRetries: 1, signal: AbortSignal.timeout(TIMEOUT_MS) });
 const TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 
 const 직접 = ' - 직접 적어 주세요';
@@ -221,7 +224,7 @@ async function 클라이언트() {
 function 오류(e, A) {
   if (e instanceof ScanError) return e;
   if (A) {
-    if (e instanceof A.APIConnectionTimeoutError) return new ScanError('timeout', 504);
+    if (e instanceof A.APIConnectionTimeoutError || (A.APIUserAbortError && e instanceof A.APIUserAbortError)) return new ScanError('timeout', 504);
     if (e instanceof A.APIConnectionError) return new ScanError('busy', 503);
     if (e instanceof A.AuthenticationError || e instanceof A.PermissionDeniedError) return new ScanError('no_key', 503);
     if (e instanceof A.RateLimitError || e instanceof A.InternalServerError) return new ScanError('busy', 503);
@@ -254,7 +257,7 @@ export async function scanSms(file) {
   const { client, A } = await 클라이언트();
   let res;
   try {
-    res = await client.messages.create(smsRequest({ type: 'image', source: { type: 'base64', media_type: t, data } }), { timeout: 60_000, maxRetries: 1 });
+    res = await client.messages.create(smsRequest({ type: 'image', source: { type: 'base64', media_type: t, data } }), 읽기제한());
   } catch (e) { throw 오류(e, A); }
   if (res && res.stop_reason === 'refusal') throw new ScanError('refused', 422);
   const 글 = smsClean(((res && res.content) || []).filter(b => b && b.type === 'text').map(b => b.text).join(''));
@@ -268,7 +271,7 @@ export async function scanDocs(files) {
   const { client, A } = await 클라이언트();
   let res;
   try {
-    res = await client.messages.create(scanRequest(blocks), { timeout: TIMEOUT_MS, maxRetries: 1 });
+    res = await client.messages.create(scanRequest(blocks), 읽기제한());
   } catch (e) {
     throw 오류(e, A);
   }
@@ -317,7 +320,7 @@ export async function scanExt(file) {
   let res;
   try {
     res = await client.messages.create(extRequest(t === 'application/pdf'
-      ? { type: 'document', source: { type: 'base64', media_type: t, data } } : { type: 'image', source: { type: 'base64', media_type: t, data } }), { timeout: 60_000, maxRetries: 1 });
+      ? { type: 'document', source: { type: 'base64', media_type: t, data } } : { type: 'image', source: { type: 'base64', media_type: t, data } }), 읽기제한());
   } catch (e) { throw 오류(e, A); }
   if (res && res.stop_reason === 'refusal') throw new ScanError('refused', 422);
   const out = extClean(((res && res.content) || []).filter(b => b && b.type === 'text').map(b => b.text).join(''));

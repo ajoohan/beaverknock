@@ -204,7 +204,7 @@ for(const k of ['plus','minus','reset','photo'])
   ok(없음.S.scope.regions.join() === '기존' && /직접 골라/.test(없음.알림), '파트너 정보를 아직 못 받았어도 깨지지 않는다');
   ok(/\(중심 => 중심\s*\? `사무소 주소\(\$\{esc\(중심\.t\)\}\)/.test(js), '안내 글은 기준 시·구를 한 번만 구해 쓴다');
 }
-ok(/aria-label="\$\{찼다 \? /.test(js), '사진 칸은 몇 번째인지까지 낭독기에 말한다');
+ok(!/data-act="photo"/.test(js) && !/case 'photo':/.test(js) && /photos: 0, msg: f\.msg/.test(js), '제안 화면에 파일 없이 장수만 늘리는 사진 단추가 없다 (12-23)');
 
 /* ── ⑤ 누르는 것의 경계선 (2026-10-08) ──
    칩·입력칸·체크 상자는 테두리가 곧 '여기를 누르세요' 다. 개편에서 n200 으로
@@ -420,9 +420,9 @@ ok(/\$\{partnerDoor\('onDark'\)\}/.test(js), '첫 화면 파트너 칸이 그 �
   if(몸){
     /* 넓은 화면은 왼쪽 세로 메뉴(파트너옆, 2026-10-29)를 낸다 - 그 함수와 아이콘도 함께 꺼낸다 */
     const 아이콘 = js.slice(js.indexOf('const DZ_ICO = {'), js.indexOf('/* 대시보드 머리 (2026-10-30'));
-    const 옆 = js.slice(js.indexOf('function 파트너옆(active){'), js.indexOf('/* ── 중개사 대시보드 ── */'));
+    const 옆 = js.slice(js.indexOf('function 파트너메뉴(){'), js.indexOf('/* ── 중개사 대시보드 ── */'));
     const 그려 = (mo, 탭 = true) => new Function('isMo', 'S', 'ownerSide', 'logoLockup', 'agentBadge', 'esc', 'navAuth', '탭', 'userMenu', '직원', '계약막힘', '찾기단추', '알림종', '권한', '도움말단추',
-      `${아이콘}\n${옆}\n${몸[0]}; return navPartner('d', 탭);`)(() => mo,
+      `const V = {}, 물건이름 = () => '매물장부';\n${아이콘}\n${옆}\n${몸[0]}; return navPartner('d', 탭);`)(() => mo,
       { user: { id: 'u' }, agent: { office: '하남미사부동산', status: 'approved' } },
       () => false, () => '', () => '<span class="badge">인증됨</span>', s => s, () => '', 탭, () => '<div class="umenu">이름 메뉴</div>', () => null, () => false, () => '', () => '', () => true, () => '');
     const 폰 = 그려(true), 큰 = 그려(false), 탭없는폰 = 그려(true, false);
@@ -455,14 +455,16 @@ ok(/\$\{partnerDoor\('onDark'\)\}/.test(js), '첫 화면 파트너 칸이 그 �
   ok(흐림.length === 1 && 흐림[0] === "?'opacity:.62;'", `상태를 흐림으로 가르는 곳은 '준비 중' 단추 하나뿐이다 (${흐림.join(' ')})`);
 
   /* 운영 목록 위 도구줄 - 거르기 줄과 동작 줄 */
-  ok((js.match(/<div class="opsTools">/g) || []).length === 2, '조건관리·회원관리가 같은 도구줄 틀을 쓴다');
+  ok((js.match(/<div class="opsTools">/g) || []).length === 2, '손님 조건·회원이 같은 도구줄 틀을 쓴다');
   ok(/body\.mo \.opsTools \.row \.inp\{flex:1 1 100%/.test(css), '휴대폰에서는 찾기 칸이 한 줄을 다 쓴다');
 
   /* 대시보드 날짜 축 - 사이가 점뿐이면 막대가 어느 날인지 셀 수 없다 */
-  const 축 = js.match(/<div class="axis">\$\{\(\(\)=>\{([\s\S]*?)\}\)\(\)\}<\/div>/);
+  const 막대시작 = js.indexOf('function dzBars('), 축 = 막대시작 > 0 && js.slice(막대시작, js.indexOf('\n}', 막대시작) + 2);
   ok(!!축, '날짜 축 코드를 찾았다');
   if(축){
-    const 축그려 = (mo, days) => new Function('isMo', 'esc', 'days', 축[1])(() => mo, s => s, days);
+    const 막대그려 = new Function('esc', `${축}\nreturn dzBars;`)(s => s);
+    const 축그려 = (mo, days) => 막대그려([{ name:'a', v: days.map(() => 0) }], days, { 좁게: mo }).match(/<div class="axis"[^>]*>(.*?)<\/div>/)[1];
+    ok((js.match(/좁게: isMo\(\)/g) || []).length === 2, '운영 · 파트너 그래프 둘 다 휴대폰이면 날짜를 하루 걸러 단다');
     const 날 = Array.from({ length: 14 }, (_, i) => ({ mon: 10, lab: String(i + 2) }));
     const 큰축 = 축그려(false, 날), 폰축 = 축그려(true, 날);
     ok(!큰축.includes('·') && 큰축.includes('<span>10/2</span>') && 큰축.includes('<span>9</span>') && 큰축.endsWith('<span>오늘</span>'),
@@ -509,8 +511,8 @@ ok(/\$\{partnerDoor\('onDark'\)\}/.test(js), '첫 화면 파트너 칸이 그 �
   ok(!/내 조건 확인/.test(첫화면) && !/data-go="#\/my"/.test(첫화면), '첫 화면 메뉴에 \'내 조건 확인\' 이 없다 - 내 이름 아래로 옮겼다');
   /* 인자 기본값 {} 의 괄호를 함수 몸으로 세지 않게 - 다음 함수 앞까지 자른다 */
   const 메뉴 = js.slice(js.indexOf('function userMenu(opt = {}){'), js.indexOf('function docShell('));
-  ok(/data-go="\$\{href\}"/.test(메뉴) && /줄\('#\/my', '내 조건'/.test(메뉴) && /줄\('#\/inbox', '받은 제안'/.test(메뉴) && /data-act="logout"/.test(메뉴),
-     '내 이름 메뉴에 내 조건 · 받은 제안 · 로그아웃이 있다');
+  ok(/data-go="\$\{href\}"/.test(메뉴) && /줄\('#\/my', '내 현황'/.test(메뉴) && /줄\('#\/inbox', '1:1 제안'/.test(메뉴) && /data-act="logout"/.test(메뉴),
+     '내 이름 메뉴에 내 현황 · 1:1 제안 · 로그아웃이 있다');
   ok(/aria-controls="umenuPop" aria-expanded="\$\{S\.umenu\?'true':'false'\}"/.test(메뉴) && /id="umenuPop"/.test(메뉴) && /\$\{계정표\(S\.user\.method\)\}/.test(메뉴),
      '메뉴 단추는 펼침 상태와 펼치는 곳을 낭독기에 알리고, 메뉴 머리에 로그인 길 라벨이 있다');
   ok(!/<[^>]*role="menu/.test(메뉴) && /aria-current="page"/.test(메뉴),

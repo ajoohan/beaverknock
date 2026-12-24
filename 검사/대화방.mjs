@@ -160,7 +160,7 @@ ok(r.code === 503 && r.body.need === '0035', 'thread 칸이 없으면 0035 마�
 const js = 길.js();
 ok(js.includes("else if(h.startsWith('#/invite/')) html = V['#/invite'](parts[2]);") && js.includes("else if(h.startsWith('#/room/')) html = V['#/room'](parts[2], parts[3]);")
   && js.includes("if(h.startsWith('#/room/') && 로그인전()){"), '화면 - 초대 · 손님 방 주소, 방은 로그인 뒤');
-ok(js.includes("['#/partner/rooms', '계약 손님', 'chat', 'rm']") && js.includes('${ct방HTML(doc)}') && js.includes("S.modal.type==='rm-invite'"), '화면 - 손님 대화 메뉴 · 일정·체크 탭의 초대 · 초대 링크 창');
+ok(js.includes("['#/partner/rooms', '계약 손님', 'chat', 'rm',") && js.includes('${ct방HTML(doc)}') && js.includes("S.modal.type==='rm-invite'"), '화면 - 손님 대화 메뉴 · 일정·체크 탭의 초대 · 초대 링크 창');
 ok(js.includes("const 곳 = /^(invite-join|my-)/.test(body.what) ? '/api/my' : '/api/feed';"), '화면 - 손님 요청은 /api/my, 사무소 요청은 /api/feed');
 ok(js.includes("html = V['#/partner/rooms'](parts[3], parts[4]);") && js.includes('data-go="#/partner/rooms/${esc(r.id)}/${esc(r.side)}"'), '화면 - 중개사 방 주소는 계약서/당사자');
 ok(js.includes("if(처음 || !C.meta || status === 403 || status === 404)"), '화면 - 새 말 확인이 한 번 실패해도 대화를 가리지 않는다');

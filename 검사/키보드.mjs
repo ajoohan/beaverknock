@@ -29,7 +29,7 @@ ok(/if\(!a\.hasAttribute\('tabindex'\)\)/.test(js) && /if\(!a\.hasAttribute\('ro
 
 /* ── ② 닿기만 하고 눌리지 않으면 반쪽이다 ──
    role 만 붙인 <a> 는 엔터를 눌러도 브라우저가 아무 일도 하지 않는다. */
-const 표 = "closest('a[tabindex=\"0\"][role], [tabindex=\"0\"][role=\"button\"]')";
+const 표 = "closest('a[tabindex=\"0\"][role], [tabindex=\"0\"][role=\"button\"], [tabindex=\"0\"][role=\"checkbox\"], tr[data-act][tabindex=\"0\"]')";
 const 누르기 = js.slice(js.indexOf(표) - 700, js.indexOf(표) + 700);
 ok(js.indexOf(표) > 0, '엔터 처리기가 링크와 눌리는 카드를 함께 맡는다');
 ok((js.match(/addEventListener\('keydown'/g) || []).length > 0
@@ -45,6 +45,9 @@ ok(/if\(e\.altKey \|\| e\.ctrlKey \|\| e\.metaKey\) return;/.test(누르기),
    '조합키가 눌렸으면 넘긴다 - 브라우저의 제 기능을 빼앗지 않는다');
 ok(/if\(!el \|\| el\.hasAttribute\('href'\)/.test(누르기),
    '진짜 링크는 브라우저가 알아서 한다 - 두 번 눌리면 안 된다');
+
+ok(/querySelectorAll\('\.chk\[data-act\]'\)/.test(js) && /setAttribute\('aria-checked'/.test(js), '동의 칸도 Tab 이 닿고 체크 여부를 말한다 (12-23)');
+ok(/const 버튼 = el\.getAttribute\('role'\) !== 'link';/.test(js), '동의 칸 · 계약현황 줄은 띄어쓰기로도 눌린다 (12-23)');
 
 /* ── ③ 지도는 눈으로 고르는 화면이다 ──
    길(path)이 57개다. 하나하나 초점을 주면 Tab 을 쉰일곱 번 눌러야 한다 -

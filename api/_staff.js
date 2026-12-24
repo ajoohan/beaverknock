@@ -128,8 +128,9 @@ export async function 직원사무소(user, 열, fetchFn = fetch) {
   const 찾기 = async 조각 => {
     const q = new URLSearchParams({ select: 열 + ',settings', settings: 'cs.' + JSON.stringify({ staff: [조각] }), limit: '1' });
     const r = await fetchFn(sbUrl('bk_agent', q.toString()), { headers: sbHeaders() });
-    if (!r.ok) return null;
-    return (await r.json().catch(() => []))[0] || null;
+    /* 못 읽은 것과 '없음' 은 다르다 - 없음으로 답하면 직원이 손님으로 보여 탈퇴까지 됐다 (2026-12-23) */
+    if (!r.ok) throw new Error('직원 명단을 읽지 못했습니다 ' + r.status);
+    return (await r.json())[0] || null;
   };
   let row = await 찾기({ uid: user.id });
   if (!row && email) row = await 찾기({ email });

@@ -25,11 +25,12 @@ import { notify, mailWithFile } from './_notify.js';
 import { roomAgent, invitePeek } from './_room.js';
 import { 지도켜짐, 화면지도, 물건좌표잠깐, 내물건좌표 } from './_geo.js';
 import { 건축물대장, 포털오류 } from './_bld.js';
+import { norm, siOf, isWide } from './_addr.js';
 
 const KIND_KO = { home: '주거', shop: '상가', office: '오피스', storage: '창고' };
 
 /* '미사역 상권' 과 '미사역' 을 같은 곳으로 본다 */
-const norm = x => String(x || '').replace(/\s*(상권|전체|어디든)\s*/g, '').trim();
+/* norm · siOf · isWide 는 api/_addr.js - 맞춤매물도 같은 기준을 쓴다 */
 
 /* ── 소유자가 볼 수 있는 수요 ──
    소유자와 시행사는 목록을 훑지 못한다. 올려둔 물건에 실제로 맞는 수요만 본다.
@@ -48,14 +49,10 @@ const normDeal = x => String(x || '').trim();
 /* 손님이 고른 곳이 어느 시·군에 속하는지.
    지금 동 단위로 고를 수 있는 곳은 하남시뿐이라 표가 짧다. 서울은 구,
    경기는 시가 이미 시군구 단위여서 따로 옮길 것이 없다. */
-const HANAM = ['미사1동','미사2동','미사3동','신장1동','신장2동','신장동','덕풍1동','덕풍2동','덕풍3동',
-  '덕풍동','천현동','감일동','감북동','초이동','위례동','춘궁동','미사역','하남시청역','스타필드 인근'];
-const DONG_TO_SI = {};
-HANAM.forEach(d => { DONG_TO_SI[d] = '하남시'; });
+
 
 /* '하남 어디든' · '서울 전체' 처럼 넓게 적은 것 */
-const WIDE = /(어디든|전체)/;
-const siOf = n => DONG_TO_SI[n] || (/(시|군|구)$/.test(n) ? n : (/^하남/.test(n) ? '하남시' : ''));
+
 
 /* 두 지역이 같은 곳을 가리키는가.
 
@@ -66,10 +63,7 @@ const siOf = n => DONG_TO_SI[n] || (/(시|군|구)$/.test(n) ? n : (/^하남/.te
 
    둘 다 콕 집었으면 이름이 같아야 한다. '미사1동' 을 적은 손님에게 덕풍2동
    물건이 가면 안 된다 - 같은 하남시라도 그 손님이 고른 곳이 아니다. */
-const isWide = raw => {
-  const n = norm(raw);
-  return WIDE.test(String(raw)) || /(시|군|구)$/.test(n);
-};
+
 
 function regionHit(mine, theirs) {
   const one = norm(mine);
@@ -143,7 +137,8 @@ export async function approvedAgent(user) {
   const rows = await r.json();
   if (!rows.length) {
     /* 직원 계정 (2026-11-06) - 내 사무소가 없으면 직원으로 든 사무소로 일한다(계약서 · 제안 · 물건을 대표와 같이 본다) */
-    const 직 = await 직원사무소(user, 사무소열).catch(() => null);
+    let 직;
+    try { 직 = await 직원사무소(user, 사무소열); } catch (e) { return { error: String((e && e.message) || 'staff') }; }
     if (!직) return { none: true };
     if (직.첫로그인) await 설정고침(직.agent, s => ({ patch: { staff: 직원들어옴(s.staff, 직.agent.staff.i, user.id) } })).catch(() => {});
     const a = 직.agent;
@@ -1712,9 +1707,17 @@ export function 의뢰파기묶음(rows, memos, 오늘 = 한국오늘()) {
   return out.sort((a, b) => (a.기한 > b.기한) - (a.기한 < b.기한));
 }
 async function 의뢰목록(agent) {
-  const r = await fetch(sbUrl('bk_listing', `select=id,name,status,created_at,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&limit=5000`), { headers: sbHeaders() });
-  if (!r.ok) { const t = await r.text().catch(() => ''); return 칸없음(t) || noTable(t) ? { rows: [], need: '0039' } : { error: true }; }
-  return { rows: await r.json().catch(() => []) };
+  /* 한 번에 1,000줄까지만 온다(DB 설정) - 끝까지 넘겨 읽는다. 기한이 지난 의뢰가 빠졌다 (2026-12-23) */
+  const rows = [];
+  for (let 처음 = 0; 처음 < 20000; 처음 += 1000) {
+    const r = await fetch(sbUrl('bk_listing', `select=id,name,status,created_at,closed_at,updated_at,pics&agent_id=eq.${agent.id}&status=neq.active&order=id&limit=1000&offset=${처음}`), { headers: sbHeaders() });
+    if (!r.ok) { const t = await r.text().catch(() => ''); return 칸없음(t) || noTable(t) ? { rows: [], need: '0039' } : { error: true }; }
+    const 줄 = await r.json().catch(() => null);
+    if (!Array.isArray(줄)) return { error: true };
+    rows.push(...줄);
+    if (줄.length < 1000) break;
+  }
+  return { rows };
 }
 async function purgeDue(res, agent) {
   const 오늘 = 한국오늘();
@@ -1748,11 +1751,12 @@ async function purgeRun(req, res, agent, user, b) {
     const z = await 설정고침(agent, s => { const L = 물건메모들(s.lmemo); delete L[id]; return { patch: { lmemo: L } }; });
     if (!z.y) return 설정실패(res, z, '의뢰인 정보');
   }
+  /* 사진 파일을 먼저 지운다 - 경로(pics)를 비운 뒤에 실패하면 파일이 주인 없이 남는다 (2026-12-23) */
+  if (경로.length && await 버킷지우기(파일버킷, 경로).catch(() => null) === null) return res.status(502).json({ error: '사진을 지우지 못했습니다 - 다시 눌러 주세요' });
   const r = await fetch(sbUrl('bk_listing', `id=eq.${id}&agent_id=eq.${agent.id}`), {
     method: 'PATCH', headers: { ...sbHeaders(), Prefer: 'return=minimal' },
     body: JSON.stringify({ status: 'closed', vis: 'private', pics: [], photos: 0, closed_why: '파기' }) }).catch(() => null);
-  if (!r || !r.ok) return res.status(502).json({ error: '의뢰인 정보는 지웠지만 사진을 지우지 못했습니다 - 다시 눌러 주세요' });
-  if (경로.length) await 버킷지우기(파일버킷, 경로).catch(() => 0);
+  if (!r || !r.ok) return res.status(502).json({ error: '의뢰인 정보는 지웠지만 마무리하지 못했습니다 - 다시 눌러 주세요' });
   await logOps(req, user, { action: 'purge-listing', count: 1, detail: `의뢰인 정보 ${그것.memo ? 1 : 0} · 사진 ${경로.length}` });
   return res.status(200).json({ ok: true, n: 1 });
 }

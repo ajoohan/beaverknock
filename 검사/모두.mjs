@@ -88,12 +88,26 @@ try{
     /* 줄바꿈은 맞춰 비교한다 - Windows 에서 새로 받으면 CRLF 로 풀릴 수 있다(.gitattributes 가 LF 로 묶지만 옛 작업본 대비) */
     const 읽기 = p => fs.existsSync(p) ? fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n') : null;
     const lf = t => t.replace(/\r\n/g, '\n');
-    const 같다 = 읽기(배포본) === lf(b.html) && 읽기(앱) === lf(b.파일[b.이름]) && 읽기(사본) === lf(원);
+    const 같다 = 읽기(배포본) === lf(b.html) && Object.entries(b.파일).every(([p, c]) => 읽기(path.resolve(여기, '..', p)) === lf(c)) && 읽기(사본) === lf(원);
     if(같다) console.log(`  OK    ${'배포본'.padEnd(14)}  통과  index.html · ${b.이름} · 원본/ 사본이 검사한 원본을 빌드한 것과 같다`);
     else { 실패++; console.log(`  실패  ${'배포본'.padEnd(14)} index.html · app · 원본/ 사본이 원본 빌드와 다르다 - node tools/빌드.mjs 를 빠뜨렸다`); }
     /* 리뷰 11-12: 실제로 나가는 것은 줄인 스크립트다 - 그것도 문법이 살아 있는지 본다(원본 검사가 통과해도 줄이기에서 깨질 수 있다) */
     try { new Function(b.파일[b.이름]); console.log(`  OK    ${'빌드 문법'.padEnd(14)}  통과  배포되는 줄인 스크립트도 문법 오류 없이 읽힌다`); }
     catch(e){ 실패++; console.log(`  실패  ${'빌드 문법'.padEnd(14)} 줄인 스크립트가 깨졌다 - ${e.message}`); }
+    /* 첫 화면 미리 그리기 (2026-12-24 속도) - 줄인 코드로 다시 그려도 HTML 안의 것과 같고, 로그인한 사람 · 다른 주소에서는 끼어들지 않는다 */
+    {
+      const 까닭 = [], h = b.html, 조각 = (/<script>(\(function\(\)\{try\{\nvar L=location[\s\S]*?)<\/script>/.exec(h) || [])[1] || '';
+      for(const k of ['mo', 'pc']){ const t = (new RegExp(`<template id="pre-${k}">([\\s\\S]*?)</template>`).exec(h) || [])[1] || ''; if(!/찾아다니지 마세요/.test(t) || !/data-go="#\/kind"/.test(t) || /scr fade/.test(t)) 까닭.push(k + ' 첫 그림'); }
+      if(h.indexOf('<template id="pre-mo">') > h.indexOf('<script src="/app/')) 까닭.push('코드보다 앞에 있어야 한다');
+      const 돌리기 = (hash, search, 세션) => { const a = { set innerHTML(v){ this.v = v; }, setAttribute(k){ this.pre = k; } }, 창 = {}; new Function('location', 'localStorage', 'document', 'matchMedia', 'window', 조각)({ hash, search, hostname: 'beaverknock.co.kr' }, { getItem: () => 세션 },
+        { getElementById: id => id === 'app' ? a : { innerHTML: id, style: {} }, body: {}, head: { appendChild: l => { 창.연결 = l.href; } }, createElement: () => ({}), addEventListener(){} }, () => ({ matches: true }), 창); return { 그림: a.v || '', ...창 }; };
+      if(돌리기('', '', null).그림 !== 'pre-mo' || 돌리기('#/', '?utm_source=x', null).그림 !== 'pre-mo') 까닭.push('첫 방문에 그려야 한다');
+      if(돌리기('#/login', '', null).그림 || 돌리기('', '?code=abc&state=1', null).그림 || 돌리기('', '?identityVerificationId=1', null).그림 || 돌리기('#access_token=x', '', null).그림) 까닭.push('다른 주소 · 돌아오는 길에는 안 그린다');
+      const 들어온 = 돌리기('', '', '{"access_token":"x"}'); if(들어온.그림 || !/supabase\.co$/.test(들어온.연결 || '')) 까닭.push('로그인한 사람에게는 안 그리고 연결만 미리');
+      const 내역 = Object.keys(b.파일).find(p => p.startsWith('app/ver.')), 앞 = JSON.parse(fs.readFileSync(path.resolve(여기, '..', 'version.json'), 'utf8')).v;
+      if(!내역 || !b.파일[b.이름].includes('/' + 내역) || JSON.parse(b.파일[내역]).length < 100 || JSON.parse(b.파일[내역]).some(x => x.v === 앞)) 까닭.push('지난 업데이트 내역 파일');
+      if(까닭.length){ 실패++; console.log(`  실패  ${'첫 그림'.padEnd(14)} ${까닭.join(' · ')}`); } else console.log(`  OK    ${'첫 그림'.padEnd(14)}  통과  첫 화면이 HTML 안에 미리 그려져 있고(휴대폰 · PC), 로그인 · 다른 주소 · 돌아오는 길에는 끼어들지 않는다 · 지난 내역은 따로 받는다`);
+    }
   }
 }
 for(const [이름, 기대, 설명] of 목록){

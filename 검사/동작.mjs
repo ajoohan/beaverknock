@@ -32,6 +32,19 @@ const 입력칸 = (값 = '', 커서 = 0) => ({
   setSelectionRange(a, b){ this.selectionStart = a; this.selectionEnd = b; },
 });
 
+/* ═════ ⓪ 미리 그린 첫 화면 이어받기 · 그 사이 누른 단추 (2026-12-24) ═════ */
+{
+  const 같나 = 떼기('function 첫그림같나(app, h, html){', '\n}');
+  const 물어 = (앱, h, html, modal = null) => new Function('document', 'S', `${같나}\nreturn 첫그림같나;`)({ createElement: () => { const c = {}; return { set innerHTML(v){ c.v = v; }, get innerHTML(){ return c.v; } }; } }, { modal })(앱, h, html);
+  const 앱 = () => ({ dataset: { pre: '' }, innerHTML: '<div class="scr">가</div>' }), 새 = '<div class="scr fade">가</div>';
+  { const a = 앱(); ok(물어(a, '#/', 새) === true && 물어(a, '#/', 새) === false, '미리 그린 것과 같으면 갈아끼우지 않는다 - 처음 한 번만'); }
+  ok(!물어(앱(), '#/', 새.replace('가', '나')) && !물어(앱(), '#/login', 새) && !물어(앱(), '#/', 새, { type: 'ver' }), '내용이 다르거나 다른 화면이거나 창이 떠 있으면 새로 그린다');
+  const 잇기 = 떼기('function 첫누름잇기(){', '\n}');
+  const 눌림 = []; const 단추 = (act, v) => ({ dataset: { act, v }, click: () => 눌림.push(act + v) }), 창 = { __첫: { act: '열기', v: '2', 끄기: () => 눌림.push('끔') } };
+  const f = new Function('window', 'document', `${잇기}\nreturn 첫누름잇기;`)(창, { querySelectorAll: () => [단추('열기', '1'), 단추('열기', '2')] }); f(); f();
+  ok(눌림.join() === '끔,열기2', '화면 코드를 받는 동안 누른 단추를 뜬 뒤 한 번만 이어 눌러 준다');
+}
+
 /* ═════ ① 한글을 적는 중에는 다시 그리지 않는다 ═════ */
 {
   const 적는중src = 떼기('const 적는중 = () => {', '};');
@@ -95,7 +108,7 @@ const 입력칸 = (값 = '', 커서 = 0) => ({
 /* ═════ ② 다시 그린 뒤 커서가 있던 자리 ═════ */
 {
   const 적는중src = 떼기('const 적는중 = () => {', '};');
-  const 잡기 = 떼기('  let 커서 = null;', '  app.innerHTML', false);
+  const 잡기 = 떼기('  let 커서 = null;', '  /* 배포본은 첫 화면을', false);
   const 놓기 = 떼기('  if(커서 && 적는중()){', '}catch(_){}\n  }');
   const f = new Function('document', 'same', '새것', `
     ${적는중src}

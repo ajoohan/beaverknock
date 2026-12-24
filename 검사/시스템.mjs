@@ -68,7 +68,7 @@ ok(최근.rows[0].retry === true && !('enc' in 최근.rows[0].detail) && 최근.
     if (/example\.site\/$/.test(u)) return 응답('<script src="/app/bk.0123456789.js"></script>');
     if (/app\/bk\.0123456789\.js/.test(u)) return 응답('');
     if (/version\.json/.test(u)) return 응답({ v: '26.11.23.1' });
-    if (/bk_sys_event/.test(u)) return 응답([{ kind: 'client-error', level: 'error', msg: 'a is not defined' }, { kind: 'client-error', level: 'error', msg: 'a is not defined' }, { kind: 'cron', level: 'info', msg: '계약 3건' }, { kind: 'backup', level: 'info', msg: '임시 백업 정상' }]);
+    if (/bk_sys_event/.test(u)) return 응답([{ kind: 'client-error', level: 'error', msg: 'a is not defined' }, { kind: 'client-error', level: 'error', msg: 'a is not defined' }, { kind: 'cron', level: 'info', msg: '계약 3건', detail: { job: 'contract' } }, { kind: 'cron', level: 'info', msg: '조건 만료' }, { kind: 'backup', level: 'info', msg: '임시 백업 정상' }]);
     return 응답('', 404); };
   const r = await S.점검('https://example.site', 가짜);
   const 이름 = n => r.결과.find(x => x.이름 === n);
@@ -150,15 +150,18 @@ ok(js.includes("ct열람글('g', '손님이 안내 링크를')") && js.includes(
     if (/\/rest\/v1\/bk_sys_event\?select=/.test(u)) { 문의읽기.push([u, o.headers && o.headers['x-bk-raw']]); return 문의막힘 ? 응답('permission denied for table bk_sys_event', 403) : 응답([{ id: 'q1' }, { id: 'q2' }]); }
     if (/\/rest\/v1\/bk_sys_event/.test(u) && o.method === 'DELETE') return 응답('', 204);
     if (/\/rest\/v1\/bk_sys_event/.test(u)) { 기록됨 = JSON.parse(o.body); return 응답('', 201); }
+    if (/\/rest\/v1\/bk_agent\?/.test(u)) return 응답([{ id: 'a', settings: { staff: [{ i: '1', name: '직원이름', email: 'staff@example.com' }], staff_log: [{ who: '직원이름', what: '초대' }] } }]);
     if (/\/rest\/v1\//.test(u)) return 응답([{ id: 'a' }]);
     if (/object\/list\/bk-files/.test(u)) { const b = JSON.parse(o.body); return 응답(b.prefix === 'backup/' ? [{ name: '2026-11-24' }, { name: '2026-11-17' }, { name: '2026-11-10' }] : [{ name: 'bk_agent-1.json', id: 'x' }, { name: '목록.json', id: 'y' }]); }
     if (/object\/bk-files$/.test(u) && o.method === 'DELETE') { 지움.push(...JSON.parse(o.body).prefixes); return 응답([]); }
-    if (/object\/bk-files\//.test(u)) { 올림.push([u.split('object/bk-files/')[1], o.headers['x-upsert'], o.headers['Content-Type']]); return 응답({}); }
+    if (/object\/bk-files\//.test(u)) { 올림.push([u.split('object/bk-files/')[1], o.headers['x-upsert'], o.headers['Content-Type'], o.body]); return 응답({}); }
     return 응답('', 404); };
   const r = await S.임시백업(가짜, 지금);
   ok(r.날 === '2026-11-24' && r.표.bk_contract === 1001 && r.표.bk_agent === 1 && r.없음.includes('bk_idv_use') && !r.빠짐.some(x => /bk_idv_use/.test(x)) && 올림.some(([p]) => p === 'backup/2026-11-24/bk_contract-1.json') && 올림.some(([p]) => p === 'backup/2026-11-24/manifest.json') && 올림.every(([p]) => /^[!-~]+$/.test(p))
      && 올림.every(([, up, ct]) => up === 'true' && ct === 'application/json'),
      '임시 백업 - 표마다 1000줄씩 끝까지 읽어 backup/날짜/ 에 json 으로(같은 날 다시 돌리면 덮음) · 못 읽은 표는 빠짐에 · 목록 파일');
+  { const 글 = (올림.find(([p]) => /bk_agent-1/.test(p)) || [])[3] || ''; const 켜짐 = !!process.env.BK_DATA_KEY;
+    ok(글.includes('"staff"') && (!켜짐 || (!글.includes('직원이름') && !글.includes('staff@example.com'))), `백업에 직원 이름 · 메일은 잠가서 담는다 (열쇠 ${켜짐 ? '있음' : '없음'}) (12-23)`); }
   ok(지움.length === 2 && 지움.every(p => p.startsWith('backup/2026-11-10/')) && !지움.some(p => /2026-11-17|2026-11-24/.test(p)), '7일 지난 날짜(11-10)만 지운다 - 11-17 · 11-24 는 둔다');
   ok(기록됨 && 기록됨.kind === 'backup' && 기록됨.level === 'info' && /임시 백업 2026-11-24/.test(기록됨.msg) && 기록됨.detail.없음.includes('bk_idv_use'), '백업 결과를 시스템 기록에 남긴다(아직 없는 표는 빠짐이 아니라 없음 - warn 아님)');
   ok(문의읽기.length === 1 && /[?&]kind=eq\.inquiry&/.test(문의읽기[0][0]) && 문의읽기[0][1] === '1' && r.표.bk_sys_event === 2 && 올림.some(([p]) => p === 'backup/2026-11-24/bk_sys_event-1.json'),

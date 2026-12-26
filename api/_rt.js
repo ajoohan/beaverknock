@@ -6,7 +6,7 @@
  * 전세 안전 점검의 '시세'와 매물장부 가격 참고에 쓴다. 계약서에 저절로 넣지는 않는다 - 중개사가 보고 고른다. */
 const 바탕 = {
   apt:  ['https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade', 'aptNm'],
-  rh:   ['https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade', 'mhouseNm'],
+  rh:   ['https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2', 'mhouseNm'],
   offi: ['https://apis.data.go.kr/1613000/RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade', 'offiNm'],
 };
 const 전세바탕 = Object.fromEntries([['apt', 'AptRent', 'aptNm'], ['rh', 'RHRent', 'mhouseNm'], ['offi', 'OffiRent', 'offiNm'], ['sh', 'SHRent', '']]

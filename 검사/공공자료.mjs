@@ -131,5 +131,10 @@ const 세 = o => ({ umdNm: '망월동', jibun: '220', excluUseAr: 84.9, deposit:
   ok(온.length === 1 && /x\.vercel\.app/.test(온[0].u) && 막.length === 2 && /beaverknock\.co\.kr/.test(막[1].u), '시험 사이트는 제 함수를 먼저 부르고, 막히면 운영으로');
 }
 ok(/const 시 = 사무소중심\(p\.dong\)/.test(js), '받은 제안 시세는 시 · 도까지 맞을 때만');
+{ /* 포털이 바꾼 주소 (26.12.26) */
+  const 온 = [], f = async u => { 온.push(String(u)); return /AptList/.test(u) ? 포털([{ kaptCode: 'A1', kaptName: '가나다마을' }]) : /AptBasis/.test(u) ? 포털({ kaptdaCnt: 10 }) : 포털([], 0); };
+  await R.동네시세({ dong: '하남시', deal: '매매', type: 'rh' }, 'K', f, 지금); await O.단지정보({ admCd: '4145010700' }, '가나다마을', 'K', f);
+  ok(온.some(u => /RTMSDataSvcRHTrade2\/getRTMSDataSvcRHTrade2\?/.test(u)) && 온.some(u => /AptBasisInfoServiceV6\/getAphusBassInfoV6/.test(u)) && 온.some(u => /AptBasisInfoServiceV6\/getAphusDtlInfoV6/.test(u)), '연립 매매 · 단지 기본정보는 포털의 새 주소로 부른다');
+}
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

@@ -46,7 +46,7 @@ export async function 사업자상태(번호, 키 = process.env.DATA_GO_KEY, fet
 
 /* ── 아파트 단지 (K-apt) ── 법정동 단지 목록에서 이름이 맞는 단지를 찾고 기본 · 상세 정보를 읽는다.
    포털이 주소 끝 판 번호를 올리면 앞 판이 없어진다 - 새 판부터, 없으면 앞 판. 이름이 맞지 않으면 짐작하지 않고 null */
-const 단지판 = [['AptListService4/getLegaldongAptList4', 'AptBasisInfoServiceV5/getAphusBassInfoV5', 'AptBasisInfoServiceV5/getAphusDtlInfoV5'],
+const 단지판 = [['AptListService4/getLegaldongAptList4', 'AptBasisInfoServiceV6/getAphusBassInfoV6', 'AptBasisInfoServiceV6/getAphusDtlInfoV6'],
   ['AptListService3/getLegaldongAptList3', 'AptBasisInfoServiceV4/getAphusBassInfoV4', 'AptBasisInfoServiceV4/getAphusDtlInfoV4']];
 const 단지이름 = s => 글(s).replace(/\(.*?\)/g, '').replace(/[\s·.,\-]/g, '').replace(/아파트$/, '').toLowerCase();
 const 지번같음 = (주소, b) => { const 본 = parseInt(글(b.bun), 10) || 0, 부 = parseInt(글(b.ji), 10) || 0, m = /(?:동|리|가)\s+(?:산\s*)?(\d+)(?:-(\d+))?(?=\s|번지|$)/.exec(글(주소));

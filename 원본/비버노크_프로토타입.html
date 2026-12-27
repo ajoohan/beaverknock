@@ -9553,16 +9553,20 @@ V['#/proposal'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p || p.quick
       </div>
       ${info}
       <!-- 두 버튼은 같은 폭(2026-11-02 - 전에는 1 : 2.2). 휴대폰 반 칸에는 긴 글이 두 줄로 접혀 짧게 쓴다 -->
+      <!-- 관심 없음 · 신고 · 회수 · 만료로 닫힌 제안(hidden)에는 연락 단추를 두지 않는다 - 서버도 연결을 막는다 (2026-12-23) -->
+      ${p.status === 'hidden' ? `<p class="pv-closed" style="margin:auto 0 24px;padding:14px 18px;background:var(--n50);font-size:14.5px;line-height:1.7;color:var(--n700)">닫힌 제안이라 연락할 수 없습니다</p>` : `
       <div style="margin-top:auto;padding:16px 0 24px;display:grid;grid-template-columns:${isMo() ? '1fr 1fr' : 'repeat(auto-fit,minmax(min(100%,200px),1fr))'};gap:10px">
         <button class="btn sec" data-act="reject" data-v="${p.id}">관심 없음</button>
         <button class="btn pri" data-go="#/connect/${p.id}">${isMo() ? '연락하기' : '이 중개사무소와 연락하기'}</button>
-      </div>
+      </div>`}
     </div>
   </div>
 </div>`;};
 
 /* ---------- D-10 연결 ---------- */
 V['#/connect'] = (id) => { const p=S.props.find(x=>x.id===id); if(!p) return V['#/inbox']();
+  /* 닫힌 제안(관심 없음 · 신고 · 회수 · 만료)은 주소로 들어와도 연결 화면을 열지 않는다 (2026-12-23) */
+  if(p.status === 'hidden') return V['#/proposal'](id);
   /* 연결 표시와 동의는 이 제안 것만 - 전에는 전역이라 A 에서 연결하면 B 를 열자마자 '연결되었습니다' 가 뜨고
      동의도 이미 켜져 있었다(서버엔 연결 요청이 안 갔다 · 2026-11-03 리뷰) */
   if(S.form.connectFor !== id){ S.form.connectFor = id; S.form.connectAgree = false; S.form.connected = false; S.form.cnHow = ''; S.form.cnWhen = ''; }
@@ -9783,7 +9787,7 @@ V['#/partner'] = () => `
 const HP_장점 = [
   ['target', '1:1 제안', '조건을 걸어둔 손님에게만 제안합니다. 조건 1건에 최대 5곳 · 제안 비용 0원.', 1],
   ['search', '매물장부 · 매물등록', '장부엔 덜 채워도 보관하고, 명시사항을 다 채우면 손님 · 다른 중개사에게 노출. 등록중 · 임시저장 · 노출종료 · 등록실패를 한눈에.', 0],
-  ['doc', '계약서 작성', '국토교통부 전자계약 · 법무부 표준계약서 양식 그대로. 정보 입력 · 서식 입력 · 둘 다 편한 방식으로 쓰고, 서류 · 건축물대장 · 계약체결 문자로 칸을 채웁니다.', 2],
+  ['doc', '계약서 작성', '국토교통부 전자계약 · 법무부 표준계약서 양식 그대로. ‘칸 입력’ · ‘계약서에 직접 입력’ 중 편한 방식으로 쓰고, 서류 · 건축물대장 · 계약체결 문자로 칸을 채웁니다.', 2],
   ['check', '계약현황', '내가 쓴 계약 · 직접 추가 · 공동중개 계약을 한 표에. 중도금 5차까지, 상대 사무소와 날짜 · 금액을 공유합니다.', 0],
   ['bell', '자동 알림 · 일정', '계약일 · 중도금 · 잔금 · 신고 기한 · 법무사 예약 · 잔금 전 등기 확인을 매일 아침 카카오톡으로. 휴대폰 달력 구독까지.', 3],
   ['chat', '사무소 운영', '직원 · 중개보조원 권한, 손님 초대 · 카카오톡 채널 상담, 계약체결 문자, 성과까지. 모두 무료로 씁니다.', 0],
@@ -15536,6 +15540,12 @@ if(typeof addEventListener === 'function'){
   addEventListener('unhandledrejection', e => { const r = e && e.reason; bk오류보내기('처리되지 않은 오류: ' + ((r && r.message) || r), (r && r.stack && (/(https?:\/\/[^\s)]+?):\d+:\d+/.exec(r.stack) || [])[1]) || location.origin, 0, 0, r && r.stack); });
 }
 const BK_변경 = [
+  { v:'26.12.27.3', 날:'2026-12-27', 줄:[ '운영 화면 (부운영자) - 신고 목록에서 신고된 중개사 전화번호와 신고 글 · 처리 메모 안의 전화번호 · 메일을 가립니다. 사무소 유선 번호도 끝 네 자리만 보입니다' ] },
+  { v:'26.12.27.2', 날:'2026-12-27', 줄:[ '받은 제안 (손님) - 관심 없음 · 신고한 제안은 다시 연결되지 않습니다. 닫힌 제안(관심 없음 · 신고 · 회수 · 만료)에는 연락하기 단추 대신 ‘닫힌 제안’ 안내가 보입니다' ] },
+  { v:'26.12.27.1', 날:'2026-12-27', 줄:[ '아침 보고 (운영) - ‘진행해야 할 것’에 처리방침 법률 검토(유료 전환 · 검색 공개 전에 받기)를 더했습니다' ] },
+  { v:'26.12.27', 날:'2026-12-27', 줄:[
+    '아침 보고 (운영) - ‘진행해야 할 것’에 조건 3개월 파기 확인용 읽기 SQL 한 번 실행(한실장님 몫)을 더했습니다',
+    '파트너 안내 - 계약서 작성 소개 글이 입력 방식을 세 가지(둘 다 포함)로 안내하던 것을 실제 화면과 같게 ‘칸 입력’ · ‘계약서에 직접 입력’ 두 가지로 고쳤습니다.' ] },
   { v:'26.12.26', 날:'2026-12-26', 줄:[
     '주변 시세 (손님) · 실거래가 (파트너) - 연립 · 다세대 매매 자료가 나오지 않던 것을 고쳤습니다(공공데이터포털의 새 주소에 맞춤)',
     '매물 등록 (파트너) - 아파트 단지 정보도 새 주소로 받습니다' ] },
@@ -25879,6 +25889,7 @@ function handle(a,v,el){
     case 'connect-agree': S.form.connectAgree=!S.form.connectAgree; render(); return true;
     case 'do-connect': {
       const p=S.props.find(x=>x.id===v); if(!p) return true;
+      if(p.status==='hidden') return toast('닫힌 제안이라 연락할 수 없습니다'), true;
       if(S.connecting) return true;
       /* 예시 카드는 서버에 없다 - 화면에서만 연결한 것처럼 보여준다 */
       if(p.seed){ p.status='selected'; S.form.connected=true; toast('연결되었습니다'); render(); return true; }

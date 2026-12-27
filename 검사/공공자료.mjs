@@ -126,6 +126,8 @@ const 세 = o => ({ umdNm: '망월동', jibun: '220', excluUseAr: 84.9, deposit:
   const 꼴 = async s => { const [x] = await 부르기(s); return x.dong + '/' + x.ho; };
   const 본 = [await 꼴('경기도 하남시 선동 424 1203호'), await 꼴('미사강변동로 1 경기도 하남시 선동 424-1 101동 1203호'), await 꼴('하남시 신장동 523번지 가동 302호'), await 꼴('가동 302호'), await 꼴('서울 양천구 목동 산 12 3층 301호')];
   ok(본.join() === '/1203,101/1203,가/302,가/302,/301', '한 글자 동네 이름은 건물 동이 아니다 (' + 본.join(' · ') + ')');
+  const 이름 = [await 꼴('경기도 하남시 선동 424 호반베르디움 1203호'), await 꼴('하남시 선동 424 동원빌라 302호'), await 꼴('하남시 선동 424-1 동원빌라 가동 302호'), await 꼴('선동 424 호반써밋 101동 1203호')];
+  ok(이름.join() === '/1203,/302,가/302,101/1203', '지번 뒤 건물 이름이 호 · 동으로 시작해도 동네 이름을 건물 동으로 읽지 않는다 (' + 이름.join(' · ') + ')');
   process.env.VERCEL_ENV = 'preview'; process.env.VERCEL_URL = 'x.vercel.app';
   const 온 = await 부르기('1호'), 막 = await 부르기('1호', u => /x\.vercel/.test(u) ? 답({}, 401) : 답({ none: true })); delete process.env.VERCEL_ENV; delete process.env.VERCEL_URL;
   ok(온.length === 1 && /x\.vercel\.app/.test(온[0].u) && 막.length === 2 && /beaverknock\.co\.kr/.test(막[1].u), '시험 사이트는 제 함수를 먼저 부르고, 막히면 운영으로');

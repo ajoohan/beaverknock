@@ -8,13 +8,15 @@ process.env.BK_OPS_SUBS = 'bbbbbbbb-0000-0000-0000-000000000002';
 const 사람 = { t1: { id: 'aaaaaaaa-0000-0000-0000-000000000001', email: 'boss@x.com', provider: 'google' },
   t2: { id: 'bbbbbbbb-0000-0000-0000-000000000002', email: 'sub@x.com', provider: 'google' },
   t3: { id: 'cccccccc-0000-0000-0000-000000000003', email: 'no@x.com', provider: 'google' } };
-let 불린 = [];
+let 불린 = [], 중개사전화 = '010-9999-8888';
 globalThis.fetch = async (u, o = {}) => { u = String(u); 불린.push({ u, m: o.method || 'GET', b: o.body });
   if (/auth\/v1\/user$/.test(u)) { const tok = String((o.headers || {}).Authorization || '').replace('Bearer ', ''); const k = tok.slice(-2); const p = 사람[k]; return p ? new Response(JSON.stringify(p)) : new Response('{}', { status: 401 }); }
   if (/auth\/v1\/admin\/users/.test(u)) return new Response(JSON.stringify({ users: [{ id: 'u1', email: 'customer@gmail.com', created_at: 'x' }] }));
   if (/bk_demand\?/.test(u)) return new Response(JSON.stringify([{ id: 'd1', name: '홍길동', phone: '010-1234-5678', birth: '19900101' }]));
-  if (/bk_agent\?/.test(u) && (o.method || 'GET') === 'GET') return new Response(JSON.stringify([{ id: 'a1', phone: '010-9999-8888', status: 'new' }]));
+  if (/bk_agent\?/.test(u) && (o.method || 'GET') === 'GET') return new Response(JSON.stringify([{ id: 'a1', office: '가나공인', phone: 중개사전화, status: 'new' }]));
   if (/bk_agent\?/.test(u)) return new Response(JSON.stringify([{ id: 'a1' }]));
+  if (/bk_proposal\?/.test(u)) return new Response(JSON.stringify([{ id: 'p1', reported_at: 'x', report_type: 'spam', report_detail: '중개사가 010-2222-3333 으로 계속 전화 · 메일 broker@test.com', report_note: '031-123-4567 로 확인', agent_id: 'a1', demand_id: null }]));
+  if (/bk_listing\?/.test(u)) return new Response(JSON.stringify([{ id: 'l1', agent_id: 'a1', report_at: 'x', reports: [{ at: 'x', type: '기타', detail: '연락처 01044445555 로 연락 주세요', uid: 'u9', done: false }] }]));
   if (/bk_ops_log/.test(u)) return new Response('[]', { status: 201 });
   return new Response('[]'); };
 const { default: demands } = await import('../api/demands.js');
@@ -38,6 +40,17 @@ const id = '11111111-1111-1111-1111-111111111111';
 ok((await 부르기(agentStatus, 't2', { id, status: 'approved' })).code === 403 && (await 부르기(agentStatus, 't2', { ids: [id], op: 'delete' })).code === 403, '부운영자는 승인 · 반려 · 지우기를 못 한다');
 불린 = []; r = await 부르기(agentStatus, 't2', { id, status: 'contacted' });
 ok(r.code === 200 && 불린.some(x => x.m === 'PATCH' && /contacted/.test(x.b)), '부운영자도 연락함 표시는 한다');
+/* 신고 목록 (2026-12-23 보안 점검) - 부운영자에게 신고된 중개사 전화 · 신고 글 안의 번호 · 메일을 가린다 */
+r = await 부르기(demands, 't2', { what: 'reports' });
+ok(r.code === 200 && r.body.rows[0].agent.phone === '010-****-8888' && r.body.rows[0].agent.office === '가나공인', '부운영자에게 신고 목록의 중개사 전화는 가린다');
+ok(!/2222-3333|broker@test\.com|123-4567/.test(JSON.stringify(r.body)) && r.body.rows[0].report_detail.includes('010-****-3333') && r.body.rows[0].report_detail.includes('br***@test.com'), '부운영자에게 신고 내용 · 처리 메모 안의 전화 · 메일도 가린다');
+r = await 부르기(demands, 't1', { what: 'reports' });
+ok(r.body.rows[0].agent.phone === '010-9999-8888' && r.body.rows[0].report_detail.includes('010-2222-3333 ') && r.body.rows[0].report_note === '031-123-4567 로 확인', '운영자는 신고 목록을 그대로 본다');
+r = await 부르기(demands, 't2', { what: 'lreports' });
+ok(r.code === 200 && r.body.rows[0].reports[0].detail === '연락처 010-****-5555 로 연락 주세요' && !('uid' in r.body.rows[0].reports[0]), '부운영자에게 매물 신고 글 안의 전화도 가린다');
+중개사전화 = '031-123-4567'; r = await 부르기(demands, 't2', { what: 'reports' });
+const 유선 = r.body.rows[0].agent.phone; 중개사전화 = '010-9999-8888';
+ok(유선 === '031-****-4567' && (await 부르기(demands, 't2', { what: 'agents' })).body.rows[0].phone === '010-****-8888', '사무소 유선 번호도 끝 네 자리만 남긴다(전에는 휴대폰만 가렸다)');
 const js = 길.js();
 ok(js.includes("OPS.role = j.role === 'sub' ? 'sub' : 'admin';") && js.includes("sub: OPS.role === 'sub' ? '부운영자' : '운영자'") && js.includes("filter(([k]) => OPS.role !== 'sub' || !['approved', 'rejected'].includes(k))"),
    '화면 - 부운영자 표시 · 원문 보기 · 승인 · 반려 · 삭제 단추를 감춘다');

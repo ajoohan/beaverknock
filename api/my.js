@@ -31,6 +31,9 @@ export default async function handler(req, res) {
      쿠키는 이 주소(/api/my)에만, 같은 사이트에서만 간다. 본문이 JSON 이라 다른 사이트에서는 미리 묻기(preflight)에 막힌다 */
   const 본문 = req.method === 'POST' ? (typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {})) : {};
   if (본문.what === 'rt-refresh') return rtRefresh(req, res);
+  /* 비밀번호 재설정 (2026-12-30 · api/_pwreset.js) - 로그인 못 하는 분이 쓰는 길이라 계정 확인보다 앞 */
+  if (본문.what === 'pw-reset-ask') return (await import('./_pwreset.js')).재설정요청(req, res, 본문);
+  if (본문.what === 'pw-reset-set') return (await import('./_pwreset.js')).재설정저장(req, res, 본문);
   if (본문.what === 'rt-clear') { 쿠키(res, ''); return res.status(200).json({ ok: true }); }
 
   const user = await userFrom(req);

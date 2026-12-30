@@ -1719,12 +1719,24 @@ async function 의뢰목록(agent) {
   }
   return { rows };
 }
+/* 올린 외부 계약서(공동중개 · 전자계약, settings.ext)도 다른 계약서와 같게 (2026-12-30 한실장 결정) - 잔금일부터 5년, 비었으면 계약일 → 올린 날 */
+export function 외부파기묶음(목록, 오늘 = 한국오늘()) {
+  const out = [];
+  for (const e of 외부들(목록)) {
+    const 올린날 = 한국날짜(/^\d{4}-\d{2}-\d{2}T/.test(e.at) ? e.at + 'Z' : ''), 끝 = e.bd || e.cd || 올린날;
+    if (!끝) continue;
+    const 기한 = 년더하기(끝, 파기년.계약);
+    if (!(오늘 > 기한)) continue;
+    out.push({ kind: 'ext', id: e.id, title: e.title, 끝, 기한, 기준: e.bd ? '잔금일' : e.cd ? '계약일' : '올린 날', ec: !!e.ec, file: !!e.file });
+  }
+  return out.sort((a, b) => (a.기한 > b.기한) - (a.기한 < b.기한));
+}
 async function purgeDue(res, agent) {
   const 오늘 = 한국오늘();
   const [계, 물, 설] = await Promise.all([agent.role === 'agent' ? 파기할계약(agent, 오늘) : { rows: [] }, 의뢰목록(agent), 설정읽기(agent)]);
   if (계.error && !계.need) return res.status(계.code || 502).json({ error: 계.error });
   if (물.error || 설.error) return res.status(502).json({ error: '파기할 자료를 불러오지 못했습니다' });
-  const rows = [...(계.rows || []), ...의뢰파기묶음(물.rows, 물건메모들(설.settings.lmemo), 오늘)];
+  const rows = [...(계.rows || []), ...(agent.role === 'agent' ? 외부파기묶음(설.settings.ext, 오늘) : []), ...의뢰파기묶음(물.rows, 물건메모들(설.settings.lmemo), 오늘)];
   return res.status(200).json({ ok: true, rows, years: 파기년, ...(계.need || 물.need ? { need: 계.need || 물.need } : {}) });
 }
 async function purgeRun(req, res, agent, user, b) {
@@ -1737,6 +1749,19 @@ async function purgeRun(req, res, agent, user, b) {
     if (z.error) return res.status(z.code || 502).json({ error: z.error, ...(z.need ? { need: z.need } : {}) });
     await logOps(req, user, { action: 'purge-contract', count: z.n, detail: `계약서 ${z.n}장(확정본 ${z.sealed}) · 파일 ${z.files}` });
     return res.status(200).json({ ok: true, n: z.n });
+  }
+  if (b.kind === 'ext') {
+    if (agent.role !== 'agent') return res.status(403).json({ error: '공인중개사만 쓸 수 있습니다' });
+    const x = await 설정읽기(agent);
+    if (x.error) return res.status(502).json({ error: '파기할 자료를 불러오지 못했습니다' });
+    if (!외부파기묶음(x.settings.ext, 오늘).some(v => v.id === id)) return res.status(409).json({ error: '아직 보관 기간이 지나지 않았거나 이미 파기한 계약서입니다 - 화면을 새로 고쳐 주세요' });
+    const e = 외부들(x.settings.ext).find(v => v.id === id);
+    /* 파일부터 - 목록을 먼저 지우면 못 지운 파일이 주인 없이 남는다 */
+    if (e.file && await 버킷지우기(파일버킷, [외부경로(agent.id, e.file)]).catch(() => null) === null) return res.status(502).json({ error: '파일을 지우지 못했습니다 - 다시 눌러 주세요' });
+    const z = await 설정고침(agent, s => { const L = 외부들(s.ext).filter(v => v.id !== id); return { list: L, patch: { ext: L } }; });
+    if (!z.y) return 설정실패(res, z, '계약서');
+    await logOps(req, user, { action: 'purge-ext', count: 1, detail: `외부 계약서 1 · 파일 ${e.file ? 1 : 0}` });
+    return res.status(200).json({ ok: true, n: 1 });
   }
   if (b.kind !== 'listing') return res.status(400).json({ error: '알 수 없는 요청입니다' });
   if (!LUUID.test(id)) return res.status(400).json({ error: '어느 물건인지 알 수 없습니다' });

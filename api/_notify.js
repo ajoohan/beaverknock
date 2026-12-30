@@ -74,10 +74,10 @@ export async function notify(req, opts) {
 }
 
 /* 한 통의 모양을 만든다. 한 통을 보낼 때도, 여러 통을 묶어 보낼 때도 이걸 쓴다. */
-function build(req, { subject, rows, link, to: toArg, cta, note }) {
+function build(req, { subject, rows, link, to: toArg, cta, note, host: 정한주소 }) {
   const to   = toArg || process.env.ALERT_TO || 'beaverknock@gmail.com';
   const from = process.env.ALERT_FROM || '비버노크 <noreply@beaverknock.co.kr>';
-  const host = siteOf(req);
+  const host = 정한주소 || siteOf(req);
 
   const body = rows.map(([k, v]) =>
     `<tr><td style="font-family:${FONT};padding:7px 14px 7px 0;color:#6B6A7D;font-size:13px;white-space:nowrap">${esc(k)}</td>` +
@@ -117,7 +117,8 @@ async function send(req, opts) {
     if (r.ok) return { ok: true };
     /* Resend 가 거절한 이유를 그대로 살린다 - 도메인 미인증인지 키가 틀렸는지 갈린다 */
     const t = await r.text().catch(() => '');
-    await 발송실패('mail', { reason: `${r.status} ${t.slice(0, 120)}`, 다시: { mails: [한통] } });
+    /* 한번 - 한 번 쓰는 링크가 든 메일(비밀번호 재설정)은 다시 보내려고 담아 두지 않는다 */
+    await 발송실패('mail', { reason: `${r.status} ${t.slice(0, 120)}`, 다시: opts.한번 ? null : { mails: [한통] } });
     return { skipped: `send failed ${r.status}`, detail: t.slice(0, 160) };
   } catch (e) {
     return { skipped: 'error' };

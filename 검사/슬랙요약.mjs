@@ -7,6 +7,9 @@ const ok = (c, m) => { ran++; console.log((c ? '  OK  ' : '  X   ') + m); if(!c)
 process.env.BK_URL = 'https://db.test'; process.env.BK_SECRET_KEY = 'k';
 const D = await import(길.api('_slackday.js'));
 const 변경 = (await import(길.api('_changes.js'))).default;
+ok(변경.length > 0 && 변경.length <= 40 && 변경.every(b => b.v && /^\d{4}-\d\d-\d\d$/.test(b.날) && b.줄.length), '서버의 변경 목록은 최근 40개까지, 버전 · 날짜 · 줄이 다 있다');
+/* 실제 목록은 최근 40개뿐이라 12-03 것이 밀려난다 - 요약은 고정된 예시로 본다 (2026-12-30) */
+변경.splice(0, Infinity, { v: '26.12.4', 날: '2026-12-04', 줄: ['오늘 것'] }, ...['26.12.3.3', '26.12.3.2', '26.12.3.1'].map(v => ({ v, 날: '2026-12-03', 줄: [`${v} 바뀐 것`] })), { v: '26.12.2', 날: '2026-12-02', 줄: ['그제 것'] });
 const 지금 = Date.parse('2026-12-04T00:00:00Z');   /* 한국 12-04 09:00 → 어제 = 12-03 */
 
 let 불린, 보낸, 이미 = 0, 막힘 = '';

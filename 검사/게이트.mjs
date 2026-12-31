@@ -910,13 +910,13 @@ ok((js.match(/'#\/ops\/live'/g) || []).length === 1 && /const OPS_HOME = '#\/ops
   /* ── 2026-10-15 리뷰: '다른 계정으로 들어가기' 가 제자리 해시 이동이라 새로 읽히지 않았다 ── */
   {
     const 나가기 = js.slice(js.indexOf("case 'logout': {"), js.indexOf("/* ── 본인확인 ── */"));
-    ok(/if\(v === 'login'\)\{ history\.replaceState\(null, '', location\.pathname \+ '#\/login'\); location\.reload\(\); \}/.test(나가기),
+    ok(/if\(v === 'login' \|\| v === 'pw'\)\{ history\.replaceState\(null, '', location\.pathname \+ '#\/login'\); location\.reload\(\); \}/.test(나가기),
        '다른 계정으로 들어가기는 주소를 바꾼 뒤 직접 다시 읽는다');
     ok(!/location\.replace\(location\.pathname \+ \(v === 'login'/.test(나가기), '같은 주소로 replace 하던 길은 없다');
     /* 실제 동작: 같은 문서 안에서 이 두 줄이 새로 읽기를 부르는가 */
     const 기록 = [];
     const 위치 = { pathname: '/', reload: () => 기록.push('reload'), replace: u => 기록.push('replace ' + u) };
-    new Function('v', 'location', 'history', 나가기.match(/if\(v === 'login'\)[^\n]*\n\s*else[^\n]*/)[0])('login', 위치, { replaceState: (a, b, u) => 기록.push('주소 ' + u) });
+    new Function('v', 'location', 'history', 나가기.match(/if\(v === 'login'[^)]*\)[^\n]*\n\s*else[^\n]*/)[0])('login', 위치, { replaceState: (a, b, u) => 기록.push('주소 ' + u) });
     ok(기록.join() === '주소 /#/login,reload', `로그인 화면 주소로 바꾸고 새로 읽는다 (${기록.join()})`);
   }
 

@@ -54,6 +54,35 @@ ok(!F.의뢰파기묶음([물(1, { created_at: '2023-11-30T16:00:00Z' })], 메�
 ok(F.의뢰파기묶음([물(2, { status: 'done', created_at: '2015-01-01T00:00:00Z', closed_at: '2023-01-01T00:00:00Z' })], 메모, '2026-11-30').length === 0,
    '의뢰가 계약으로 이어진 거래완료 물건은 접수일이 아니라 거래완료일부터 5년');
 
+/* ── 올린 외부 계약서 (2026-12-30 한실장 결정 '다른 계약서와 같게') ── */
+{ const 외 = (id, o = {}) => ({ id: id.repeat(12), title: '외부' + id, kind: '매매', cd: '', md: '', bd: '', at: '2020-01-01T00:00:00', ...o });
+  const X = L => F.외부파기묶음(L, '2026-12-30');
+  ok(!X([외('a', { bd: '2021-12-30' })]).length && X([외('a', { bd: '2021-12-29' })]).length === 1, '외부 계약서 - 잔금일부터 5년이 꽉 찬 다음 날부터');
+  ok(!X([외('a', { cd: '2020-01-01', bd: '2024-01-01' })]).length && X([외('b', { cd: '2021-01-01' })])[0].기준 === '계약일' && X([외('c')])[0].기준 === '올린 날', '잔금일이 먼저, 비었으면 계약일 → 올린 날');
+  ok(!X([외('d', { at: '' })]).length, '날짜를 하나도 모르면 띄우지 않는다');
+  /* 서버 - 기간을 다시 세고, 파일부터 지우고, 못 지우면 목록을 남긴다 */
+  process.env.BK_URL = 'https://x.supabase.co'; process.env.BK_SECRET_KEY = 'k';
+  const 사무소 = 번(900), 파일 = { id: 'f'.repeat(12), ext: 'pdf', size: 1, name: '계약서' };
+  let ext = [외('a', { bd: '2015-01-01', file: 파일 }), 외('b', { bd: '2099-01-01' })], 파일실패 = false, 순서 = [], 직원 = false;
+  const 옛 = globalThis.fetch;
+  globalThis.fetch = async (u, o = {}) => { u = String(u); const m = o.method || 'GET', R = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
+    if (/auth\/v1\/user/.test(u)) return R({ id: 번(901), email: 'a@x.com' });
+    if (/storage\/v1\/object/.test(u)) { 순서.push('파일'); return 파일실패 ? R({}, 500) : R([{}]); }
+    if (/bk_agent\b/.test(u) && m === 'PATCH') { 순서.push('목록'); ext = JSON.parse(o.body).settings.ext; return R([{ id: 사무소, settings: { ext } }]); }
+    if (/bk_agent\b/.test(u)) return R([{ id: 사무소, user_id: 번(901), role: 'agent', status: 'approved', name: '김', office: '하남', settings: { ext }, updated_at: '2026-12-30T00:00:00Z' }]);
+    return R([]); };
+  const 부르기 = async body => { const r = { code: 0, setHeader() { return r; }, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; }, end() { return r; } };
+    await F.default({ method: 'POST', headers: { authorization: 'Bearer ' + 'x'.repeat(40) }, query: {}, body }, r); return r; };
+  let r = await 부르기({ what: 'purge-due' });
+  ok(r.code === 200 && r.body.rows.length === 1 && r.body.rows[0].kind === 'ext' && r.body.rows[0].file, '파기 관리 목록에 기간이 지난 외부 계약서가 뜬다');
+  r = await 부르기({ what: 'purge', kind: 'ext', id: 'b'.repeat(12) });
+  ok(r.code === 409 && !순서.length, '기간이 안 지난 외부 계약서는 번호를 보내도 지우지 않는다');
+  파일실패 = true; r = await 부르기({ what: 'purge', kind: 'ext', id: 'a'.repeat(12) });
+  ok(r.code === 502 && ext.length === 2, '파일을 못 지우면 목록도 그대로 둔다');
+  파일실패 = false; 순서 = []; r = await 부르기({ what: 'purge', kind: 'ext', id: 'a'.repeat(12) });
+  ok(r.code === 200 && 순서.join() === '파일,목록' && ext.length === 1 && ext[0].id === 'b'.repeat(12), '파일 다음 목록 차례로, 그 건만 지운다');
+  globalThis.fetch = 옛; }
+
 /* ── 저절로 지우지 않는다 · 대표만 · 서버가 다시 센다 ── */
 const 계약원본 = fs.readFileSync(new URL(길.api('_contract.js')), 'utf8'), 피드원본 = fs.readFileSync(new URL(길.api('feed.js')), 'utf8');
 ok((계약원본.match(/계약파기\(/g) || []).length === 1 && !/파기할계약|계약파기/.test(계약원본.slice(계약원본.indexOf('export async function reportDueCron'), 계약원본.indexOf('export async function reportDueCron') + 12000)),

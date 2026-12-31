@@ -32,15 +32,23 @@ async function 많이보냄(id) {
 }
 async function 보내기(req, email) {
   const { BK_URL, BK_SECRET_KEY } = process.env;
-  const r = await fetch(`${BK_URL}/auth/v1/admin/generate_link`, { method: 'POST',
-    headers: { apikey: BK_SECRET_KEY, Authorization: `Bearer ${BK_SECRET_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'recovery', email }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { if (r.status >= 500 || r.status === 401 || r.status === 403) console.error('[pwreset] link', r.status); return; }
-  const u = j.user || j, 열쇠 = j.hashed_token || (j.properties && j.properties.hashed_token);
-  if (!u.id || !열쇠 || await 많이보냄(u.id)) return;
+  const 머리 = { apikey: BK_SECRET_KEY, Authorization: `Bearer ${BK_SECRET_KEY}`, 'Content-Type': 'application/json' };
+  /* 계정을 먼저 찾아 한도를 본 뒤에야 열쇠를 만든다 - 새 열쇠를 만들면 앞서 보낸 링크가 죽는다(12-31 코드리뷰).
+     찾기는 '들어 있는 글자'로 걸러 오므로 주소가 똑같은 것만 고른다 */
+  const f = await fetch(`${BK_URL}/auth/v1/admin/users?page=1&per_page=50&filter=${encodeURIComponent(email)}`, { headers: 머리 });
+  if (!f.ok) { console.error('[pwreset] find', f.status); return; }
+  const u = ((await f.json().catch(() => ({}))).users || []).find(x => String((x && x.email) || '').toLowerCase() === email);
+  if (!u || !u.id || await 많이보냄(u.id)) return;
+  const 방법 = 가입방법(u);
+  let 열쇠 = '';
+  if (방법.비밀번호) {
+    const r = await fetch(`${BK_URL}/auth/v1/admin/generate_link`, { method: 'POST', headers: 머리, body: JSON.stringify({ type: 'recovery', email }) });
+    const j = await r.json().catch(() => ({}));
+    열쇠 = j.hashed_token || (j.properties && j.properties.hashed_token) || '';
+    if (!r.ok || !열쇠) { console.error('[pwreset] link', r.status); return; }
+  }
   await logOps(req, { id: u.id }, { action: 'pw-reset-ask' });
-  const 방법 = 가입방법(u), 공통 = { to: email, host: 재설정주소(), 한번: true };
+  const 공통 = { to: email, host: 재설정주소(), 한번: true };
   if (방법.비밀번호) await notify(req, { ...공통, subject: '비밀번호 재설정', cta: '새 비밀번호 정하기', link: `/#/new-pw/${encodeURIComponent(열쇠)}`,
     rows: [['계정', email], ['유효 시간', '메일을 받은 뒤 1시간 · 한 번만']],
     note: '본인이 요청하지 않으셨다면 이 메일을 무시하세요. 단추를 눌러 새 비밀번호를 정하기 전에는 아무것도 바뀌지 않습니다. 이 메일을 다른 사람에게 전달하지 마세요.' });
@@ -48,7 +56,8 @@ async function 보내기(req, email) {
     rows: [['계정', email], ['가입하신 방법', 방법.소셜.join(' · ') || '소셜 로그인']],
     note: '비밀번호 없이 가입하신 계정입니다. 로그인 화면에서 가입하신 방법의 단추를 눌러 주세요. 본인이 요청하지 않으셨다면 이 메일을 무시하세요.' });
 }
-export async function 재설정요청(req, res, b, 최소 = 1800) {
+/* 최소 - 가입된 주소는 메일 발송(최대 2.5초)까지 기다리므로, 없는 주소도 그만큼 기다렸다 답한다(응답 시간으로 가입 여부가 드러나지 않게 · 12-31 코드리뷰) */
+export async function 재설정요청(req, res, b, 최소 = 4000) {
   const email = String(b.email || '').trim().toLowerCase();
   if (email.length > 200 || !메일꼴.test(email)) return res.status(400).json({ error: '이메일을 확인해 주세요' });
   if (!process.env.RESEND_API_KEY) return res.status(503).json({ error: '지금은 메일을 보낼 수 없습니다 - 고객센터로 알려 주세요' });

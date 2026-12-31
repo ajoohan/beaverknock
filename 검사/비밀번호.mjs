@@ -8,7 +8,8 @@ const 손님 = 'aaaaaaaa-0000-4000-8000-000000000001', 열쇠 = 'h'.repeat(56);
 let 계정 = null, 앞기록 = [], 기록안됨 = false, 메일거절 = false, 검증 = 200, 바꾸기 = [200, {}], 불린 = [];
 globalThis.fetch = async (u, o = {}) => { u = String(u); const m = o.method || 'GET', b = o.body ? JSON.parse(o.body) : null; 불린.push({ u, m, b, h: o.headers || {} });
   const R = (x, s = 200) => new Response(JSON.stringify(x), { status: s });
-  if (/generate_link/.test(u)) return 계정 ? R({ ...계정, hashed_token: 열쇠 }) : R({ error_code: 'user_not_found' }, 404);
+  if (/admin\/users\?/.test(u)) return R({ users: [{ id: 'x', email: 'some-me@x.com' }, ...(계정 ? [{ ...계정, email: 'Me@x.com' }] : [])] });
+  if (/generate_link/.test(u)) return R({ ...계정, hashed_token: 열쇠 });
   if (/bk_ops_log/.test(u) && m === 'GET') return 기록안됨 ? R({}, 500) : R(앞기록);
   if (/api\.resend\.com/.test(u)) return 메일거절 ? R({ m: 'no' }, 422) : R({ id: 1 });
   if (/auth\/v1\/verify/.test(u)) return 검증 === 200 ? R({ access_token: 'AT', user: { id: 손님 } }) : R({}, 검증);
@@ -30,12 +31,12 @@ ok(메일().length === 1 && 메일()[0].to[0] === 'me@x.com' && 메일()[0].html
 ok(!JSON.stringify(메일()).includes('evil.com'), '요청 머리의 주소는 메일에 쓰지 않는다');
 ok(재설정주소({ VERCEL_ENV: 'preview', VERCEL_BRANCH_URL: 't.vercel.app' }) === 'https://t.vercel.app' && 재설정주소({ VERCEL_ENV: 'production', VERCEL_BRANCH_URL: 't.vercel.app' }) === 'https://beaverknock.co.kr', '시험 주소에서는 시험 주소로, 운영은 언제나 운영 주소로');
 ok(!불린.some(x => /bk_ops_log/.test(x.u) && x.m === 'POST' && JSON.stringify(x.b).includes(열쇠)) && !JSON.stringify(불린.filter(x => /bk_ops_log/.test(x.u))).includes('me@x.com'), '기록에 열쇠도 메일 주소도 남기지 않는다');
-앞기록 = [{}, {}, {}]; await 요청('me@x.com'); ok(!메일().length, '한 계정에 한 시간 세 통까지'); 앞기록 = [];
+앞기록 = [{}, {}, {}]; await 요청('me@x.com'); ok(!메일().length && !불린.some(x => /generate_link/.test(x.u)), '한 계정에 한 시간 세 통까지 - 넘으면 새 열쇠도 만들지 않아 앞 링크가 살아 있다'); 앞기록 = [];
 기록안됨 = true; await 요청('me@x.com'); ok(!메일().length, '몇 통 보냈는지 못 세면 보내지 않는다'); 기록안됨 = false;
 메일거절 = true; const 거절 = await 요청('me@x.com');
 ok(거절.code === 200 && !불린.some(x => /bk_sys/.test(x.u) && JSON.stringify(x.b).includes(열쇠)), '메일 발송이 실패해도 답은 같고, 링크를 담아 두지 않는다'); 메일거절 = false;
 계정 = { id: 손님, app_metadata: { provider: 'kakao', providers: ['kakao'] } }; await 요청('me@x.com');
-ok(메일().length === 1 && 메일()[0].html.includes('카카오') && !메일()[0].html.includes(열쇠), '카카오로 가입한 분에게는 로그인 방법만 알려 드린다');
+ok(메일().length === 1 && 메일()[0].html.includes('카카오') && !불린.some(x => /generate_link/.test(x.u)), '카카오로 가입한 분에게는 로그인 방법만 알려 드린다');
 ok(가입방법({ app_metadata: { providers: ['email'] }, user_metadata: { naver_id: '1' } }).소셜[0] === '네이버' && 가입방법({ app_metadata: { providers: ['kakao', 'email'] } }).비밀번호, '네이버 계정은 소셜로 · 이메일이 함께 이어진 계정은 비밀번호로');
 ok((await 요청('아님')).code === 400 && !불린.length, '주소 모양이 아니면 서버에 묻지 않는다');
 
@@ -52,7 +53,10 @@ ok(불린.some(x => /logout\?scope=global/.test(x.u)), '바꾸면 모든 기기�
 검증 = 403; r = await 저장(열쇠, 'new-pass-1'); ok(r.code === 410 && r.body.dead && !불린.some(x => /\/user$/.test(x.u)), '이미 쓴 링크 · 지난 링크로는 바꾸지 못한다'); 검증 = 200;
 
 /* ── 이어지는 자리 ── */
-const js = 길.js(); r = 응답(); await my(req({ what: 'pw-reset-set', token: 'x', password: '12345678' }), r);
+const js = 길.js();
+ok(js.includes("if(h==='#/reset-pw' && S.lastRoute !== h && S.lastRoute !== null){ S.resetSent = '';"), '비밀번호 찾기를 다시 열면 입력칸부터');
+ok(/띄울\.find\(x => !본\.includes/.test(js), '기간이 겹친 공지는 아직 안 본 것을 고른다');
+r = 응답(); await my(req({ what: 'pw-reset-set', token: 'x', password: '12345678' }), r);
 ok(r.code === 400 && js.includes("history.replaceState(null, '', location.pathname + '#/new-pw')") && js.includes("location.hash.replace(/^#\\/new-pw\\/.*/, '#/new-pw')"), '로그인 없이 닿고, 열쇠는 주소와 오류 기록에서 지운다');
 console.log(`${ran - fail} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

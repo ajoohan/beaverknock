@@ -1719,11 +1719,12 @@ async function 의뢰목록(agent) {
   }
   return { rows };
 }
-/* 올린 외부 계약서(공동중개 · 전자계약, settings.ext)도 다른 계약서와 같게 (2026-12-30 한실장 결정) - 잔금일부터 5년, 비었으면 계약일 → 올린 날 */
+/* 올린 외부 계약서(공동중개 · 전자계약, settings.ext)도 다른 계약서와 같게 (2026-12-30 한실장 결정) - 잔금일부터 5년, 비었으면 계약일 → 올린 날.
+   at 은 이미 한국 시각으로 적혀 있어(saveExt) 앞 열 자가 그대로 날짜다 */
 export function 외부파기묶음(목록, 오늘 = 한국오늘()) {
   const out = [];
   for (const e of 외부들(목록)) {
-    const 올린날 = 한국날짜(/^\d{4}-\d{2}-\d{2}T/.test(e.at) ? e.at + 'Z' : ''), 끝 = e.bd || e.cd || 올린날;
+    const 올린날 = /^\d{4}-\d{2}-\d{2}T/.test(e.at) ? e.at.slice(0, 10) : '', 끝 = e.bd || e.cd || 올린날;
     if (!끝) continue;
     const 기한 = 년더하기(끝, 파기년.계약);
     if (!(오늘 > 기한)) continue;
